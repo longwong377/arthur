@@ -1,0 +1,9 @@
+[configuration]
+entry_symbol = "lamp_init"
+compatibility_minimum = "4.8"
+reloadable = false
+
+[libraries]
+linux.x86_64 = "res://bin/lamp.linux.so"
+windows.x86_64 = "res://bin/lamp.windows.dll"
+web.wasm32 = "res://bin/lamp.web.wasm"

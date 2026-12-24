@@ -1,0 +1,80 @@
+// The fight, and everything physical around it. No Godot, no graphics: runs headless in tests.
+#pragma once
+#include "vox.h"
+#include <Jolt/Physics/PhysicsSystem.h>
+#include <Jolt/Physics/Body/Body.h>
+#include <Jolt/Physics/Constraints/TwoBodyConstraint.h>
+#include <deque>
+#include <random>
+namespace lamp {
+using JPH::Body; using JPH::Ref; using JPH::Quat;
+constexpr float DT = 1.f / 120.f;
+enum B { PELVIS, ABDOMEN, CHEST, HEAD, UARM_L, FARM_L, HAND_L, UARM_R, FARM_R, HAND_R, THIGH_L, SHIN_L, FOOT_L, THIGH_R, SHIN_R, FOOT_R, NB };
+enum Ev { EV_SWING, EV_CLASH, EV_CUT, EV_SLAP, EV_ARMOR, EV_SHIELD, EV_STEP, EV_FALL, EV_DEATH, EV_SEVER, EV_BREAK, EV_THUMP, EV_KICK, EV_THRUST, EV_WORLD, EV_GETUP, EV_DROP };
+struct Event { int type; Vec3 p, d; float e; int a, b, mat, bone; float t; };
+struct V2 { float x = 0, y = 0; V2() {} V2(float a, float b) : x(a), y(b) {} V2 operator+(V2 o) const { return {x + o.x, y + o.y}; } V2 operator-(V2 o) const { return {x - o.x, y - o.y}; } V2 operator*(float s) const { return {x * s, y * s}; } float len() const { return std::sqrt(x * x + y * y); } V2 norm() const { float l = len(); return l > 1e-6f ? V2(x / l, y / l) : V2(0, -1); } };
+
+struct Obj {                                // anything made of voxels
+  int id = 0; Model *model = nullptr; Volume vol; Body *body[16] = {}; Vec3 com[16]; int alias[16]; int nb = 1; std::string name;
+  int fighter = -1, owner = -1;             // whose body it is; who is holding it
+  int kind = 0;                             // 0 prop, 1 person, 2 weapon, 3 shield, 4 building
+  bool alive = true, rooted = false; float radius = 1; Vec3 centre; int parentObj = -1;
+  float base = 0, tip = 0, width = 0, thick = 0, point = 1, mass = 1; Vec3 pa, pb; bool havePrev = false;
+  std::vector<Ref<JPH::Constraint>> joints;
+  SkinPose pose() const;
+};
+
+struct Intent {                             // the only way anyone, human or not, moves a body
+  V2 move; float yaw = 0; bool sprint = false, crouch = false;
+  int attack = 0;                           // 1 tap cut, 2 thrust, 3 steer
+  V2 dir{-.7f, -.7f}, centre; float power = 1; V2 steer; float edgeErr = 0;
+  bool guard = false; V2 guardAt; bool kick = false, bash = false;
+};
+struct Wound { int bone; Vec3 bind, nrm; float flow, area; bool artery; float t; };
+struct Swing { int type = 0, phase = 0; float t = 0, s = 0; V2 dir, centre, from; float power = 1, err = 0; bool hit = false; };
+
+struct Bot {
+  bool on = false; float skill = .5f, aggression = .5f; int target = -1; float wait = 0, circle = 1, plan = 0, guardT = 0; int combo = 0; bool passive = false, press = true; std::mt19937 rng{1};
+  struct Seen { V2 pos; V2 dir, centre; int phase, type; float s; bool down; float shieldX; }; std::deque<Seen> mem;
+};
+
+struct Fighter {
+  int id = 0, side = 0; std::string name; Obj *body = nullptr, *weapon = nullptr, *shield = nullptr; Ref<JPH::Constraint> gripR, gripL, pullR, pullL; Body *ghostR = nullptr, *ghostL = nullptr; Intent in; Bot bot; Swing sw;
+  float yaw = 0, stand = .93f, mass = 78; V2 p{.15f, .8f}, pv; V2 gp; float ext = .3f, bladeRoll = 0;
+  float breath = 1, blood = 1, pain = 0, balance = 1, muscle = 1, support = 1, stunned = 0; float func[16], boneOk[16];
+  bool down = false, dead = false; float downT = 0, upT = 9, deadT = 0, t = 0, kickT = 9, bashT = 9, breathT = 0; std::string cause; int killer = -1;
+  struct Foot { Vec3 pos, from, to; float t = 1, dur = .3f; } foot[2]; std::vector<Wound> wounds; Vec3 vel; float hits = 0; Quat lastEdge;
+  float stuck = 0; V2 pLast; Vec3 dbgH{0, 0, 0}, wristR{0, 0, 0}, wristL{0, 0, 0}; Quat q0R{0, 0, 0, 1}, q0L{0, 0, 0, 1}; Vec3 hLast{0, 0, 0}; bool hasLast = false; Vec3 wantB{0, 0, 1}, wantE{1, 0, 0}; float steerLag = 0; V2 steerP; int lastPhase = 0; float swingHeat = 0;
+};
+struct Stats { int cuts = 0, slaps = 0, armor = 0, shield = 0, clash = 0, severed = 0; double maxSpeed = 0; };
+
+class World {
+public:
+  Materials mats; Json tune; std::vector<std::unique_ptr<Model>> models; std::vector<std::unique_ptr<Obj>> objs; std::vector<std::unique_ptr<Fighter>> men; std::vector<Event> events; Stats stats; float time = 0; double msStep = 0, msCut = 0;
+  World(); ~World();
+  int addModel(const std::string &name, const uint8_t *d, size_t n);
+  int addModel(std::unique_ptr<Model> m);
+  int spawnMan(int model, int side, Vec3 pos, float yaw, int weaponModel, int shieldModel, const std::string &name);
+  int spawnProp(int model, Vec3 pos, Quat rot, bool rooted);
+  int spawnBuilding(int model, Vec3 pos);   // static voxels
+  void ground(float half);
+  void step();
+  float floorAt(Vec3 p, float up = 1.f);
+  void bot(int man, float skill, float aggression, int target);
+  void smash(int obj, Vec3 p, Vec3 dir, float energy);
+  void remove(int obj);
+  Vec3 bladeTip(const Obj &w) const; Vec3 bladeBase(const Obj &w) const; Vec3 bladeEdge(const Obj &w) const;
+  JPH::PhysicsSystem *ps = nullptr;
+private:
+  struct Impl; std::unique_ptr<Impl> im; std::mt19937 rng{180};
+  Body *makeBody(const JPH::Shape *s, Vec3 p, Quat q, int layer, float mass, int group, const JPH::MassProperties *mp = nullptr);
+  Ref<JPH::Constraint> joint(Obj &o, int c, Body *a, Vec3 ca, Body *b, Vec3 cb, bool limp);
+  void drive(Fighter &f); void think(Fighter &f); void arms(Fighter &f, float str); void legs(Fighter &f); void swing(Fighter &f); void health(Fighter &f);
+  void blades(); void strike(Obj &w, const Sweep &s, bool thrust); void clash(Obj &a, Obj &b);
+  void wound(Fighter &f, Obj &o, const std::vector<Hit> &h, size_t n, Vec3 dir, int by, float energy); void blunt(Fighter &f, int bone, float energy, Vec3 p, Vec3 dir, int by);
+  void apart(Obj &o, Vec3 dir, int by); int detach(Obj &o, const Split &s, int comp, Vec3 dir); void kill(Fighter &f, const std::string &why, int by); void fall(Fighter &f, const char *why); void drop(Fighter &f, bool weapon);
+  Obj *newObj(Model *m); void bodyFromVoxels(Obj &o, Vec3 pos, Quat rot, int layer, int group, float mass, bool fixed); void ev(int t, Vec3 p, Vec3 d, float e, int a = -1, int b = -1, int mat = 0, int bone = -1);
+  void pull(Fighter &f, bool right, Vec3 at, Quat rot, float hz, float force, float torque); void letGo(Fighter &f, bool right);
+  void motor(Fighter &f, int c, Quat target, float freq, float torque);
+};
+} // namespace lamp

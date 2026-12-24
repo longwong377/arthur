@@ -1,0 +1,16 @@
+{
+ "roman_legionary": {"body": {"gender": 1, "age": 31, "muscle": 0.82, "weight": 0.5, "height": 0.35, "detail": {"nose/nose-hump-incr": 0.5, "chin/chin-width-incr": 0.4, "head/head-square": 0.4}},
+  "skin": [206, 150, 112], "hair": [52, 36, 26], "eyes": [84, 60, 38], "stubble": 0.5,
+  "gear": [{"k": "tunic", "ramp": ["tunic", [150, 34, 30]]}, {"k": "segmentata"}, {"k": "belt", "ramp": ["leather", [92, 58, 34], "leather"], "metal": ["brass", [186, 146, 66], "bronze", 0.7], "layer": 0.026},
+   {"k": "scarf", "ramp": ["scarf", [128, 28, 26]]}, {"k": "bracers", "ramp": ["leather", [92, 58, 34], "leather"]}, {"k": "boots", "ramp": ["leather", [92, 58, 34], "leather"]}, {"k": "helmet", "crest": [168, 30, 28]}]},
+ "roman_auxiliary": {"body": {"gender": 1, "age": 38, "muscle": 0.75, "weight": 0.6, "height": 0.5, "ethnic": {"caucasian": 0.7, "asian": 0.3}, "detail": {"head/head-oval": 0.5, "nose/nose-curve-convex": 0.6}},
+  "skin": [188, 134, 98], "hair": [34, 26, 22], "eyes": [60, 44, 30], "beard": 0.013, "stubble": 0.6,
+  "gear": [{"k": "trousers", "ramp": ["trousers", [94, 70, 48]], "below": 0.45}, {"k": "tunic", "ramp": ["tunic", [168, 150, 112]]}, {"k": "mail"}, {"k": "belt", "ramp": ["leather", [92, 58, 34], "leather"], "metal": ["brass", [186, 146, 66], "bronze", 0.7], "apron": true, "layer": 0.026},
+   {"k": "scarf", "ramp": ["scarf", [58, 74, 60]]}, {"k": "boots", "ramp": ["leather", [92, 58, 34], "leather"], "height": 0.3}, {"k": "helmet"}]},
+ "briton_warrior": {"body": {"gender": 1, "age": 29, "muscle": 0.9, "weight": 0.42, "height": 0.6, "detail": {"head/head-rectangular": 0.5, "chin/chin-prominent-incr": 0.4}},
+  "skin": [220, 172, 142], "hair": [206, 186, 142], "eyes": [84, 112, 124], "stubble": 0.3, "hairstyle": "limed", "moustache": 0.05,
+  "gear": [{"k": "trousers", "ramp": ["bracae", [84, 92, 62]], "ramp2": ["check", [132, 66, 44]], "below": 0.97}, {"k": "woad"}, {"k": "belt", "ramp": ["hide", [74, 48, 30], "leather"], "metal": ["bronze", [168, 116, 52], "bronze", 0.75], "th": 0.06, "layer": 0.014}, {"k": "torc"}, {"k": "rings", "bone": "uarm_l", "ts": [0.55, 0.68]}, {"k": "rings", "bone": "farm_r", "ts": [0.82]}, {"k": "boots", "ramp": ["hide", [74, 48, 30], "leather"], "height": 0.12}]},
+ "briton_hillwoman": {"body": {"gender": 0, "age": 33, "muscle": 0.85, "weight": 0.45, "height": 0.6, "detail": {"head/head-diamond": 0.4}},
+  "skin": [224, 176, 148], "hair": [138, 62, 30], "eyes": [80, 104, 74], "stubble": 0.0, "hairstyle": "long",
+  "gear": [{"k": "trousers", "ramp": ["bracae", [72, 62, 52]], "below": 0.97}, {"k": "tunic", "ramp": ["tunic", [96, 104, 84]], "hem": 0.16, "sleeve": 0.95}, {"k": "woad", "seed": 2}, {"k": "fur", "ramp": ["fur", [104, 84, 62], "fur"]}, {"k": "belt", "ramp": ["hide", [74, 48, 30], "leather"], "metal": ["bronze", [168, 116, 52], "bronze", 0.75]}, {"k": "bracers", "ramp": ["hide", [74, 48, 30], "leather"], "a0": 0.4}, {"k": "torc"}, {"k": "boots", "ramp": ["hide", [74, 48, 30], "leather"], "height": 0.35}]}
+}
