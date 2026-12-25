@@ -83,8 +83,8 @@
 "spot":[0.10,"chance a minute that a sentry notices a careful man in poor light"],
 "ram_min":[2.4,"what one pair of strong arms on a ram does to a gate in a minute"],
 "gate_hp":[210,"a sound gate stands about a quarter of an hour against a ram with a good crew"],
-"foot_min":[7,"minutes of unopposed work to get enough men over a wall"],
-"keep_hp":[190,"the headquarters doors stand somewhat less than a gate"],
+"foot_min":[8.4,"minutes of unopposed work to get enough men over a wall"],
+"keep_hp":[215,"the headquarters doors stand somewhat less than a gate"],
 "fire_set":[0.4,"how well a thrown torch catches in dry weather"],
 "dead_neck":[0.45,"a deep enough wound to the neck kills at once"],
 "dead_deep":[0.66,"and to the head, chest or belly"],
@@ -115,10 +115,10 @@
 {"id":"last_man","men":0.6,"food":0.6,"walls":0.7,"clever":0.25,"luck":-0.4,"band":1.1}
 ],
 "why":[
-{"id":"fire","goods":{"grain":60,"meat":12,"roots":10,"timber":8,"wood":180,"stone":26,"iron":26,"herbs":14,"linen":18,"beer":14,"shot":620,"arms":7,"hides":5,"rope":6,"fat":3,"silver":60},"walls":0.02,"wounds":0.05,"sick":0.03,"grief":0.15,"skill":0,"rooms":-0.12},
-{"id":"fever","goods":{"grain":95,"meat":24,"roots":20,"timber":18,"wood":320,"stone":30,"iron":28,"herbs":5,"linen":10,"beer":18,"shot":640,"arms":12,"hides":7,"rope":8,"fat":5,"silver":80},"walls":0.03,"wounds":0,"sick":0.22,"grief":0.3,"skill":0,"rooms":0},
-{"id":"marched","goods":{"grain":75,"meat":16,"roots":16,"timber":14,"wood":280,"stone":28,"iron":14,"herbs":9,"linen":12,"beer":10,"shot":380,"arms":3,"hides":5,"rope":6,"fat":4,"silver":30},"walls":0.05,"wounds":0.03,"sick":0.03,"grief":0.02,"skill":-0.05,"rooms":0},
-{"id":"attack","goods":{"grain":78,"meat":18,"roots":16,"timber":10,"wood":260,"stone":34,"iron":26,"herbs":6,"linen":8,"beer":14,"shot":300,"arms":14,"hides":6,"rope":6,"fat":3,"silver":70},"walls":-0.12,"wounds":0.3,"sick":0.04,"grief":0.4,"skill":0.05,"rooms":-0.05}
+{"id":"fire","goods":{"grain":68,"meat":12,"roots":10,"timber":8,"wood":180,"stone":26,"iron":26,"herbs":14,"linen":18,"beer":14,"shot":620,"arms":7,"hides":5,"rope":6,"fat":3,"silver":60},"walls":0.02,"wounds":0.05,"sick":0.03,"grief":0.15,"skill":0,"rooms":-0.12},
+{"id":"fever","goods":{"grain":104,"meat":24,"roots":20,"timber":18,"wood":320,"stone":30,"iron":28,"herbs":5,"linen":10,"beer":18,"shot":640,"arms":12,"hides":7,"rope":8,"fat":5,"silver":80},"walls":0.03,"wounds":0,"sick":0.22,"grief":0.3,"skill":0,"rooms":0},
+{"id":"marched","goods":{"grain":84,"meat":16,"roots":16,"timber":14,"wood":280,"stone":28,"iron":14,"herbs":9,"linen":12,"beer":10,"shot":380,"arms":3,"hides":5,"rope":6,"fat":4,"silver":30},"walls":0.05,"wounds":0.03,"sick":0.03,"grief":0.02,"skill":-0.05,"rooms":0},
+{"id":"attack","goods":{"grain":88,"meat":18,"roots":16,"timber":10,"wood":260,"stone":34,"iron":26,"herbs":6,"linen":8,"beer":14,"shot":300,"arms":14,"hides":6,"rope":6,"fat":3,"silver":70},"walls":-0.12,"wounds":0.3,"sick":0.04,"grief":0.4,"skill":0.05,"rooms":-0.05}
 ],
 "camp":{"grain":190,"meat":60,"roots":30,"timber":8,"wood":260,"iron":14,"herbs":7,"linen":16,"beer":20,"shot":420,"arms":4,"hides":8,"rope":7,"fat":4,"silver":20},
 "home":{"grain":260,"meat":320,"roots":80,"timber":20,"wood":600,"iron":30,"herbs":14,"linen":30,"beer":50,"shot":200,"arms":6,"hides":20,"rope":10,"fat":8,"silver":40},

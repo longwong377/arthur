@@ -10,10 +10,10 @@
 
 {"id":"hit_hard","side":"briton","say":"Hit hard. Everything we have, early, before they are ready.","jobs":{"build":1.3,"drill":1.2,"block":0.7},"nights":{"storm":1.7,"rush":1.8,"ram":1.4,"all":1.3,"noise":0.6},"builds":{"ladders":1.6,"tower":0.3,"tunnel":0.3,"thrower":0.2},"wait":-0.32,"need":-0.07,"want":"boss.brave*1.2+boss.temper*.6"},
 {"id":"choke","side":"briton","say":"Choke them. Cut off food, water and sleep.","jobs":{"block":2.4,"scout":1.2},"nights":{"burn_store":2,"steal_food":1.7,"foul_well":2.2,"noise":1.6,"village":1.5},"builds":{"camp_fence":1.6},"wait":0.28,"need":0.04,"want":".25+boss.care*.8+boss.clever*.3+(k_food<4)*.3"},
-{"id":"inside","side":"briton","say":"Get inside. Traitors, tunnels and stolen armour.","jobs":{"scout":1.6,"talk":1.8},"nights":{"open_gate":2.2,"cart":2,"steal_armour":1.8,"tunnel":1.6},"builds":{"tunnel":2.4,"hooks":1.8,"tower":0.3},"wait":0.02,"need":0,"want":".15+boss.clever*1.3"},
+{"id":"inside","side":"briton","say":"Get inside. Traitors, tunnels and stolen armour.","jobs":{"scout":1.6,"talk":1.8},"nights":{"open_gate":2.2,"cart":2,"steal_armour":1.8,"tunnel":1.6},"builds":{"tunnel":2.4,"hooks":1.8,"tower":0.3},"wait":0.08,"need":0.03,"want":".15+boss.clever*1.3"},
 {"id":"break_nerve","side":"briton","say":"Break their nerve until they open the gate themselves.","jobs":{"masks":2.5,"scout":1.2},"nights":{"noise":2.2,"knife":2.2,"snatch":2,"false_attack":1.7},"builds":{"heads":2.5},"wait":0.15,"need":0.02,"want":".3+(1-boss.kind)*.9"},
 {"id":"out_build","side":"briton","say":"Out-build them, with engines nobody here has seen.","jobs":{"build":1.8,"timber":1.8},"nights":{"ram":1.5,"all":1.5,"storm":1.1},"builds":{"ram":1.6,"screens":1.7,"tower":2.4,"thrower":2.2},"wait":0.18,"need":0.02,"want":".2+boss.build*1+boss.care*.4"},
-{"id":"every_clan","side":"briton","say":"Win every clan, and come with ten times their number.","jobs":{"council":2.2,"hunt":1.4},"nights":{"feast":2.4,"storm":1.2,"all":1.3,"watch":1.2},"builds":{"ladders":1.3,"shelters":1.5},"wait":0.24,"need":0.02,"want":".15+boss.speak*.6+boss.lead*.3+(clans_due>1)*.15"}
+{"id":"every_clan","side":"briton","say":"Win every clan, and come with ten times their number.","jobs":{"council":2.2,"hunt":1.4},"nights":{"feast":2.4,"storm":1.2,"all":1.3,"watch":1.2},"builds":{"ladders":1.3,"shelters":1.5},"wait":0.24,"need":0.06,"want":".15+boss.speak*.6+boss.lead*.3+(clans_due>1)*.15"}
 ],
 "nights":[
 {"id":"hold","side":"roman","say":"hold the walls and wait","trick":"","want":".55"},

@@ -9,7 +9,7 @@ Every feature in the master prompt, with an honest status. Nothing leaves this l
 | **Not started** | In scope, nothing playable yet |
 | **Postponed** | Approved to wait by the owner (Section 23.6). Only the owner can change these two |
 
-Numbers in brackets are master prompt sections. Last checked: session one.
+Numbers in brackets are master prompt sections. Last checked: session one, except the rows that say "Rules only": those are the headless eight days (`native/sim/week.h`), which run and are tested without a picture and cannot be played yet.
 
 ## Postponed
 
@@ -151,19 +151,19 @@ Numbers in brackets are master prompt sections. Last checked: session one.
 | Feature | Status | Notes |
 |---|---|---|
 | Either side is a complete game | Partial | Either side of a duel |
-| Eight days to hold or destroy the fort, sunrise relief | Not started | |
-| Seeded reason the fort is weak | Not started | |
-| Survivor or new arrival, for each side | Not started | |
-| Starting rank: fighter, leader of eight, in command | Not started | |
-| Nothing scheduled but the end; signs that can be misread | Not started | |
-| Sizes: Handful, Standard, Full garrison | Not started | |
-| Win and lose rules, holding one building counts, early fall plays on | Not started | |
-| Epilogue: what became of everyone | Not started | |
+| Eight days to hold or destroy the fort, sunrise relief | Partial | Rules only, not in the game yet: both sides, hour by hour, to the horns on the ninth morning |
+| Seeded reason the fort is weak | Partial | Rules only, not in the game yet: four reasons; each shows in the stores, wounds, walls and grief |
+| Survivor or new arrival, for each side | Partial | Rules only, not in the game yet: the player's start, ties and kit differ |
+| Starting rank: fighter, leader of eight, in command | Partial | Rules only, not in the game yet: all three, and second in command |
+| Nothing scheduled but the end; signs that can be misread | Partial | Rules only, not in the game yet: signs give weak odds only: see `PROGRESS.md`. The signs are words, not smoke or tracks you can see |
+| Sizes: Handful, Standard, Full garrison | Partial | Rules only, not in the game yet: all three run to an end. Only Standard is balanced |
+| Win and lose rules, holding one building counts, early fall plays on | Partial | Rules only, not in the game yet: as Section 3.4 has them. A fallen fort can still be retaken |
+| Epilogue: what became of everyone | Partial | Rules only, not in the game yet: a line for everyone, as text |
 | After day eight: leave, stay, or start again as a new arrival | Not started | |
 | The place goes on: four outcome paths | Not started | |
 | Fight your own legacy from the other side, as a separate save | Not started | |
 | Meet your old self, never staged | Not started | |
-| Difficulty: Recruit, Soldier, Veteran, Last Man; separate combat, survival, horror; harder rules | Partial | Opponent skill and number only |
+| Difficulty: Recruit, Soldier, Veteran, Last Man; separate combat, survival, horror; harder rules | Partial | Rules only, not in the game yet: the four levels change people, stores, walls and luck in the week as well as duels. No separate combat, survival and horror |
 | Something new every hour | Not started | |
 | The first hour | Not started | |
 | Day of about 45 minutes: morning, day, dusk, night | Not started | |
@@ -171,7 +171,7 @@ Numbers in brackets are master prompt sections. Last checked: session one.
 | Sleep through quiet hours, and be woken | Not started | |
 | Watch duty: post, partner, real sounds, decisions, costs, drowsiness, settling in, no relief, friend asleep | Not started | |
 | The rounds as your rank rises | Not started | |
-| Britons learn a fort by watching | Not started | |
+| Britons learn a fort by watching | Partial | Rules only, not in the game yet: scouts bring back beliefs that can be old or wrong |
 
 ## The two sides [5]
 
@@ -179,9 +179,9 @@ Numbers in brackets are master prompt sections. Last checked: session one.
 |---|---|---|
 | Roman home and its buildings | Partial | One yard with gate, tower and wall walk to look at |
 | Briton home that can grow into a war town | Not started | |
-| Romans follow orders; Britons follow people | Not started | |
-| People, food, materials, morale, visible in the world | Not started | |
-| Ranks, rising, refusing, falling, inheriting | Not started | |
+| Romans follow orders; Britons follow people | Partial | Rules only, not in the game yet: clans have pledges, wants and rivals, and go home when their dead mount |
+| People, food, materials, morale, visible in the world | Partial | Rules only, not in the game yet: counted from real people and real stores |
+| Ranks, rising, refusing, falling, inheriting | Partial | Rules only, not in the game yet: empty places are filled by whom people follow. Refusing an order is missing |
 | Enemy speaks a foreign language you can learn; period languages option | Not started | |
 | The same care for home life on both sides | Not started | |
 
@@ -189,20 +189,20 @@ Numbers in brackets are master prompt sections. Last checked: session one.
 
 | Feature | Status | Notes |
 |---|---|---|
-| Six ways in and their answers: over, through, under, inside, hunger, nerve | Not started | |
+| Six ways in and their answers: over, through, under, inside, hunger, nerve | Partial | Rules only, not in the game yet: all six, settled by the quick fight model |
 | Five or more workable approaches to every goal | Not started | |
-| Attack play: gather, scout, plan, prepare, surround, soften, assault, adapt | Not started | |
+| Attack play: gather, scout, plan, prepare, surround, soften, assault, adapt | Partial | Rules only, not in the game yet: as a commander's choices, not as things done by hand |
 | The war table by the fire, showing only what is known | Not started | |
-| Seven kinds of clans, with wants and rivalries | Not started | |
-| Defence play: read signs, plan, build, strike out, hold, fall back and retake | Not started | |
+| Seven kinds of clans, with wants and rivalries | Partial | Rules only, not in the game yet: made from the seed |
+| Defence play: read signs, plan, build, strike out, hold, fall back and retake | Partial | Rules only, not in the game yet: as a commander's choices |
 | The headquarters table | Not started | |
-| Orders: shout and point, hold for more, signals, standing orders, trusted leaders, see why it failed | Not started | |
+| Orders: shout and point, hold for more, signals, standing orders, trusted leaders, see why it failed | Partial | Rules only, not in the game yet: standing orders and trusted leaders only |
 | Signals the enemy can learn, copy, silence | Not started | |
 | Design your own engines from ordinary parts | Not started | |
-| Bolt-throwers and stone-throwers, crews, capture | Not started | |
-| Digging, tunnels, counter-mining, water bowl, cave-ins, smoke, flood | Not started | |
+| Bolt-throwers and stone-throwers, crews, capture | Partial | Rules only, not in the game yet: built, repaired and counted in the quick fight |
+| Digging, tunnels, counter-mining, water bowl, cave-ins, smoke, flood | Partial | Rules only, not in the game yet: a tunnel and listening bowls exist as work and in the quick fight. Nothing is dug |
 | Land as a weapon: eight kinds of ground | Not started | |
-| Commanders who know, plan, learn, and can be fooled, taken, killed | Not started | |
+| Commanders who know, plan, learn, and can be fooled, taken, killed | Partial | Rules only, not in the game yet: one system for both sides. They are blind to what nobody told them, and answer a repeated trick |
 | The eleven nights people talk about, only when true | Not started | |
 | Ambush to major assault sizes | Not started | Four fighters at once is the most tried in the game |
 | Great battles: hundreds, growing to thousands | Not started | |
@@ -222,21 +222,21 @@ Numbers in brackets are master prompt sections. Last checked: session one.
 | Test ideas on a straw man | Partial | A straw man stands in the yard and takes real cuts |
 | Fast enough for eight days; crews build with you | Not started | |
 | Saved designs | Not started | |
-| Salvage the fort to save it | Not started | |
+| Salvage the fort to save it | Partial | Rules only, not in the game yet: buildings are stripped for timber and stay stripped |
 | Go big between runs | Not started | |
 | The enemy studies your work | Not started | |
-| Jobs, priorities, shifts, areas, standing orders, house rules | Not started | |
-| Authority by rank | Not started | |
+| Jobs, priorities, shifts, areas, standing orders, house rules | Partial | Rules only, not in the game yet: all of them take effect |
+| Authority by rank | Partial | Rules only, not in the game yet: every order is allowed or refused by rank, with the reason |
 | The command view, slowing or pausing alone | Not started | |
-| Hand off what bores you | Not started | |
-| Making things: eight chains, workshops, visible quality | Not started | |
-| Hunger, thirst, cold, wet, sleep | Not started | |
-| Food: hunt, fish, forage, trade, steal, stretch, poison | Not started | |
-| Room warmth, damp, smoke, draft | Not started | |
-| Filth, sickness, isolation | Not started | |
+| Hand off what bores you | Partial | Rules only, not in the game yet: jobs, building, food, the night, justice |
+| Making things: eight chains, workshops, visible quality | Partial | Rules only, not in the game yet: goods are made from goods by people with skill. Quality is not kept for each object |
+| Hunger, thirst, cold, wet, sleep | Partial | Rules only, not in the game yet: for everyone. Real starvation is rare in eight days |
+| Food: hunt, fish, forage, trade, steal, stretch, poison | Partial | Rules only, not in the game yet: hunt, forage, trade, steal, stretch. No poison |
+| Room warmth, damp, smoke, draft | Partial | Rules only, not in the game yet: each room has its own heat, damp, smoke and filth |
+| Filth, sickness, isolation | Partial | Rules only, not in the game yet: four illnesses that spread by contact |
 | Wounds treated part by part | Not started | Wounds are already tracked by body part |
 | Survive alone outside | Not started | |
-| Six strategies for each side, none always best | Not started | |
+| Six strategies for each side, none always best | Partial | Rules only, not in the game yet: twelve. The best single one won 55% over 40 worlds |
 | The place remembers burns, patches, stains | Partial | Within one fight |
 | Name places; trophies, graves, banners, heads | Not started | |
 | A place you'd miss; people move with the place | Not started | |
@@ -248,27 +248,27 @@ Numbers in brackets are master prompt sections. Last checked: session one.
 
 | Feature | Status | Notes |
 |---|---|---|
-| Everyone a named person with ties, debts, fears, memories | Partial | Names only |
-| Your own small group, met gradually | Not started | |
-| Leaders on both sides; killing one changes the battle | Not started | |
-| Body, skill, mind, bond and belief traits | Not started | |
-| Twelve skills that improve and show | Not started | |
-| Learning to fight together: cues, trust, loss | Not started | |
-| Moods, breaking in character, marks scratched on walls | Not started | |
+| Everyone a named person with ties, debts, fears, memories | Partial | Rules only, not in the game yet: in the week everyone has a name, past, ties, debts, fears and memories. In the duel, names only |
+| Your own small group, met gradually | Partial | Rules only, not in the game yet: squads and bands exist. Meeting them gradually does not |
+| Leaders on both sides; killing one changes the battle | Partial | Rules only, not in the game yet: the plan changes with the new leader |
+| Body, skill, mind, bond and belief traits | Partial | Rules only, not in the game yet: from data |
+| Twelve skills that improve and show | Partial | Rules only, not in the game yet: used in all work and fighting |
+| Learning to fight together: cues, trust, loss | Partial | Rules only, not in the game yet: practised pairs, kept per pair, and used by the quick fight |
+| Moods, breaking in character, marks scratched on walls | Partial | Rules only, not in the game yet: moods and breakdowns. No marks on walls |
 | Create yourself, man or woman, either side | Not started | One woman and three men modelled, all adults |
 | Create and name your people; recorded names and nicknames | Not started | |
 | Paint, engrave, sew, dye, mix gear, carve masks | Not started | |
 | Design banners, shields, colours, paint, horn calls, passwords | Not started | |
 | Lay out and name every building, wall, grave | Not started | |
-| Edit the world: seed, land, season, fort, clans, supplies, people, storyteller, difficulty | Not started | |
+| Edit the world: seed, land, season, fort, clans, supplies, people, storyteller, difficulty | Partial | Rules only, not in the game yet: seed, size, level, season, fort kind, storyteller and reason can be set. Not people or clans by hand |
 | A dog to raise and train, with a death switch; horses with tempers | Not started | |
-| Love with any adult who could love you back, both sides, marriage, closed door | Not started | |
-| Losing them: habits, slow dying, absence, grief, burial, letters | Not started | |
-| Down, not dead; carry on as one of your own | Not started | |
+| Love with any adult who could love you back, both sides, marriage, closed door | Partial | Rules only, not in the game yet: it happens between people, both sides, never while held captive. The player cannot court anyone yet |
+| Losing them: habits, slow dying, absence, grief, burial, letters | Partial | Rules only, not in the game yet: grief, burial and unburied dead. No letters, no scenes |
+| Down, not dead; carry on as one of your own | Partial | Rules only, not in the game yet: carry on as one of your own, with rank |
 | Protected hero and One Life options | Not started | |
-| Captives: rope, carry, march, question, trade, recruit, free; be taken and escape | Not started | |
-| Executions from every side of them | Not started | |
-| Civilians: villages, the crowd at the gate, refugees, what they remember | Not started | |
+| Captives: rope, carry, march, question, trade, recruit, free; be taken and escape | Partial | Rules only, not in the game yet: taken, questioned, put to work, exchanged, recruited, freed, killed, escape. No use as bait, and nothing by hand |
+| Executions from every side of them | Partial | Rules only, not in the game yet: ordered, refused or commuted, by a named hand. Kneeling yourself is missing |
+| Civilians: villages, the crowd at the gate, refugees, what they remember | Partial | Rules only, not in the game yet: a village that remembers, refugees, raids |
 
 ## The world [14]
 
@@ -277,7 +277,7 @@ Numbers in brackets are master prompt sections. Last checked: session one.
 | Seeds that make a whole shareable world | Not started | Fights already replay exactly from a seed |
 | Eight forts, eight Briton homes, eight lands | Not started | |
 | Places that look composed by hand | Partial | One hand-made yard |
-| Hundreds of seeds tested automatically | Not started | |
+| Hundreds of seeds tested automatically | Partial | Rules only, not in the game yet: several hundred whole weeks: see `PROGRESS.md` |
 | Seamless region of 3 to 4 km | Not started | Distant hills are scenery |
 | Weather that matters: rain, mist, wind, frost, snow | Partial | Rain, mist, frost and wind are seen and heard. They do not change the rules yet |
 | Any season; storms, aurora, eclipses | Partial | Four skies |
@@ -286,23 +286,23 @@ Numbers in brackets are master prompt sections. Last checked: session one.
 | Physical work: felling, forging | Not started | |
 | Honest matter: freeze, rot, rust, char | Not started | |
 | The reality test on any object | Partial | Things can be hit, cut, pushed and broken |
-| Thirteen simulations touching each other | Partial | Bodies only |
-| Explain any outcome step by step | Partial | Every death and blow in a fight can be read back |
-| Reasons to leave the walls: ten for each side | Not started | |
+| Thirteen simulations touching each other | Partial | Rules only, not in the game yet: in the week: bodies, minds, ties, skills, pairs, goods, rooms, fire, weather, trade, information, command. Structures and animals are thin |
+| Explain any outcome step by step | Partial | Rules only, not in the game yet: every line of the week's log leads back to its causes |
+| Reasons to leave the walls: ten for each side | Partial | Rules only, not in the game yet: found goods, dead forts, tombs, patrols and raids, as text and stores |
 | Dead forts, tombs, circles, caves, wrecks, mines, wolf country, old battlefields | Not started | |
 | The wider empire, tribes, travellers, religion, teases | Not started | |
-| The Chronicle | Not started | |
+| The Chronicle | Partial | Rules only, not in the game yet: one readable chronicle for each week. Nothing carries to the next world |
 
 ## The storyteller [15]
 
 | Feature | Status | Notes |
 |---|---|---|
-| Luck, weather, trouble, good news; never plans, never spawns from nowhere | Not started | |
-| Four tempers: Rising, Cruel, Wild, Gentle | Not started | |
-| 200 small, 80 medium, 25 large events, rarely repeating | Not started | |
-| Events collide and depend on people | Not started | |
-| Longer mysteries with human answers | Not started | |
-| Everything remembered | Not started | |
+| Luck, weather, trouble, good news; never plans, never spawns from nowhere | Partial | Rules only, not in the game yet: people do make the plans; strangers arrive only by story |
+| Four tempers: Rising, Cruel, Wild, Gentle | Partial | Rules only, not in the game yet: all four run |
+| 200 small, 80 medium, 25 large events, rarely repeating | Partial | Rules only, not in the game yet: 64 small, 40 medium, 13 large, and 19 that follow from another. The rest are still to be written |
+| Events collide and depend on people | Partial | Rules only, not in the game yet: casts are chosen from real people by who they are |
+| Longer mysteries with human answers | Partial | Rules only, not in the game yet: a few chains, such as the body under the floor and the masked rider |
+| Everything remembered | Partial | Rules only, not in the game yet: memories, gossip and causes are kept |
 
 ## Ways to play [16]
 
