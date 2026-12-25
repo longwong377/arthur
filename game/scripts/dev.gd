@@ -157,6 +157,9 @@ func run() -> void:
 			"auto" when main.night: main.hero.active = false; main.sim.night_auto()
 			"auto": main.hero.active = false; main.sim.bot(main.men[0], float(v) if v else 0.9, 0.9, -1)
 			"face": var m: Dictionary = main.sim.man(0); var t: Vector3 = main.sim.man(1).pos - m.pos; main.hero.yaw = atan2(t.x, t.z); main.hero.look = m.pos + Vector3(0, .6, 0)
+			"round": # round:r,up,ahead[,man]  a free camera that far to somebody's right, above their hips and in front of them, looking at their chest
+				var f := v.split_floats(","); var m: Dictionary = main.sim.man(int(f[3]) if f.size() > 3 else main.hero.id); var y: float = m.yaw; var p: Vector3 = m.chest
+				main.tcam.make_current(); main.set_process(false); main.tcam.position = Vector3(m.pos) + Vector3(-cos(y), 0, sin(y)) * f[0] + Vector3(0, f[1], 0) + Vector3(sin(y), 0, cos(y)) * f[2]; main.tcam.look_at(p + Vector3(0, -0.12, 0)); main.tcam.fov = 50.0; main.view.sync(0); main.view.settle(); main.moods.follow(main.tcam.position)
 			"cam": var f := v.split_floats(","); main.tcam.make_current(); main.set_process(false); main.tcam.position = Vector3(f[0], f[1], f[2]); main.tcam.look_at(Vector3(f[3], f[4], f[5])); main.tcam.fov = f[6] if f.size() > 6 else 50.0; main.view.sync(0); main.view.settle(); main.moods.follow(main.tcam.position)
 			"company": # company:1  tonight's people of one side in a row before the camera (0 the garrison, 1 the war band)
 				var side_ := int(v); var l: Array = main.men.filter(func(i: int) -> bool: return main.sim.man(i).side == side_); var f: Dictionary = main.place.plan.meta.fort; var c := Vector3(main.place.plan.meta.gates[0].x, 0, float(f.n) + 13.5); var d := 1.0 if side_ == 0 else -1.0; main.sim.night_stop()
