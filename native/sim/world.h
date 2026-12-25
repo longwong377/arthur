@@ -80,6 +80,7 @@ public:
   float ray(Vec3 a, Vec3 d, Vec3 *n = nullptr) const; bool ends(const Obj &o, Vec3 &foot, Vec3 &top) const;
   int addGate(int leaf, Vec3 mid, float w, int inward, const std::string &name); float gateOpen(int g) const; void unbar(int g, bool broken); bool rebar(int g); void hurtGate(int leaf, float E, Vec3 p); void swingGate(int g, float dir, float force);
   int addLong(int model, int kind, Vec3 pos, Quat rot); void letGoWall(Fighter &f, bool lost);
+  V2 aimAt(const Fighter &f, Vec3 x, int type, float &along) const; // which way to point, so that the blade passes through x; along: how far down the blade x will meet it
   JPH::PhysicsSystem *ps = nullptr;
 private:
   bool climb(Fighter &f); void stow(Fighter &f, bool away); void reach(Fighter &f, int up, Vec3 target, Vec3 pole, bool leg, float tq); void haul(); void shoveLadders(Fighter &f); void landed(Fighter &f, int bone, Vec3 p, float v);
