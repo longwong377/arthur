@@ -111,6 +111,9 @@ func run() -> void:
 				if main.week: var st2: Dictionary = main.week.w.read("status", main.week.side); print("   -- ms lived to hour ", main.week.w.info().hour, " over ", main.week.w.over(), " stuck ", stuck, " alive ", main.week.w.info().alive, " | ", st2.get("say"), " | roman ", st2.get("roman"), " briton ", st2.get("briton"), " in ", (Time.get_ticks_msec() - t0) / 1000, " s; night ", main.night, " day ", main.day != null, " slate ", main.slate != null)
 			"story": # story:n  what the week wrote down on your side, weight n and up
 				for e: Dictionary in main.week.w.read("log", main.week.side, 0): if e.weight >= float(v if v != "" else "3"): print("   -- ms %3d %s %s" % [e.t, e.clock, e.say])
+			"ledger": # what the week says stands on the walls, and what the yard was given of it
+				var pl: Variant = main.week.w.read("places", main.week.side); var sp: Array = pl if pl is Array else pl.values(); print("   -- ms ledger: pots ", main.week.pots, " logs ", main.week.traps, " built ", main.week.built)
+				for q: Variant in sp: if q is Dictionary and q.has("pots"): print("   -- ms    %s pots %.2f log %.2f platform %.2f" % [q.get("id", q.get("name", "?")), q.pots, q.get("trap", 0), q.get("platform", 0)])
 			"works_up": # works_up:1  everything the slate can order for the yard, finished and standing; 1: and closed for the night
 				var pn := 0; var wr: WeekRun = main.week if main.week else WeekRun.new()
 				for b: Dictionary in wr._shapes(): for id: String in ({"gate": ["gate_n", "gate_s"], "wall": ["wall_n", "wall_e", "wall_s", "wall_w"], "yard": ["yard"], "keep": ["hq"]} as Dictionary)[b.tag]:
