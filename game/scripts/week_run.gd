@@ -48,6 +48,20 @@ func restore() -> bool:
 func remember(sim: LampWorld) -> void: ## a person looks the same tomorrow
 	for i: int in sim.men(): var q := sim.night_who(i); if q.has("who") and here.has(q.name): looks[str(here[q.name])] = q.who
 
+func at_home(f: Dictionary) -> bool: ## Rome in the Britons' own camp (4.1)
+	return int(f.attacker) == 0 and not f.get("met", false) and f.zones.any(func(z: Dictionary) -> bool: return String(place_id(int(z.place))).begins_with("camp_"))
+func in_flesh(f: Dictionary) -> bool: return at_fort(f) or at_home(f)
+var _ids: Array = []
+func place_id(i: int) -> String:
+	if _ids.is_empty(): _ids = Assets.json("data/places.json").places.map(func(p: Dictionary) -> String: return p.id)
+	return _ids[i] if i >= 0 and i < _ids.size() else ""
+func errand(f: Dictionary) -> Dictionary: ## what they came for, in words the night understands. The numbers are those of the quick reckoning
+	var p: Dictionary = f.parties[0]; var aims := {1: "open", 2: "burn", 3: "steal", 6: "kill", 8: "free"}; var r := {"aim": aims.get(int(p.aim), "burn"), "target": "", "places": [], "say": String(f.what), "rush": not f.get("raid", false)}
+	if r.rush: r.aim = "burn"; r.places = ["camp_yard", "camp_huts", "camp_store"]
+	else: r.places = [place_id(int(f.zones[int(p.goal)].place)) if int(p.goal) >= 0 else "camp_yard"]
+	for m: Dictionary in f.men: if int(m.id) == int(p.target): r.target = m.name
+	return r
+
 func at_fort(f: Dictionary) -> bool: ## the only ground built so far that can be fought over in the flesh
 	return int(f.attacker) == 1 and not f.get("met", false) and f.zones.any(func(z: Dictionary) -> bool: return int(z.place) == 7)
 
@@ -56,9 +70,10 @@ func to_night(f: Dictionary) -> Dictionary: ## who stands in the yard: you, then
 	for m: Dictionary in f.men: if int(m.id) == me: mine = int(m.band)
 	var storm := {}; for p: Dictionary in f.parties: for i: Variant in p.who: storm[int(i)] = true
 	var r := {"names": [[], []], "skill": [0.0, 0.0], "people": [[], []], "brk": f.get("brk", 0.45)}
+	if at_home(f): r.raid = errand(f)
 	for s in 2:
-		var l: Array = f.men.filter(func(m: Dictionary) -> bool: return int(m.side) == s and not m.get("civil", false) and (s == 0 or storm.has(int(m.id))))
-		var worth := func(m: Dictionary) -> float: return (100.0 if int(m.id) == me else 0.0) + (8.0 if m.get("officer", false) else 0.0) + (4.0 if int(m.band) == mine and s == side else 0.0) + float(m.skill)
+		var l: Array = f.men.filter(func(m: Dictionary) -> bool: return int(m.side) == s and not m.get("civil", false) and (s != int(f.attacker) or storm.has(int(m.id))))
+		var worth := func(m: Dictionary) -> float: return (100.0 if int(m.id) == me else 0.0) + (50.0 if String(m.name) == String(r.get("raid", {}).get("target", "")) else 0.0) + (8.0 if m.get("officer", false) else 0.0) + (4.0 if int(m.band) == mine and s == side else 0.0) + float(m.skill)
 		l.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return worth.call(a) > worth.call(b))
 		for m: Dictionary in l:
 			m = m.duplicate(); var n: String = m.name
@@ -75,7 +90,7 @@ func from_night(sim: LampWorld, ns: Dictionary, ground: Place = null) -> Diction
 	for i: int in bodies:
 		var m: Dictionary = bodies[i]; var id: int = name_id[i]; if id < 0: continue
 		var x: Dictionary = {"id": id, "what": 0, "by": name_id.get(int(m.killer), -1), "zone": by[id].zone if by.has(id) else 0, "minute": int(float(ns.t) / 4.0), "how": "", "hurts": [], "killed": [], "spent": 0.6}
-		if String(m.cause) == "ran": x.what = 5 if int(m.side) == 0 else 4 # ours hide till morning, theirs go home
+		if String(m.cause) == "ran": x.what = (0 if ns.raid.done else 4) if ns.has("raid") else 5 if int(m.side) == 0 else 4 # ours hide till morning, theirs go home
 		elif m.dead: x.what = 2; x.how = String(m.cause)
 		else:
 			var parts := [[3, 0], [4, 4], [7, 5], [6, 6], [9, 7], [10, 8], [13, 9]]; var fn: PackedFloat32Array = m.func
@@ -86,10 +101,11 @@ func from_night(sim: LampWorld, ns: Dictionary, ground: Place = null) -> Diction
 	var seen := {}; for i: int in name_id: seen[int(name_id[i])] = true
 	var called := {}; for n: String in here: called[here[n]] = true
 	for x: Dictionary in o.fates: # those who never had to come are well, and nobody else was hurt by someone you were looking at
-		if not seen.has(int(x.id)) and (seen.has(int(x.by)) or called.has(int(x.by)) or called.has(int(x.id)) or int(ns.result) == 1): by[int(x.id)] = {"id": x.id, "what": 0, "by": -1, "zone": x.zone, "minute": x.minute, "how": "", "hurts": [], "killed": [], "spent": x.spent}
+		if not seen.has(int(x.id)) and (seen.has(int(x.by)) or called.has(int(x.by)) or called.has(int(x.id)) or (fight.get("raid", false) if ns.has("raid") else int(ns.result) == 1)): by[int(x.id)] = {"id": x.id, "what": 0, "by": -1, "zone": x.zone, "minute": x.minute, "how": "", "hurts": [], "killed": [], "spent": x.spent}
 	for i: int in bodies: if bodies[i].dead and String(bodies[i].cause) != "ran" and name_id.get(int(bodies[i].killer), -1) >= 0 and by.has(name_id[int(bodies[i].killer)]): by[name_id[int(bodies[i].killer)]].killed.append(name_id[i])
 	o.fates = by.values(); o.alarm = ns.alarm; o.took = int(ns.result) == 2 and not fight.get("raid", false); o.done = int(ns.result) == 2; o.end = "taken" if o.took else "it was done" if o.done else "beaten off"; var held := []
 	for z: Dictionary in fight.zones: held.append(1 if o.took and int(z.kind) != 0 else z.held)
+	if ns.has("raid"): _came_for(o, ns.raid); return o
 	var ids: Array = Assets.json("data/places.json").places.map(func(p: Dictionary) -> String: return p.id); var at := _spots()
 	o.broke = o.broke.filter(func(b: Dictionary) -> bool: return o.done and not b.what in ["gate", "wall", "fire"]) # the doors, the walls and the roofs are what you saw happen to them
 	for i in 2: var g := sim.gate(i); if not g.is_empty() and (int(g.hung) < 2 or (not g.barred and g.bar <= 0.0)): o.broke.append({"place": ids.find(["gate_n", "gate_s"][i]), "by": -1, "minute": 0, "what": "gate", "much": 1.0})
@@ -98,6 +114,12 @@ func from_night(sim: LampWorld, ns: Dictionary, ground: Place = null) -> Diction
 			var now := sim.roof(ground.ground, b, -1.0, 0); if at.has(b[0]) and now < straw(float(at[b[0]].whole)) - 0.04: o.broke.append({"place": ids.find(b[0]), "by": -1, "minute": 0, "what": "roof", "much": now * 0.85})
 	o.held = held; o.beats = [{"m": int(float(ns.t) / 4.0), "w": 4, "who": -1, "say": String(ns.why)}]
 	return o
+
+func _came_for(o: Dictionary, r: Dictionary) -> void: ## what they did to the camp is what you saw them do
+	var rush: bool = not fight.get("raid", false); o.done = r.done; o.took = r.done and rush; o.end = "taken" if o.took else "it was done" if r.done else "beaten off"; o.broke = []; o.held = []
+	var what := {"burn": "fire", "steal": "store", "free": "free"}.get(errand(fight).aim, "") as String
+	for g: Dictionary in r.goals: if g.done and what != "": place_id(0); o.broke.append({"place": _ids.find(g.place), "by": -1, "minute": 0, "what": what, "much": maxf(0.6, float(g.much)) if what != "fire" else 0.6})
+	for z: Dictionary in fight.zones: o.held.append(z.held)
 
 func finish(sim: LampWorld, ns: Dictionary, place: Place) -> String:
 	var who := {}; for i: int in sim.men(): who[i] = here.get(sim.man(i).name, -1)

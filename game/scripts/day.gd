@@ -217,7 +217,7 @@ func hour() -> void: ## one hour of the week
 	main.set_day()
 
 func _alarm() -> void: ## a fight. Here, it is yours; far off, you hear how it went
-	var f: Dictionary = week.w.due(); if week.at_fort(f): stop(); fight.emit(f); return
+	var f: Dictionary = week.w.due(); if week.in_flesh(f): stop(); fight.emit(f); return
 	week.w.settle_fast(); _look_round(); _news(); main.set_day(); if _done_for(): stop(); slate.emit()
 
 func _done_for() -> bool: var p: Dictionary = known.get(me(), {}); return p.is_empty() or p.get("state", "") in ["dead", "gone", "held"]

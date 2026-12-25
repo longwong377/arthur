@@ -34,6 +34,9 @@ func run() -> void:
 					c = maxi(c, 1)
 					if k * c > 20000: print("   -- ms tris ", k, " x ", c, " = ", k * c)
 			"quality": Settings.data.quality = v; main.picture()
+			"skip": # skip:s  that many seconds go by with nothing drawn: a night is slow to draw here
+				for i in int(float(v) * 30.0): main.clock += 1.0 / 30.0; main.sim.advance(1.0 / 30.0, 1.0); main.hear(main.sim.events()); main._watch(1.0 / 30.0) if main.night else null; if main.state != main.FIGHT: break
+				main.view.sync(0)
 			"bare": main.ui.visible = false # pictures without words
 			"ink": main.hero.cam.get_child(0).visible = v == "1"; main.tcam.get_child(0).visible = v == "1"
 			"fires":
@@ -79,7 +82,7 @@ func run() -> void:
 			"until": # until:fort  hours pass until a fight comes to you at the fort (or it is over)
 				var ww: LampWeek = main.week.w; var n := 0
 				while not ww.over() and n < 400:
-					if ww.waiting(): if main.week.at_fort(ww.due()): break
+					if ww.waiting(): if main.week.at_fort(ww.due()) if v != "home" else main.week.at_home(ww.due()): break
 					if ww.waiting(): ww.settle_fast()
 					else: ww.step()
 					n += 1

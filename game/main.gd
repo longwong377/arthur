@@ -119,13 +119,14 @@ func start_night(who: String) -> void: ## the whole of it: watch, alarm, walls, 
 	busy = true; ui.clear(""); ui.dark.modulate.a = 1.0; ui.say(place.plan.meta.story if who == "roman" else "Dark. No talking now.", 6.0); ui.hint.modulate.a = 1.0
 	for i in 3: await get_tree().process_frame
 	if mood == "summer_noon" or mood == "frost_dawn": mood = "storm_night"
-	side = who; night = true; if worn or place.plan.meta.has("home"): _raise(); picture()
+	side = who; night = true; var camp: bool = guests.has("raid"); if worn or place.plan.meta.has("home") != camp: _raise(camp); picture()
 	worn = true; men.clear(); place.dress(not guests.is_empty() and week.scars.size() > 0); log_.clear(); trail.clear(); over_t = -1; clock = 0; speed = 1; paused = false; heir = -1; told = {}; gone_t = 0
 	var people := {"roster": Assets.text("data/fighters.json"), "names": Assets.text("data/names.json"), "styles": Assets.text("data/styles.json"), "model": func(n: String) -> int: return Assets.model(sim, place.models, n)} # the seed picks who is here
 	if not guests.is_empty(): people["guests"] = JSON.stringify({"roman": guests.people[0], "briton": guests.people[1]}) # or the week does: its own people, by name
 	var k: float = SKILL[Settings.data.skill][1]; var foe_skill := lerpf(0.3, 0.75, k); var pal := 0.55; var m: Dictionary = moods.now
 	var set_ := {"side": 0 if who == "roman" else 1, "roman_skill": pal if who == "roman" else foe_skill, "briton_skill": foe_skill if who == "roman" else pal, "moon": m.get("moon", 0.1 if m.sky.has("moon") or "night" in mood else 0.95), "wet": m.wet}
 	if not guests.is_empty(): set_.merge({"romans": guests.names[0].size(), "britons": guests.names[1].size(), "roman_skill": guests.skill[0], "briton_skill": guests.skill[1], "field_romans": WeekRun.FIELD[0], "field_britons": WeekRun.FIELD[1], "brk": guests.brk, "length": 420.0 + 6.0 * guests.names[1].size()}, true)
+	if camp: set_.merge({"raid": guests.raid, "field_romans": 12, "field_britons": 15, "length": 300.0}, true)
 	var me := sim.night_start(place.text, Assets.text("data/siege.json"), place.ground, rng.randi() & 0x7fffffff, set_, people, {"lantern": Assets.model(sim, place.models, "lantern")})
 	var lived: bool = not guests.is_empty(); sim.works_start(Assets.text("data/works.json"), not lived or week.scars.is_empty())
 	if lived: week.lay(sim, place)
@@ -134,7 +135,15 @@ func start_night(who: String) -> void: ## the whole of it: watch, alarm, walls, 
 	sim.set_gore([0.0, 0.45, 1.0][Settings.data.gore]); if DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	sfx.ui("horn_roman" if who == "roman" else "horn_north", -16); busy = false
 	var with := _company(); log_.append("With you: " + with)
+	if camp: ui.say(_errand_words(), 12.0); return
 	ui.say("You command six. Two are asleep. Keep the lamp burning until dawn.\n" + with + "\n1 with me   2 at them   3 hold   4 fall back      F use   B build   Space climb" if who == "roman" else "You lead eight. Two ladders, a ram, and the dark. Stay low: the watch has eyes.\n" + with + "\n1 with me   2 attack now   3 wait   4 fall back      F take hold, use   Space climb   Ctrl low", 12.0)
+
+const ERRANDS := {"burn": "burn what they are building", "steal": "take what you can carry from their stores", "free": "bring out the ones they took", "kill": "find %s, who holds the clans together, and kill them"}
+func _errand_words() -> String: ## the only orders you get, in the voice of whoever is beside you
+	if side == "briton": return "Something woke you. Lie still and listen.\nThey are your own people asleep all round you.\n1 to me   2 get them   3 stay put   4 to the fire      F wake them all"
+	var r: Dictionary = guests.raid; var w: String = ERRANDS[r.aim]; if "%s" in w: w = w % r.target
+	if r.rush: w = "burn the war camp, all of it"
+	return "Their camp, and everybody in it asleep, or nearly. You are here to %s, and be gone.\n%s\n1 with me   2 now   3 down, wait   4 leave it, away      F do it, slip away   Space climb   Ctrl low" % [w, "There is nobody posted on this side. Over the bank, and back the same way." if ns.get("raid", {}).get("back", false) else "Along the edge of the trees, and back the same way."]
 
 func _company() -> String: ## the people beside you tonight, by name and by trade
 	var l := PackedStringArray()
@@ -162,9 +171,10 @@ func _watch(delta: float) -> void: ## everything the night tells us, once a fram
 	for s: Array in ns.said:
 		var m := sim.man(s[0]); log_.append("%6.2f  %s: %s" % [clock, m.name, s[1]])
 		if s[0] != hero.id and Vector3(m.pos).distance_to(here) < 26.0: ui.hear(m.name if m.side == (0 if side == "roman" else 1) else ("a Briton" if side == "roman" else "a Roman"), s[1])
-	if not told.has("lamp") and not ns.lamp: told.lamp = 1; ui.say("The lamp is out." if side == "roman" else "Their lamp is out!", 4.0)
+	if ns.has("raid"): _watch_raid(ns.raid)
+	elif not told.has("lamp") and not ns.lamp: told.lamp = 1; ui.say("The lamp is out." if side == "roman" else "Their lamp is out!", 4.0)
 	if ns.lamp and told.has("lamp"): told.erase("lamp")
-	if not told.has("alarm") and ns.alarm: told.alarm = 1; if side == "briton": ui.say("They have seen us.", 3.0)
+	if not told.has("alarm") and ns.alarm: told.alarm = 1; if side != ("roman" if not ns.has("raid") else "briton"): ui.say("They have seen us.", 3.0)
 	var out_: bool = me.dead or me.lame; ui.prompt.text = ""
 	if over_t >= 0: return
 	if out_:
@@ -173,11 +183,20 @@ func _watch(delta: float) -> void: ## everything the night tells us, once a fram
 	elif String(ns.get("use", "")) != "": ui.prompt.text = "F   " + ns.use
 	if ns.result != 0: over_t = 0.0
 
+func _watch_raid(r: Dictionary) -> void:
+	if r.done and not told.has("done"): told.done = 1; if side == "roman": ui.say("It is done. Get back %s." % ("over the bank" if r.back else "to the trees"), 4.0)
+
 func _end_night() -> void:
+	if ns.has("raid"): _end_raid(); return
 	state = OVER; hero.active = false; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; var won: bool = (ns.result == 1) == (side == "roman"); var r: int = 0 if side == "roman" else 1; ui.prompt.text = ""
 	if ns.result == 1 and ns.t > ns.length: ui.dark.modulate.a = 1.0; set_mood("frost_dawn")
 	var head := ("The lamp still burns" if ns.lamp else "You held, in the dark") if won and r == 0 else "The fort is yours" if won else "The lamp is out" if r == 0 else "They held"
 	ui.end_night(won, head, ns.why, "Romans: %d dead, %d fled, %d cannot stand.  Britons: %d dead, %d fled, %d cannot stand.\nTheir plan was: %s.  %d minutes %d seconds." % [ns.dead[0], ns.fled[0], ns.lame[0], ns.dead[1], ns.fled[1], ns.lame[1], ns.plan, int(ns.t) / 60, int(ns.t) % 60], not guests.is_empty())
+
+func _end_raid() -> void:
+	state = OVER; hero.active = false; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; ui.prompt.text = ""; var done: bool = ns.raid.done; var won: bool = done == (side == "roman")
+	var head: String = ("Done, and away" if won else "Not this time") if side == "roman" else ("They got nothing" if won else "They came into your own camp")
+	ui.end_night(won, head, ns.why, "Romans: %d dead, %d fled, %d cannot stand.  Britons: %d dead, %d fled, %d cannot stand.  %d minutes %d seconds." % [ns.dead[0], ns.fled[0], ns.lame[0], ns.dead[1], ns.fled[1], ns.lame[1], int(ns.t) / 60, int(ns.t) % 60], not guests.is_empty())
 
 func live_week(s: int, rank: int, again := false) -> void: ## eight days from this seed, or the ones you left
 	week = WeekRun.new(); var bad := week.open(); if bad != "": ui.say(bad, 6.0); week = null; return
@@ -242,7 +261,7 @@ func quit_week() -> void:
 func _week_night(f: Dictionary) -> void: ## a fight has come to you. In the yard if it is at the fort, otherwise reckoned
 	var walking := day != null; _day_over()
 	if not f.has("zones"): f = week.w.due()
-	if week.at_fort(f): guests = week.to_night(f)
+	if week.in_flesh(f): guests = week.to_night(f)
 	if guests.is_empty() or guests.names[0].is_empty() or guests.names[1].is_empty(): # ground that is not built yet, or nobody left to meet
 		guests = {}; week.w.settle_fast(); if slate: slate.back("It is over. Read what happened.")
 		elif walking: await command_view(); slate.back("It is over. Read what happened.")
