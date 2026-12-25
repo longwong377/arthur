@@ -39,3 +39,8 @@ bool Night::mount(Mind &m) { // somebody with a bow or a sling goes up on one, i
   if (getenv("DBG") && b >= 0 && bd < .45f) { static std::map<int, float> up_; if (w.time - up_[m.man] > 5) { up_[m.man] = w.time; printf("   on the platform at %.1f: %s\n", w.time, f.name.c_str()); } }
 #endif
   if (b < 0 || bd < .45f || foeFor(m, 4) >= 0) return false; walkTo(m, stages[b], false, false); return true; }
+// ---- and those it is meant for (11.1 "They're as good as you are"): whoever stands under the wall and sees arms go up over the edge covers his head, or gets out from under
+void Night::lookUp(Mind &m) {
+  Fighter &f = *w.men[m.man]; if (m.job == J_PLAYER || f.dead || f.down || f.climb || f.side != 1) return; Vec3 p = pos(m.man); if (p.GetZ() < G.n || p.GetZ() > G.n + 3.4f || p.GetY() > 2) { m.upT = 0; return; } m.upT = std::max(0.f, m.upT - DT);
+  if (tick % 12 == (m.man * 5) % 12 && m.upT <= .1f) for (auto &o : w.men) { if (o->side == f.side || o->dead) continue; Vec3 q; if (o->load >= 0 && o->heldFor > .8f) q = w.objs[o->load]->centre; else if (o->tipping >= 0) q = w.pots[o->tipping].at; else continue; if (std::abs(q.GetX() - p.GetX()) > 1.2f || q.GetZ() < G.n - 1.1f || q.GetY() < 2) continue; if (r01() < .10f + .25f * m.skill + .20f * light(p)) { m.upT = 1.3f; m.dodge = q.GetX() > p.GetX() ? -1 : 1; if (r01() < .3f) shout(m.man, "Look up! Look up!", 6); } break; }
+  if (m.upT <= .1f) return; if (f.shield) { f.in.guard = true; f.in.guardAt = V2(0, 1.2f); f.in.sprint = false; } else { bool hands = false; for (auto &h : w.hauls) for (int k : h.man) hands |= k == m.man; if (!hands) f.in.move = V2(m.dodge * .9f, .35f); } }

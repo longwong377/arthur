@@ -321,7 +321,7 @@ void Night::judge() {
   if (!here[0]) { result = 2; why = hqT > 1 ? "They hold the headquarters, and no one is left to take it back." : fled[0] ? "The garrison is dead or running." : "The garrison is dead."; } else if (!here[1]) { result = 1; why = calledOff ? "They called it off and went back to the trees." : fled[1] ? "They broke and ran for the trees." : "None of them left the field."; } else if (t > length) { result = 1; why = lastStand ? "Dawn. They hold one building, and it is enough." : "Dawn. The fort still stands."; }
 }
 void Night::step() {
-  t += DT; ++tick; hearEvents(); if (!day) { if (tick % 12 == 0) senses(); if (tick % 30 == 0) nerves(); if (tick % 60 == 0) fireStep(); } for (auto &m : minds) mind(m);
+  t += DT; ++tick; hearEvents(); if (!day) { if (tick % 12 == 0) senses(); if (tick % 30 == 0) nerves(); if (tick % 60 == 0) fireStep(); } for (auto &m : minds) { mind(m); if (!day && !home) lookUp(m); }
   if (works && tick % 60 == 41) ways();
   if (works && tick % 30 == 19) crewTalk();
   if (works && tick % 60 == 11) for (auto &q : works->tasks) { if (q.phase >= 4 || works->waits(q)) continue; int want = std::max(works->hands(q.kind, q.len()), 1) + (q.phase < 3 ? !q.why.empty() && !q.men.empty() && q.phase > 0 : 1); while ((int)q.men.size() < want) { int best = -1; float bd = 22; for (auto &m : minds) { Fighter &f = *w.men[m.man]; if (m.man == player || f.side != q.side || f.dead || f.down || f.climb || !m.awake || m.order != 1 || m.orderT <= 0 || works->taskOf(m.man) >= 0) continue; float d = flat(pos(m.man), (q.a + q.b) * .5f); if (d < bd) { bd = d; best = m.man; } } if (best < 0) break; works->join(q.id, best); } } // whoever is with you lends a hand
