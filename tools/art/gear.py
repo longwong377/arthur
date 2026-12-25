@@ -66,12 +66,12 @@ class Gear:
         capped = any(g["k"] == "helmet" or g["k"] == "hood" and g.get("up", True) or g["k"] == "cap" and g.get("style") != "band" for g in s.get("gear", []))
         air = np.nonzero((f.pal == 0) & (f.d < .012) & (f.bone == 3))[0]; sm = b.scalp_mask(f.Q[air])
         if style not in ("none", "shorn"): k = air[(sm > .5) & (f.d[air] < .0035)]; f.pal[k] = ramp[(patch(f.P[k], .005, 5) * 2).astype(int)]
-        P, Q = self.roots(b.scalp_mask, .0135 if style in ("long", "loose", "half", "mane") else .0098 if style == "limed" else .0085, 3) if style not in ("none", "shorn") else (np.zeros((0, 3)),) * 2; N = unit(P - hc); L = lambda a, c: a + (c - a) * np.random.default_rng(b.seed + 5).random(len(P))
+        P, Q = self.roots(b.scalp_mask, .0185 if style == "mane" else .0135 if style in ("long", "loose", "half") else .0098 if style == "limed" else .0085, 3) if style not in ("none", "shorn") else (np.zeros((0, 3)),) * 2; N = unit(P - hc); L = lambda a, c: a + (c - a) * np.random.default_rng(b.seed + 5).random(len(P))
         front = sstep(.02, .10, P[:, 2] - hc[2]) if len(P) else 0; back = np.array([0, .1, -1.0]); down = np.array([0, -1.0, 0]); fwd = np.array([0, 0, 1.0]); side = np.sign(P[:, :1]) * [[1, 0, 0]] if len(P) else 0
         if capped and style in ("limed", "curly", "shaggy", "crop", "mane"): b.strands(P, unit(N * .2 + down + side * .2), .010, .0045, .003, ramp, ["head"], W=hw, clear=.3)
         elif style == "crop": b.strands(P, unit(N * .25 + fwd * .55 * (Q[:, 1:2] > .78) + down * .7 + side * .25), L(.012, .022), .0052, .0028, ramp, ["head"], .4, W=hw, clear=.45)
         elif style == "curly": b.strands(P, unit(N + self.rng.normal(size=N.shape) * .5), L(.016, .032), .0055, .0048, ramp, ["head"], .3, curl=1.0, W=hw, clear=.4)
-        elif style == "mane": b.strands(P, unit(N * .55 + down * .25 + back * .35 * (1 + front[:, None]) + side * .35), L(.09, .17), .0135, .0055, ramp, ["head", "body"], 1.5, wave=.16, W=lambda p: np.where((p[:, 1] > self.y_neck - .01)[:, None], hw, b.wv(head=.5, chest=.5)), clear=.8)
+        elif style == "mane": b.strands(P, unit(N * .55 + down * .25 + back * .35 * (1 + front[:, None]) + side * .35), L(.09, .17), .0180, .0075, ramp, ["head", "body"], 1.5, wave=.16, W=lambda p: np.where((p[:, 1] > self.y_neck - .01)[:, None], hw, b.wv(head=.5, chest=.5)), clear=.8)
         elif style == "shaggy": b.strands(P, unit(N * .5 + down * .5 + side * .3 + fwd * front[:, None] * .5), L(.035, .075), .0062, .0026, ramp, ["head", "body"], 1.6, wave=.12, W=hw, clear=.7)
         elif style == "swept": b.strands(P, unit(N * .35 + back + side * .1), L(.05, .09), .006, .003, ramp, ["head", "body"], 1.0, wave=.08, W=hw, clear=.8)
         elif style == "limed":                                                # stiff with lime-wash, pulled back from the brow: Diodorus on the Gauls
@@ -434,7 +434,7 @@ class Gear:
         if fringe: self.tassels(yh, C, seed)
         if brooch: self.brooch([BR[0], BR[1] + .004], brooch, .020 if pin else .02)
 
-    def tufts(self, out, spec, seed=0, per=.026, ln=.042, down=.9):
+    def tufts(self, out, spec, seed=0, per=.031, ln=.046, down=.9):
         """shaggy hair standing on a surface already laid"""
         b = self.b; c = spec if isinstance(spec, dict) else dict(c=spec); R = b.ramp(f"fur{int(c['c'][0])}{int(c['c'][2])}", c["c"], c.get("m", "fur"), .02, c.get("spread", .42), 6); rg = np.random.default_rng(seed + 5); per, ln = c.get("per", per), c.get("ln", ln)
         for f, J in out:
@@ -443,7 +443,7 @@ class Gear:
             self._tuft(f, J, d, ln * (.6 + .8 * rg.random(len(J))), R, rg)
 
     def _tuft(self, f, J, d, L, R, rg):
-        n = max(6, int(np.max(L) / .0065)); t = np.linspace(0, 1, n); p = f.P[J][:, None] + d[:, None] * (t[None, :, None] * L[:, None, None]) + np.array([0, -1, 0]) * (t[None, :, None] ** 2 * L[:, None, None] * .35); r = np.maximum((.0145 if not f.fine else .0115) * (1 - .62 * t[None]) * np.ones((len(J), 1)), f.v * .78); tone = rg.random(len(J)) * .55 + .12; q = p.reshape(-1, 3); base = np.repeat(J, n)
+        n = max(6, int(np.max(L) / .0065)); t = np.linspace(0, 1, n); p = f.P[J][:, None] + d[:, None] * (t[None, :, None] * L[:, None, None]) + np.array([0, -1, 0]) * (t[None, :, None] ** 2 * L[:, None, None] * .35); r = np.maximum((.0180 if not f.fine else .0140) * (1 - .62 * t[None]) * np.ones((len(J), 1)), f.v * .78); tone = rg.random(len(J)) * .55 + .12; q = p.reshape(-1, 3); base = np.repeat(J, n)
         before = f.pal.copy(); self.b._stamp(f, q, r.ravel(), np.tile(t, len(J)), np.repeat(tone, n) + np.tile(t, len(J)) * .25, R, None, False, False); self.close(f, None, R, 2, f.D > .004); new = np.nonzero((before == 0) & (f.pal > 0))[0]
         if len(new): from scipy.spatial import cKDTree; _, i = cKDTree(f.P[J]).query(f.P[new]); f.W[new] = f.W[J[i]]
 

@@ -143,7 +143,7 @@ class Body:
                 while len(h) > 1 and (h[-1][0] - h[-2][0]) * (q[1] - h[-2][1]) - (h[-1][1] - h[-2][1]) * (q[0] - h[-2][0]) >= 0: h.pop()
                 h.append(q)
             h = np.array(h); R[a:b + 1, j] = np.interp(y, h[:, 0], h[:, 1])
-        return y0, ndi.gaussian_filter1d(R, 1.5, axis=0)
+        return y0, np.maximum(ndi.gaussian_filter1d(R, 1.5, axis=0), R - .001)
 
     def hang(self, f, H, m):
         """distance to such a shape for the masked voxels"""
@@ -156,7 +156,7 @@ class Body:
         ya = self.sk["uarm_l"][0][1]; f.th = np.arctan2(f.x, f.z + .012).astype(np.float32); f.s = f.th * .158
         arm = f.is_b("uarm_l", "uarm_r", "farm_l", "farm_r", "hand_l", "hand_r", "head"); f.arm = arm
         if f.name != "body": return
-        m = ~arm & (f.y < ya + .02) & (f.ax < .42) & (f.y > self.sk["pelvis"][0][1] * .25); hd = self.hang(f, self.hulls(), m); k = sstep(ya - .10, ya - .01, f.y); f.hd = hd; f.D = np.where(m & (hd < .4), hd * (1 - k) + f.d * k, f.d).astype(np.float32)
+        m = ~arm & (f.y < ya + .02) & (f.ax < .42) & (f.y > self.sk["pelvis"][0][1] * .25); hd = self.hang(f, self.hulls(), m); k = sstep(ya - .10, ya - .01, f.y); hd = np.where(m, np.minimum(hd, f.d), hd); f.hd = hd; f.D = np.where(m & (hd < .4), hd * (1 - k) + f.d * k, f.d).astype(np.float32)
 
     # ------------------------------------------------------------------ flesh
     def ramp(self, name, rgb, mat="cloth", gloss=0., spread=.18, n=4):

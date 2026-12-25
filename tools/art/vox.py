@@ -53,6 +53,8 @@ class Grid:
         for ax in range(3):                                          # cap limbs that leave the box, or they never fill
             for e in (0, 1, -2, -1):
                 q = np.moveaxis(g, ax, 0); q[e] = ndi.binary_fill_holes(q[e])
+        s = np.zeros(self.n, bool); s[[0, -1]] = s[:, [0, -1]] = s[:, :, [0, -1]] = True; lab, k = ndi.label(s & ~g)     # a limb that leaves through an edge or corner: only the largest open piece of the box's skin is outside
+        if k > 1: c = np.bincount(lab.ravel()); c[0] = 0; g |= (lab > 0) & (lab != c.argmax())
         return ndi.binary_fill_holes(g)
 
     def centers(self, mask=None):
