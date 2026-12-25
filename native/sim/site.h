@@ -3,5 +3,5 @@
 #include <cstdint>
 #include <string>
 namespace lamp {
-std::string makeSite(uint32_t seed, const std::string &kind = ""); // the plan, as the text the place builder reads. kind: turf, ruin, stone, or empty to let the seed choose
+std::string makeSite(uint32_t seed, const std::string &kind = ""); // the plan, as the text the place builder reads. kind: turf, ruin, stone, or empty to let the seed choose; "home" or "home:turf" and so on for the Britons' home across the valley from that fort
 }

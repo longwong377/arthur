@@ -20,6 +20,9 @@
 #include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
 #include <Jolt/Physics/Collision/Shape/ConvexHullShape.h>
 #include <Jolt/Physics/Collision/Shape/MeshShape.h>
+#include <Jolt/Physics/Collision/Shape/StaticCompoundShape.h>
+#include <atomic>
+#include <thread>
 #include <Jolt/Physics/Collision/Shape/OffsetCenterOfMassShape.h>
 #include <Jolt/Physics/Collision/Shape/RotatedTranslatedShape.h>
 #include <Jolt/Physics/Collision/Shape/SphereShape.h>
@@ -105,10 +108,13 @@ void World::bodyFromVoxels(Obj &o, Vec3 pos, Quat rot, int layer, int group, flo
 void World::ground(float half) { Body *b = makeBody(new BoxShape(Vec3(half, 1, half)), Vec3(0, -1, 0), Quat::sIdentity(), L_STATIC, 0, -1); b->SetUserData(~0ull); b->SetFriction(.9f); ps->OptimizeBroadPhase(); }
 int World::addPlace(std::unique_ptr<Model> m, Vec3 pos) { return spawnBuilding(addModel(std::move(m)), pos); }
 int World::spawnBuilding(int mi, Vec3 pos) {
-  Obj *o = newObj(models[mi].get()); o->vol = o->model->vol; o->kind = 4; o->name = o->model->name; for (int i = 0; i < 16; ++i) o->alias[i] = 0; TriangleList tl; MeshOut out;
-  for (auto &p : o->vol.parts) for (int z = 0; z <= p.c[2] / 3; ++z) for (int y = 0; y <= p.c[1] / 3; ++y) for (int x = 0; x <= p.c[0] / 3; ++x) meshBlock(p, o->model->pal, mats.m, x, y, z, out, false, true);
-  for (size_t i = 0; i + 2 < out.idx.size(); i += 3) { Float3 v[3]; for (int k = 0; k < 3; ++k) v[k] = Float3(out.pos[out.idx[i + k] * 3], out.pos[out.idx[i + k] * 3 + 1], out.pos[out.idx[i + k] * 3 + 2]); tl.push_back(Triangle(v[0], v[2], v[1])); }
-  MeshShapeSettings ms(tl); auto r = ms.Create(); if (r.HasError()) { printf("building mesh: %s\n", r.GetError().c_str()); return o->id; }
+  Obj *o = newObj(models[mi].get()); o->vol = o->model->vol; o->kind = 4; o->name = o->model->name; for (int i = 0; i < 16; ++i) o->alias[i] = 0;
+  // the walls and floors as physics sees them, in strips made side by side: one piece would keep everybody waiting for a big place
+  struct Strip { const Part *p; int z0, z1; ShapeSettings::ShapeResult r; int n = 0; }; std::vector<Strip> S; for (auto &p : o->vol.parts) { int nz = p.c[2] / 3 + 1, k = std::max(1, nz / 7); for (int i = 0; i < k; ++i) S.push_back({&p, nz * i / k, nz * (i + 1) / k, {}, 0}); }
+  auto one = [&](Strip &q) { TriangleList tl; MeshOut out; for (int z = q.z0; z < q.z1; ++z) for (int y = 0; y <= q.p->c[1] / 3; ++y) for (int x = 0; x <= q.p->c[0] / 3; ++x) meshBlock(*q.p, o->model->pal, mats.m, x, y, z, out, false, true); tl.reserve(out.idx.size() / 3);
+    for (size_t i = 0; i + 2 < out.idx.size(); i += 3) { Float3 v[3]; for (int k = 0; k < 3; ++k) v[k] = Float3(out.pos[out.idx[i + k] * 3], out.pos[out.idx[i + k] * 3 + 1], out.pos[out.idx[i + k] * 3 + 2]); tl.push_back(Triangle(v[0], v[2], v[1])); } q.n = (int)tl.size(); if (q.n) { MeshShapeSettings ms(tl); q.r = ms.Create(); } };
+  { std::atomic<size_t> next{0}; std::vector<std::thread> T; auto run = [&] { for (size_t i; (i = next++) < S.size();) one(S[i]); }; for (unsigned i = 1; i < std::min(4u, std::max(1u, std::thread::hardware_concurrency())); ++i) T.emplace_back(run); run(); for (auto &t : T) t.join(); }
+  StaticCompoundShapeSettings cs; int good = 0; for (auto &q : S) { if (!q.n) continue; if (q.r.HasError()) { printf("building mesh: %s\n", q.r.GetError().c_str()); continue; } cs.AddShape(Vec3::sZero(), Quat::sIdentity(), q.r.Get()); ++good; } if (!good) return o->id; ShapeSettings::ShapeResult r; if (good == 1) { for (auto &q : S) if (q.n && !q.r.HasError()) r = q.r; } else r = cs.Create(); if (r.HasError()) { printf("building: %s\n", r.GetError().c_str()); return o->id; }
   o->body[0] = makeBody(r.Get(), pos, Quat::sIdentity(), L_STATIC, 0, -1); o->com[0] = Vec3(r.Get()->GetCenterOfMass()); o->body[0]->SetUserData((uint64)o->id << 8); o->centre = pos; o->radius = 1e3f; return o->id;
 }
 int World::spawnProp(int mi, Vec3 pos, Quat rot, bool rooted) { Obj *o = newObj(models[mi].get()); o->vol = o->model->vol; o->name = o->model->name; o->rooted = rooted; bodyFromVoxels(*o, pos, rot, L_DEBRIS, -1, o->model->meta["mass"].f(0), rooted); return o->id; }

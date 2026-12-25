@@ -3,11 +3,13 @@
 #include <cmath>
 #include <cstdarg>
 #include <cstdio>
+#include <map>
 #include <random>
+#include <set>
 #include <vector>
 namespace lamp {
 namespace {
-struct Rect { float x0, z0, x1, z1; };
+struct Rect { float x0, z0, x1, z1; }; struct V2_ { float x, y; };
 struct Node { std::string name; float x, y, z; int level; };
 std::string F(const char *f, ...) { char b[1400]; va_list a; va_start(a, f); vsnprintf(b, sizeof b, f, a); va_end(a); return b; }
 
@@ -165,6 +167,7 @@ struct Gen {
     return F("{\"name\":\"site\",\"voxel\":0.05,\"bounds\":[[%.2f,-0.32,%.2f],[%.2f,%.1f,%.2f]],\"ramps\":{", -g0, z0, g0, H + 5.4f, z1) + COMMON + "," + C->ramps + "," + K->ramps + "},\"build\":[" + B + "],\"meta\":{" + M + "}}";
   }
 };
+#include "home.inl"
 } // namespace
-std::string makeSite(uint32_t seed, const std::string &kind) { Gen g; return g.make(seed, kind); }
+std::string makeSite(uint32_t seed, const std::string &kind) { if (kind.substr(0, 4) == "home") { static const bool say = getenv("DBG"); for (int go = 0; go < 200; ++go) { Home h; std::string r = h.make(seed, kind.size() > 5 ? kind.substr(5) : "", go); if (!r.empty()) return r; if (say) printf("  seed %u, lay-out %d: %s\n", seed, go, h.fault.c_str()); } return "{}"; } Gen g; return g.make(seed, kind); }
 } // namespace lamp

@@ -115,6 +115,7 @@ func _trees() -> void:
 	var spots := [[], [], [], [], [], []]
 	for i in int(2400 * land.trees):
 		var a := rng.randf() * TAU; var r := 24.0 + pow(rng.randf(), 1.5) * 200.0; var p := Vector3(cos(a) * r, 0, sin(a) * r)
+		if absf(p.x) < land.x + 1.5 and p.z > land.z0 - 1.5 and p.z < land.z1 + 1.5: continue # nor on the ground people live on
 		if p.z > -6 and absf(p.x) < 13 + p.z * 0.25: continue # they cut the view clear
 		if n.get_noise_2d(p.x * 0.9 + 40, p.z * 0.9) < 0.02 + (0.12 if r < 60 else 0.0): continue
 		p.y = hill(p.x, p.z, n) - 0.2

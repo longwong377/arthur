@@ -39,11 +39,19 @@ var nodding := 0.0 ## how long you have been asleep on your feet
 var caught := false ## you have slept long enough for somebody to have seen it
 var facing := 0.0
 var rng := RandomNumberGenerator.new()
+var home := false ## the Britons' own ground
+var bank: Array = [] ## where they look out from
+const MANY := 27 ## how many stand in the flesh at once in a camp of a hundred and sixty (21.1)
 
 func _init(m: Node, w: WeekRun) -> void: main = m; sim = m.sim; week = w; talk = Assets.json("data/talk.json")
 
 # ---------------------------------------------------------------- where things are in this fort
 func _v(n: String) -> Variant: var q: Variant = main.place.plan.meta.nav.nodes.get(n); return Vector3(q[0], q[1], q[2]) if q else null
+
+func _camp() -> void: ## the same for the Britons, whose plan already says where each kind of work is done
+	var M: Dictionary = main.place.plan.meta; spots.clear()
+	for k: String in M.spots: var s: Array = M.spots[k]; spots[k] = [Vector3(s[0][0], s[0][1], s[0][2]), float(s[1]), Vector3(s[2][0], s[2][1], s[2][2]) if s[2] != null else null]
+	spots.yard = [_v("y0"), 3.0, null]; bank = M.romans.posts.map(_v)
 
 func _ground() -> void: ## every place the week knows, on this ground. What this small fort has no house for shares one
 	var M: Dictionary = main.place.plan.meta; var fires: Array = M.fires; var f := func(i: int) -> Vector3: return Vector3(fires[i][1], 0, fires[i][2])
@@ -58,12 +66,18 @@ func _errand(p: Dictionary) -> Dictionary: ## what the week says this person is 
 	var st: String = p.state; var job: String = p.job; var pl: String = p.placeId
 	if st in ["dead", "gone", "held", "out", "hiding"] or not spots.has(pl): return {"out": 1}
 	var lie := st == "asleep" or job == "sleep" or job == "sick"
-	if lie and pl.begins_with("barrack") or lie and pl == "hq": # a bed if there is one, then the floor
+	if home and st == "asleep": lie = true
+	if lie and (home or pl.begins_with("barrack") or pl == "hq"): # a bed if there is one, then the floor
 		var beds: Array = main.place.plan.meta.romans.beds; var n := 0
 		for o: int in was: if o != int(p.id) and was[o].get("bed", -1) >= 0: n |= 1 << int(was[o].bed)
-		for i in beds.size(): if not n & (1 << i): return {"at": Vector3(beds[i][0], beds[i][2] + 0.05, beds[i][1]), "lie": 1, "task": EASE, "bed": i}
+		if home: # the nearest free one to where they lie down, in the same house or not at all
+			var b := -1; var bd := 5.0; var c: Vector3 = spots[pl][0]; for i in beds.size(): var d2 := Vector2(beds[i][0] - c.x, beds[i][1] - c.z).length(); if not n & (1 << i) and d2 < (99.0 if pl == "camp_huts" and beds[i][2] < 0.2 else bd) and (b < 0 or d2 < Vector2(beds[b][0] - c.x, beds[b][1] - c.z).length()): b = i
+			if b >= 0: return {"at": Vector3(beds[b][0], beds[b][2] + 0.05, beds[b][1]), "lie": 1, "task": EASE, "bed": b}
+		else: for i in beds.size(): if not n & (1 << i): return {"at": Vector3(beds[i][0], beds[i][2] + 0.05, beds[i][1]), "lie": 1, "task": EASE, "bed": i}
 	var s: Array = spots[pl]; var d: Array = DO.get(job, [TALK, 0.0, "", false]); var e := {"task": d[0], "low": d[1], "tool": d[2]}
-	if pl.begins_with("wall"): # along the wall, looking out
+	if home and job == "guard" and not bank.is_empty() and (pl == "huts" or int(p.id) % 5 < 3): # up on the bank, looking over the logs
+		var a: Vector3 = bank[int(p.id) % bank.size()]; e.at = a; e.room = 0.4; e.face = a * Vector3(3, 0, 3)
+	elif pl.begins_with("wall"): # along the wall, looking out
 		var a: Vector3 = s[int(p.id) % s.size()]; e.at = a; e.room = 1.6 if job == "guard" else 3.0; e.face = a + (Vector3(0, 0, 9) if pl == "wall_n" else Vector3(0, 0, -9) if pl == "wall_s" else Vector3(9, 0, 0) if pl == "wall_e" else Vector3(-9, 0, 0))
 	else:
 		e.at = s[0]; e.room = s[1]; if d[3] and s[2] != null: e.face = s[2]
@@ -78,30 +92,33 @@ func _errand(p: Dictionary) -> Dictionary: ## what the week says this person is 
 
 # ---------------------------------------------------------------- the hours
 func start() -> bool: ## the fort as it is this hour, with everyone at their work
-	var b: Variant = week.w.read("bodies", 0); if not b is Dictionary: return false
+	var b: Variant = week.w.read("bodies", week.side); if not b is Dictionary: return false
 	var me: int = week.w.info().player; var l: Array = b.men; l.sort_custom(func(x: Dictionary, _y: Dictionary) -> bool: return int(x.id) == me)
-	_ground(); man.clear(); who.clear(); roll.clear(); was.clear(); week.here = {}; var gl: Array = []
+	home = main.place.plan.meta.has("home"); if home: _camp()
+	else: _ground()
+	man.clear(); who.clear(); roll.clear(); was.clear(); week.here = {}; var gl: Array = []
 	for m: Dictionary in l:
 		m = m.duplicate(); var n: String = m.name; while week.here.has(n): n += " the younger"
 		m.name = n; week.here[n] = int(m.id); if week.looks.has(str(int(m.id))): m.who = week.looks[str(int(m.id))]
 		roll[int(m.id)] = gl.size(); gl.append(m)
 	if gl.is_empty() or int(gl[0].id) != me: return false
-	var people := {"roster": Assets.text("data/fighters.json"), "names": Assets.text("data/names.json"), "styles": Assets.text("data/styles.json"), "model": func(n: String) -> int: return Assets.model(sim, main.place.models, n), "guests": JSON.stringify({"roman": gl, "briton": []})}
+	var people := {"roster": Assets.text("data/fighters.json"), "names": Assets.text("data/names.json"), "styles": Assets.text("data/styles.json"), "model": func(n: String) -> int: return Assets.model(sim, main.place.models, n), "guests": JSON.stringify({"roman": [] if home else gl, "briton": gl if home else []})}
 	var mood: Dictionary = main.moods.now
-	sim.night_start(main.place.text, Assets.text("data/siege.json"), main.place.ground, main.rng.randi() & 0x7fffffff, {"side": 0, "day": 1, "romans": gl.size(), "britons": 0, "moon": 0.9, "wet": mood.wet}, people, {"lantern": Assets.model(sim, main.place.models, "lantern")})
+	sim.night_start(main.place.text, Assets.text("data/siege.json"), main.place.ground, main.rng.randi() & 0x7fffffff, {"side": week.side, "day": 1, "romans": 0 if home else gl.size(), "britons": gl.size() if home else 0, "moon": 0.9, "wet": mood.wet}, people, {"lantern": Assets.model(sim, main.place.models, "lantern")})
 	sim.works_start(Assets.text("data/works.json"), week.scars.is_empty()); week.lay(sim, main.place)
 	on = true; lids = 0; nodding = 0; week.w.order("onFoot", [1]); left = HOUR; told = -1; quick = 0; asleep = false; _look_round(true); week.remember(sim); _news(); return man.has(me)
 
 func me() -> int: return int(week.w.info().player)
 
 func _read() -> bool:
-	var pe: Variant = week.w.read("people", 0); if not pe is Dictionary: return false
+	var pe: Variant = week.w.read("people", week.side, 1); if not pe is Dictionary: return false
 	known.clear(); for p: Dictionary in pe.ours: known[int(p.id)] = p
 	return true
 
 func _look_round(first := false) -> void: ## everyone goes where the week has them
 	if not _read(): return
 	var mine := me(); var order_ := known.keys(); order_.sort_custom(func(a: int, b: int) -> bool: return a == mine or (b != mine and a < b))
+	if home: order_ = _present(order_)
 	for id: int in order_:
 		if not roll.has(id): continue
 		var p: Dictionary = known[id]; var e := _errand(p); var key := "%s %s %s" % [p.placeId, p.job, e.has("out")]
@@ -114,11 +131,28 @@ func _look_round(first := false) -> void: ## everyone goes where the week has th
 		was[id] = {"key": key, "bed": e.get("bed", -1)}
 		if man.has(id): sim.day_send(man[id], e)
 		else:
-			var b := sim.day_fetch(0, roll[id], e, first); if b < 0: continue
+			var b := sim.day_fetch(week.side, roll[id], e, first); if b < 0: continue
 			man[id] = b; who[b] = id
 		_hold(id, p, e)
 
+func _present(l: Array) -> Array: ## who is about, when there are more than can stand here in the flesh: you, your own, the leaders, then somebody at every kind of work
+	var mine: Dictionary = known.get(me(), {}); var score := {}; var kinds := {}; var here_ := {}
+	for id: int in l:
+		var p: Dictionary = known[id]; if not roll.has(id) or _errand(p).has("out"): continue
+		var s := 0.0; if id == me(): s = 1000.0
+		if p.clan == mine.get("clan", "") and p.band == mine.get("band", -1) and p.fighter: s += 40.0
+		if p.role != "" and p.role != "none": s += 14.0
+		if man.has(id): s += 12.0
+		here_[id] = s
+	for id: int in here_: var k: String = known[id].placeId + known[id].job + ("z" if known[id].state == "asleep" else ""); kinds[k] = kinds.get(k, 0) + 1; score[id] = here_[id] + 26.0 / float(kinds[k]) + float(id * 7 % 5) * 0.3
+	var r: Array = here_.keys(); r.sort_custom(func(a: int, b: int) -> bool: return score[a] > score[b]); r = r.slice(0, MANY)
+	for id: int in man: if not id in r and known.has(id): r.append(id) # nobody vanishes while you look: those already here finish what they came for
+	return r
+
 func _beside(bed: Vector3) -> Vector3: ## the nearest bit of floor on the way to the middle of the room
+	if home:
+		var N: Dictionary = main.place.plan.meta.nav.nodes; var b := bed; var bd := 1e9; for k: String in N: var q := Vector3(N[k][0], N[k][1], N[k][2]); if q.y < 0.3 and q.distance_to(bed) < bd and not k.begins_with("hut"): bd = q.distance_to(bed); b = q
+		return b
 	var mid: Vector3 = _v("barrack_c") if _v("barrack_c") else bed; mid = spots.barrack_a[0] if mid.distance_to(bed) > 12 else mid
 	for i in range(1, 9): var p := bed.lerp(mid, i / 8.0); p.y = 0.6; if sim.floor_at(p) < 0.3: return Vector3(p.x, sim.floor_at(p), p.z)
 	return mid

@@ -15,6 +15,8 @@ var looks := {} ## person -> which of the cast they are, so that nobody changes 
 var scars := PackedByteArray() ## what the ground has been through (7.6), as the simulation wrote it down
 var graves: Array = [] ## whose graves have been dug, in the order they were
 var site := {} ## the seed and the kind of place that was asked for: the ground is made again from these
+var other := {} ## the same for the ground you are not on: the fort, or the home across the valley
+var on_home := false ## which of the two scars and graves belong to now
 var laid := false ## the ground now standing is this week's, with everything on it that should be
 var dug: Array = [] ## those dug on the ground as it stands now
 
@@ -27,13 +29,21 @@ func begin(seed_: int, s: int, r: int, extra := {}) -> void:
 	side = s; rank = r; var d := {"seed": str(seed_), "side": s, "rank": r}; d.merge(extra, true); w.begin(JSON.stringify(d)); w.by_hand(1)
 
 func save() -> bool:
+	var was := on_home; turn_to(false); var o := _written(); var h := other.duplicate(); turn_to(was)
 	var f := FileAccess.open(PATH, FileAccess.WRITE); if not f: return false
-	f.store_string(JSON.stringify({"side": side, "rank": rank, "week": w.save(), "looks": looks, "graves": graves, "site": site, "scars": Marshalls.raw_to_base64(scars.compress(FileAccess.COMPRESSION_ZSTD)) if scars.size() else "", "scars_size": scars.size()})); return true
+	o.merge({"side": side, "rank": rank, "week": w.save(), "looks": looks, "site": site, "home": _pack(h)}); f.store_string(JSON.stringify(o)); return true
+func _written() -> Dictionary: return _pack({"scars": scars, "graves": graves})
+static func _pack(d: Dictionary) -> Dictionary: var b: PackedByteArray = d.get("scars", PackedByteArray()); return {"graves": d.get("graves", []), "scars": Marshalls.raw_to_base64(b.compress(FileAccess.COMPRESSION_ZSTD)) if b.size() else "", "scars_size": b.size()}
+static func _unpack(d: Dictionary) -> Dictionary: return {"graves": d.get("graves", []).map(func(x: Variant) -> int: return int(x)), "scars": Marshalls.base64_to_raw(d.scars).decompress(int(d.scars_size), FileAccess.COMPRESSION_ZSTD) if String(d.get("scars", "")) != "" else PackedByteArray()}
+func turn_to(home: bool) -> void: ## the other ground's scars and graves come to hand
+	if home == on_home: return
+	on_home = home; var o := {"scars": scars, "graves": graves}; scars = other.get("scars", PackedByteArray()); graves = other.get("graves", []); other = o
+func home_kind() -> String: return "home:" + str(w.info().kind)
 func saved() -> bool: return FileAccess.file_exists(PATH)
 func restore() -> bool:
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH)); if not d is Dictionary or not w.restore(d.get("week", "")): return false
 	side = int(d.side); rank = int(d.rank); looks = d.get("looks", {}); site = d.get("site", {}); if site.is_empty(): site = {"seed": w.info().seed, "kind": w.info().kind}
-	site.seed = int(site.seed); graves = d.get("graves", []).map(func(x: Variant) -> int: return int(x)); scars = Marshalls.base64_to_raw(d.scars).decompress(int(d.scars_size), FileAccess.COMPRESSION_ZSTD) if String(d.get("scars", "")) != "" else PackedByteArray(); w.by_hand(1); return true
+	site.seed = int(site.seed); var u := _unpack(d); scars = u.scars; graves = u.graves; other = _unpack(d.get("home", {})); on_home = false; w.by_hand(1); return true
 
 func remember(sim: LampWorld) -> void: ## a person looks the same tomorrow
 	for i: int in sim.men(): var q := sim.night_who(i); if q.has("who") and here.has(q.name): looks[str(here[q.name])] = q.who
@@ -118,6 +128,7 @@ func keep(sim: LampWorld, place: Place, who: Dictionary) -> void: ## who: body -
 	scars = sim.scars_keep(place.ground, int(w.info().hour), who); graves = dug.duplicate()
 
 func lay(sim: LampWorld, place: Place) -> Dictionary: ## called when the ground has been raised again from its seed, with the gates hung and the timber shop open
+	if place.plan.meta.has("home"): return _lay_home(sim, place)
 	laid = true; var at := _spots(); var fallen: Array = w.read("fallen", 0); var lying := PackedInt32Array(); for p: Dictionary in fallen: if not p.buried: lying.append(int(p.id))
 	var old := 0; for i in 2: if float(at[["gate_n", "gate_s"][i]].whole) < 0.5: old |= 1 << i
 	var r := {}
@@ -126,6 +137,11 @@ func lay(sim: LampWorld, place: Place) -> Dictionary: ## called when the ground 
 	var k := 0
 	for b: Array in place.plan.meta.get("roofs", []): k += 1; if at.has(b[0]): sim.roof(place.ground, b, straw(float(at[b[0]].whole)), int(place.plan.meta.seed) * 31 + k)
 	_bury(sim, place, fallen); if OS.get_environment("DEV") != "": print("   -- ms laid ", r, " unburied ", lying, " graves ", dug.size())
+	return r
+
+func _lay_home(sim: LampWorld, place: Place) -> Dictionary: ## their own ground: what has been done to it stays, and their dead are not left about at home
+	laid = true; dug = graves.duplicate(); if scars.is_empty(): return {}
+	var r := sim.scars_lay(place.ground, scars, int(w.info().hour), PackedInt32Array(), 0, func(n: String) -> int: return Assets.model(sim, place.models, n)); if not r.ok: push_error("the scars of the home could not be read back")
 	return r
 
 func _bury(sim: LampWorld, place: Place, fallen: Array) -> void: ## a mound and a marker for each of ours, outside the south gate beside the road; one long mound for all of theirs

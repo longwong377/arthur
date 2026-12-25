@@ -63,9 +63,10 @@ func _ready() -> void:
 func _new_site(kind := "") -> void: ## a seed is a whole place: the ground, the fort and why it is weak
 	site = {"seed": int(OS.get_environment("SITE")) if OS.get_environment("SITE") != "" else rng.randi_range(1, 99999), "kind": kind if kind != "" else OS.get_environment("KIND")}; _raise()
 
-func _raise() -> void: ## a fresh place in a fresh world
+func _raise(home := false) -> void: ## a fresh place in a fresh world. home: the ground the Britons live on, from the same seed
+	if week: week.turn_to(home)
 	if place.text != "": sim.reset(); view.wipe(); remove_child(place); place.queue_free(); place = Place.new(); sim.load_materials(Assets.text("data/materials.json"))
-	add_child(place); place.build(sim, site.seed, site.kind, low); worn = false; men.clear(); if hero: hero.id = -1 # nobody from the old world is in this one
+	add_child(place); place.build(sim, site.seed, week.home_kind() if home else site.kind, low); worn = false; men.clear(); if hero: hero.id = -1 # nobody from the old world is in this one
 
 func picture() -> void: ## quality and film settings reach everything from here
 	look.apply(look.pick(), moods, get_viewport()); place.quality(look.q); view.detail(look.q.get("near", 1.0)); moods.apply(mood, place); RenderingServer.global_shader_parameter_set("bands", Settings.data.bands); place.reflect()
@@ -118,7 +119,7 @@ func start_night(who: String) -> void: ## the whole of it: watch, alarm, walls, 
 	busy = true; ui.clear(""); ui.dark.modulate.a = 1.0; ui.say(place.plan.meta.story if who == "roman" else "Dark. No talking now.", 6.0); ui.hint.modulate.a = 1.0
 	for i in 3: await get_tree().process_frame
 	if mood == "summer_noon" or mood == "frost_dawn": mood = "storm_night"
-	side = who; night = true; if worn: _raise(); picture()
+	side = who; night = true; if worn or place.plan.meta.has("home"): _raise(); picture()
 	worn = true; men.clear(); place.dress(not guests.is_empty() and week.scars.size() > 0); log_.clear(); trail.clear(); over_t = -1; clock = 0; speed = 1; paused = false; heir = -1; told = {}; gone_t = 0
 	var people := {"roster": Assets.text("data/fighters.json"), "names": Assets.text("data/names.json"), "styles": Assets.text("data/styles.json"), "model": func(n: String) -> int: return Assets.model(sim, place.models, n)} # the seed picks who is here
 	if not guests.is_empty(): people["guests"] = JSON.stringify({"roman": guests.people[0], "briton": guests.people[1]}) # or the week does: its own people, by name
@@ -192,7 +193,7 @@ func command_view() -> void: ## run the place from above (7.2): your own people 
 	if worn: _raise(); picture()
 	night = false; ns = {}; guests = {}; hero.active = false; hero.id = -1; state = TITLE; tcam.make_current(); _spar(); ui.clear(""); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; week.save(); _slate()
 
-func _alive_in_week() -> bool: return week != null and week.side == 0 and not week.w.over() and int(week.w.read("status", 0).get("playerDead", 0)) == 0
+func _alive_in_week() -> bool: return week != null and not week.w.over() and int(week.w.read("status", 0).get("playerDead", 0)) == 0
 
 func _lift() -> void: ## the camera leaves your body and goes up over the fort. The hours stop until you let them run
 	day.stop(); hero.active = false; hero.hush(); state = TITLE; aloft = 0.0; tcam.global_transform = hero.cam.global_transform; tcam.make_current(); ui.clear(""); ui.prompt.text = ""; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; week.save(); _slate()
@@ -208,7 +209,7 @@ func walk_day() -> void: ## down off the slate and into the yard, on your own fe
 	if busy: return
 	busy = true; if slate: slate.queue_free(); slate = null
 	ui.clear(""); ui.dark.modulate.a = 1.0; for i in 3: await get_tree().process_frame
-	side = "roman"; night = false; ns = {}; guests = {}; if worn: _raise()
+	var home: bool = week.side == 1; side = "briton" if home else "roman"; night = false; ns = {}; guests = {}; if worn or home != place.plan.meta.has("home"): _raise(home)
 	worn = true; men.clear(); picture(); day = DayWalk.new(self, week); add_child(day); day.fight.connect(_week_night); day.slate.connect(command_view); day.ended.connect(command_view); mood = day.mood(); picture(); place.dress(week.scars.size() > 0); log_.clear(); trail.clear(); over_t = -1; clock = 0; speed = 1; paused = false; heir = -1; gone_t = 0
 	busy = false; if not day.start(): _day_over(); ui.say("There is nobody for you to be.", 4.0); command_view(); return
 	for i in sim.men(): men.append(i)
@@ -342,7 +343,7 @@ func _process(delta: float) -> void:
 
 func _drift(delta: float) -> void:
 	if day: # over the whole fort, from beyond the south wall, going slowly round
-		aloft += delta; var g: Dictionary = place.plan.meta.gates[0]; var h: float = place.plan.meta.lamp[1]; var mid := Vector3(0, 0.6, (float(g.z) + float(place.plan.meta.gates[1].z)) * 0.5); var w := -0.35 + sin(aloft * 0.035) * 0.5; var r := absf(float(g.z) - mid.z) + 7.0
+		aloft += delta; var M: Dictionary = place.plan.meta; var h: float = 6.0 if M.has("home") else M.lamp[1]; var mid := Vector3(0, 0.6, 3.0 if M.has("home") else (float(M.gates[0].z) + float(M.gates[1].z)) * 0.5); var w := -0.35 + sin(aloft * 0.035) * 0.5; var r := 21.0 if M.has("home") else absf(float(M.gates[0].z) - mid.z) + 7.0
 		var to := Transform3D(Basis.IDENTITY, mid + Vector3(sin(w) * r, h + 10.5, -cos(w) * r)).looking_at(mid); tcam.global_transform = tcam.global_transform.interpolate_with(to, 1.0 - exp(-delta * 2.2)); return
 	var t := clock * 0.05; var st: Array = place.plan.meta.start; var c := Vector3((st[0][0] + st[1][0]) * 0.5, 1.0, st[1][1] + 1.4); var a := 0.55 + sin(t) * 0.45; tcam.position = c + Vector3(sin(a) * 6.2, 0.95 + sin(t * 1.7) * 0.25, cos(a) * 6.2); tcam.look_at(c + Vector3(-cos(a) * 1.7, 0.75, sin(a) * 1.7))
 
