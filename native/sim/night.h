@@ -2,6 +2,7 @@
 // No Godot, no graphics. The same minds run in tests, behind the player and against them.
 #pragma once
 #include "world.h"
+#include "works.h"
 #include <functional>
 namespace lamp {
 struct Nav {                                 // where feet can go
@@ -12,7 +13,7 @@ struct Nav {                                 // where feet can go
 enum Job { J_POST, J_SLEEP, J_WAKE, J_DEFEND, J_HUNT, J_CREEP, J_LADDER, J_RAM, J_CLIMB, J_OPEN, J_FLEE, J_PLAYER, J_TORCH, J_GONE };
 struct Mind {
   int man = -1; Job job = J_POST; int post = -1, goal = -1, haul = -1, slot = 0, group = 0; std::vector<int> path; size_t at = 0; Vec3 aim{0, 0, 0}; bool toAim = false, leader = false, awake = true;
-  float nerve = .75f, brave = .75f, skill = .5f, wait = 0, think = 0, stuck = 0, look = 0, useT = 0; Vec3 last{0, 0, 0}; float known[32] = {0}; bool warned = false, saidFlee = false, torch = false, ringer = false, lame = false;
+  float nerve = .75f, brave = .75f, skill = .5f, wait = 0, think = 0, stuck = 0, look = 0, useT = 0; Vec3 last{0, 0, 0}; float known[32] = {0}; Vec3 goQ{1e6f, 0, 0}; float goBest = 1e9f, goT = 0, navT = -1; bool warned = false, saidFlee = false, torch = false, ringer = false, lame = false;
   float dodge = 1, dodgeT = 0, cornered = 0, heard = 0, orderT = 0; int order = -1, need = -1, obj = -1;
 };
 struct Fire { Vec3 p; float heat = 1; bool roof = false; };
@@ -28,6 +29,7 @@ public:
   bool inside(Vec3 p) const { return std::abs(p.GetX()) < G.w && (p.GetY() > G.h - .6f ? p.GetZ() < G.n - .1f && p.GetZ() > -G.s + .1f : p.GetZ() < G.n - 1.3f && p.GetZ() > -G.s + 1.3f); }
   bool inHq(Vec3 p) const { return std::abs(p.GetX() - G.hq.GetX()) < G.hx && std::abs(p.GetZ() - G.hq.GetZ()) < G.hz; }
   bool lastStand = false; float hqT = 0; int north = 0, south = 1; int leaderOf[2] = {-1, -1}; int player = -1; int began[2] = {0, 0}, dead[2] = {0, 0}, fled[2] = {0, 0}, lame[2] = {0, 0}; std::string planName; std::vector<std::pair<int, std::string>> said;
+  std::unique_ptr<Works> works; void wood(const Json &shop); bool goTo(int man, Vec3 p); void crewTalk(); // timber to build with, and getting to where it is wanted
   Night(World &world, const Json &placePlan, int placeObj, uint32_t seed);
   ~Night();
   void addRoman(int man, float skill, float brave, int k, bool sentry); void addBriton(int man, float skill, float brave, int k, int group);
@@ -36,10 +38,11 @@ public:
   void order(int byMan, int kind); std::string use(int man); std::string canUse(int man) const; bool take(int man); void leave(); int next(int man) const; // take: carry on as this man
   float watched(int man) const;            // how sure the other side is that you are there, 0 to 1
   float light(Vec3 p) const; float nerveOf(int man) const; int mindOf(int man) const;
+  void walkTo(Mind &m, Vec3 p, bool run, bool low); bool follow(Mind &m, int goal, bool run, bool low); void polite(Mind &m);
 private:
   struct HaulPlan { int haul = -1, group = 0; Vec3 foot, top, c, dir{0, 0, -1}; bool ram = false; }; std::vector<HaulPlan> gear; int tick = 0; float assaultT = 60, groupT[4] = {0, 0, 0, 0}; struct Burn { int part, chunk; float fuel, heat; Vec3 p; }; std::vector<Burn> burn, thatch; bool looked = false; float gateT = -99, lampT = 0; bool wallAhead(int man, Vec3 &foot, Vec3 &top) const;
   float r01() { return (rng() % 100000) / 100000.f; }
-  void senses(); void nerves(); void hearEvents(); void mind(Mind &m); void walkTo(Mind &m, Vec3 p, bool run, bool low); bool follow(Mind &m, int goal, bool run, bool low); int foeFor(Mind &m, float reach); void fight(Mind &m, int foe); void polite(Mind &m); void shout(int man, const std::string &s, float loud); void flee(Mind &m); void fireStep(); void judge(); void ring(int man); void carry(Mind &m, HaulPlan &g, bool now); void drop(HaulPlan &g);
+  void senses(); void nerves(); void hearEvents(); void mind(Mind &m); int foeFor(Mind &m, float reach); void fight(Mind &m, int foe); void shout(int man, const std::string &s, float loud); void flee(Mind &m); void fireStep(); void judge(); void ring(int man); void carry(Mind &m, HaulPlan &g, bool now); void drop(HaulPlan &g);
   Vec3 pos(int man) const { return Vec3(w.men[man]->body->centre) - Vec3(0, .35f, 0); } bool up(int man) const { auto &f = *w.men[man]; return !f.dead && !f.down; } bool out(int man) const; int threats(Vec3 p, int side, float r) const;
 public:
   void ignite(Vec3 p, float r); std::vector<Vec3> flames() const;

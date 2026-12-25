@@ -1,6 +1,7 @@
 // Walls, ladders, gates, rams and long falls. Part of world.cpp: it needs the same muscles.
 // Everything here is force on bodies: a ladder leans because it leans, and falls because someone kicked it.
 
+bool World::way(Vec3 a, Vec3 d) const { Vec3 q = Vec3(d.GetZ(), 0, -d.GetX()).NormalizedOr(Vec3(1, 0, 0)); for (float o : {0.f, .1f, -.1f, .2f, -.2f, .28f, -.28f}) if (ray(a + q * o, d) <= 1) return false; return true; }
 float World::ray(Vec3 a, Vec3 d, Vec3 *n) const {        // against what stands still; 2 when nothing is hit
   RRayCast r{RVec3(a), d}; RayCastResult h; const auto &q = ps->GetNarrowPhaseQueryNoLock();
   if (!q.CastRay(r, h, SpecifiedBroadPhaseLayerFilter(BroadPhaseLayer(0)))) return 2;
