@@ -11,10 +11,10 @@
 using namespace lamp; using JPH::RVec3;
 static std::string g_dir; static int g_fail = 0;
 static std::vector<uint8_t> rd(const std::string &p) { std::ifstream f(p, std::ios::binary); return std::vector<uint8_t>(std::istreambuf_iterator<char>(f), {}); }
-static std::map<std::string, std::vector<uint8_t>> g_cache;
+static std::map<std::string, std::unique_ptr<Model>> g_models; // read once, shared by every fight
 struct Sim { World w; std::map<std::string, int> id;
   Sim() { auto j = rd(g_dir + "/data/materials.json"); w.mats.load(Json::parse((const char *)j.data(), j.size())); w.ground(60); }
-  int mod(const std::string &n) { if (n.empty()) return -1; if (id.count(n)) return id[n]; auto &d = g_cache[n]; if (d.empty()) { d = rd(g_dir + "/assets/people/" + n + ".lvx"); if (d.empty()) d = rd(g_dir + "/assets/things/" + n + ".lvx"); } int i = w.addModel(n, d.data(), d.size()); if (i < 0) { printf("cannot load %s\n", n.c_str()); exit(2); } return id[n] = i; }
+  int mod(const std::string &n) { if (n.empty()) return -1; if (id.count(n)) return id[n]; auto &m = g_models[n]; if (!m) { auto d = rd(g_dir + "/assets/people/" + n + ".lvx"); if (d.empty()) d = rd(g_dir + "/assets/things/" + n + ".lvx"); m = std::make_unique<Model>(); if (!m->load(d.data(), d.size(), w.mats)) m.reset(); else m->name = n; } int i = m ? w.addModel(std::make_unique<Model>(*m)) : -1; if (i < 0) { printf("cannot load %s\n", n.c_str()); exit(2); } return id[n] = i; }
   Fighter &man(const std::string &m, int side, Vec3 p, float yaw, const std::string &wp, const std::string &sh) { return *w.men[w.spawnMan(mod(m), side, p, yaw, mod(wp), mod(sh), m)]; }
   void run(float s) { for (int i = 0; i < (int)(s * 120); ++i) w.step(); } };
 static bool ok(bool c, const char *fmt, ...) { va_list a; va_start(a, fmt); char b[512]; vsnprintf(b, sizeof b, fmt, a); va_end(a); printf("  %s %s\n", c ? "PASS" : "FAIL", b); if (!c) ++g_fail; return c; }

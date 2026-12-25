@@ -24,6 +24,7 @@
 #include <Jolt/RegisterTypes.h>
 #include <chrono>
 #include <cstdio>
+#include <map>
 using namespace JPH;
 namespace lamp {
 enum { L_STATIC, L_LIMB, L_BLADE, L_SHIELD, L_DEBRIS, L_GHOST, L_HAUL, NL };
@@ -38,7 +39,7 @@ struct Listener final : public ContactListener { std::vector<Touch> t;
   void OnContactAdded(const Body &a, const Body &b, const ContactManifold &m, ContactSettings &s) override {
     Vec3 p = Vec3(m.GetWorldSpaceContactPointOn1(0)); float v = (b.GetPointVelocity(RVec3(p)) - a.GetPointVelocity(RVec3(p))).Dot(m.mWorldSpaceNormal); if (-v > .8f || v > .8f) t.push_back({a.GetUserData(), b.GetUserData(), p, m.mWorldSpaceNormal, std::abs(v)}); } };
 struct World::Impl {
-  std::unique_ptr<TempAllocatorImpl> tmp; std::unique_ptr<JobSystemSingleThreaded> jobs; BroadPhaseLayerInterfaceTable bp{NL, 2}; ObjectLayerPairFilterTable pair{NL}; std::unique_ptr<ObjectVsBroadPhaseLayerFilterTable> obp; PhysicsSystem ps; Listener lis; Ref<SameGroup> grp = new SameGroup; std::vector<Hit> hits; int nextGroup = 1; };
+  std::unique_ptr<TempAllocatorImpl> tmp; std::unique_ptr<JobSystemSingleThreaded> jobs; BroadPhaseLayerInterfaceTable bp{NL, 2}; ObjectLayerPairFilterTable pair{NL}; std::unique_ptr<ObjectVsBroadPhaseLayerFilterTable> obp; PhysicsSystem ps; Listener lis; Ref<SameGroup> grp = new SameGroup; std::vector<Hit> hits; std::map<const Model *, std::unique_ptr<SweepIndex>> index; int nextGroup = 1; };
 
 static bool g_init = false;
 World::World() {
@@ -274,7 +275,7 @@ static float effMass(const Body *b, Vec3 p, Vec3 n) { if (!b || b->IsStatic()) r
 void World::strike(Obj &w, const Sweep &sw, bool thrust) {
   auto &h = im->hits; h.clear(); Vec3 c = (sw.a0 + sw.b0 + sw.a1 + sw.b1) * .25f; float r = std::max((sw.b0 - c).Length(), std::max((sw.a0 - c).Length(), (sw.b1 - c).Length())); size_t nobj = objs.size();
   bool meant = w.owner < 0 || men[w.owner]->sw.phase == 2 || men[w.owner]->sw.phase == 4; if (w.owner >= 0 && men[w.owner]->climb) return;
-  for (size_t i = 0; i < nobj; ++i) { Obj &o = *objs[i]; if (o.kind >= 5 && !meant) continue; /* a sword at rest does not saw at gates and ladders */ if (!o.alive || &o == &w || o.kind == 2 || o.kind == 4 || !o.body[o.alias[0]]) { if (!(o.alive && o.kind == 1)) continue; } if (w.owner >= 0 && (o.fighter == w.owner || o.owner == w.owner)) continue; if ((o.centre - c).Length() > o.radius + r) continue; sweepFast(o.vol, o.pose(), sw, o.id, h); }
+  for (size_t i = 0; i < nobj; ++i) { Obj &o = *objs[i]; if (o.kind >= 5 && !meant) continue; /* a sword at rest does not saw at gates and ladders */ if (!o.alive || &o == &w || o.kind == 2 || o.kind == 4 || !o.body[o.alias[0]]) { if (!(o.alive && o.kind == 1)) continue; } if (w.owner >= 0 && (o.fighter == w.owner || o.owner == w.owner)) continue; if ((o.centre - c).Length() > o.radius + r) continue; if (!o.index) { auto &x = im->index[o.model]; if (!x) x = std::make_unique<SweepIndex>(o.model->vol); o.index = x.get(); } sweepFast(*o.index, o.vol, o.pose(), sw, o.id, h); }
   if (h.empty()) return; std::sort(h.begin(), h.end(), [](const Hit &a, const Hit &b) { return a.s != b.s ? a.s < b.s : a.vox < b.vox; });
   Body *wb = w.body[0]; Hit H0 = h[0]; Obj &o = *objs[H0.obj]; auto boneOf = [&](const Hit &q) { return objs[q.obj]->vol.parts[q.part].ch[q.vox / CV]->bn[q.vox % CV] & 15; }; int bone = boneOf(H0); Body *tb = o.body[o.alias[bone]]; Vec3 p = H0.p; Vec3 v = wb->GetPointVelocity(RVec3(p)) - (tb ? tb->GetPointVelocity(RVec3(p)) : Vec3::sZero()); Vec3 bl = (bladeTip(w) - bladeBase(w)).Normalized(), e = bladeEdge(w); Vec3 vp = thrust ? bl * std::max(0.f, v.Dot(bl)) : v - bl * v.Dot(bl); float sp = vp.Length(); if (sp < .15f) return; Vec3 n = vp / sp;
   float align = thrust ? 1.f : std::abs(n.Dot(e)); Fighter *me = w.owner >= 0 ? men[w.owner].get() : nullptr; Vec3 pax = bladeBase(w) + bl * (p - bladeBase(w)).Dot(bl); float mw = effMass(wb, pax, n) * (me ? 1.7f : 1.f); if (thrust && me) mw = 4.5f; float mt = tb ? effMass(tb, p, n) * (o.fighter >= 0 ? 3.f : 1.f) : 1e6f; float mu = 1 / (1 / mw + 1 / mt); float E = .5f * mu * sp * sp; stats.maxSpeed = std::max(stats.maxSpeed, (double)sp);

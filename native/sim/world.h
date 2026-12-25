@@ -16,7 +16,7 @@ struct Event { int type; Vec3 p, d; float e; int a, b, mat, bone; float t; };
 struct V2 { float x = 0, y = 0; V2() {} V2(float a, float b) : x(a), y(b) {} V2 operator+(V2 o) const { return {x + o.x, y + o.y}; } V2 operator-(V2 o) const { return {x - o.x, y - o.y}; } V2 operator*(float s) const { return {x * s, y * s}; } float len() const { return std::sqrt(x * x + y * y); } V2 norm() const { float l = len(); return l > 1e-6f ? V2(x / l, y / l) : V2(0, -1); } };
 
 struct Obj {                                // anything made of voxels
-  int id = 0; Model *model = nullptr; Volume vol; Body *body[16] = {}; Vec3 com[16]; int alias[16]; int nb = 1; std::string name;
+  int id = 0; Model *model = nullptr; const struct SweepIndex *index = nullptr; Volume vol; Body *body[16] = {}; Vec3 com[16]; int alias[16]; int nb = 1; std::string name;
   int fighter = -1, owner = -1;             // whose body it is; who is holding it
   int kind = 0;                             // 0 prop, 1 person, 2 weapon, 3 shield, 4 building, 5 ladder, 6 gate leaf, 7 ram
   int gate = -1;
@@ -26,7 +26,8 @@ struct Obj {                                // anything made of voxels
   Vec3 pp[16]; Quat pq[16]; bool hasPrev = false; SkinPose pose() const; SkinPose poseAt(float a) const; // between the last two steps
 };
 
-void sweepFast(const Volume &v, const SkinPose &pose, const Sweep &s, int obj, std::vector<Hit> &out); // sweep.cpp: the same hits as sweepVoxels, sooner
+struct SweepIndex { struct K { int x, y, z, bones; Vec3 c; }; struct P { std::vector<K> list; Vec3 lo[16], hi[16]; }; std::vector<P> parts; explicit SweepIndex(const Volume &v); };
+void sweepFast(const SweepIndex &x, const Volume &v, const SkinPose &pose, const Sweep &s, int obj, std::vector<Hit> &out); // sweep.cpp: the same hits as sweepVoxels, sooner
 
 struct Intent {                             // the only way anyone, human or not, moves a body
   V2 move; float yaw = 0; bool sprint = false, crouch = false;
