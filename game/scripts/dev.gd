@@ -84,7 +84,7 @@ func run() -> void:
 				main.hero.see(1.0); main.build.tick(); print("   -- ms aims ", (main.hero.cam.global_transform.affine_inverse() * to).normalized(), " ", main.build.words())
 			"gaze": var f := v.split_floats(","); main.hero.yaw += deg_to_rad(f[0]); main.hero.pitch = deg_to_rad(f[1])
 			"week": # week:0  live eight days as that side; week:on opens the saved ones
-				var how: Variant = JSON.parse_string(OS.get_environment("WEEK")); await main.live_week(int(v), how if how is Dictionary else {}, v == "on"); print("   -- ms week ", main.week.w.info() if main.week else "none")
+				var how: Variant = JSON.parse_string(OS.get_environment("WEEK")) if OS.has_environment("WEEK") else null; await main.live_week(int(v), how if how is Dictionary else {}, v == "on"); print("   -- ms week ", main.week.w.info() if main.week else "none")
 			"until": # until:fort  hours pass until a fight comes to you at the fort (or it is over)
 				var ww: LampWeek = main.week.w; var n := 0
 				while not ww.over() and n < 400:
@@ -97,6 +97,11 @@ func run() -> void:
 				var lim := int(v) if v != "" else 999; var h0: int = main.week.w.info().hour; var t0 := Time.get_ticks_msec(); var stuck := 0; var last := -1
 				while main.week and not main.week.w.over() and int(main.week.w.info().hour) - h0 < lim and stuck < 60:
 					var lw: LampWeek = main.week.w; stuck = stuck + 1 if int(lw.info().hour) == last else 0; last = lw.info().hour
+					if OS.has_environment("RELOAD") and stuck == 0 and last > 0 and last % 24 == 9 and not main.night and not lw.waiting(): # leave the game in the middle of the week, and come back to it
+						main.quit_week(); var file := FileAccess.get_file_as_string(WeekRun.PATH); for k in 3: await main.get_tree().process_frame
+						await main.live_week(0, {}, true); if not main.week: print("   -- ms COULD NOT COME BACK"); break
+						main.week.save(); var again: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(WeekRun.PATH)); var before: Dictionary = JSON.parse_string(file); var odd := []; for k2: String in before: if before[k2] != again.get(k2) and not (k2 == "looks" and before.looks.keys().all(func(x: String) -> bool: return before.looks[x] == again.looks.get(x))): odd.append(k2)
+						print("   -- ms %3d left and came back; different: %s  built %s" % [last, odd, before.get("stood", {}) == again.get("stood", {})]); continue
 					if main.night:
 						var g: Array = main.guests.get("names", [[], []]); print("   -- ms %3d fight  %s  Romans %d Britons %d  you %s  objects %d" % [last, main.ns.get("raid", {}).get("aim", "at the fort"), g[0].size(), g[1].size(), main.sim.man(main.hero.id).name, main.sim.objects().size() if main.sim.has_method("objects") else 0])
 						main.hero.active = false; main.sim.night_auto(); var t1 := Time.get_ticks_msec(); var clock0: float = main.clock
@@ -108,6 +113,7 @@ func run() -> void:
 						lw.order("carryOn", [int(hs2[0].id if hs2[0] is Dictionary else hs2[0])]); print("   -- ms     you are now ", lw.read("person", main.week.side, int(lw.info().player)).get("name")); await main._leave_week()
 					elif main.day and main.day.on:
 						main.day.hour(); for k in int(OS.get_environment("STEPS")) if OS.has_environment("STEPS") else 30: await main.get_tree().physics_frame
+						if main.day and main.day.away: print("   -- ms %3d away: %s" % [last, main.ui.far.text.replace("\n", " ")])
 						if main.week and last % 24 == 6: print("   -- ms %3d morning  alive %s  %s  people here %d  %d s" % [last, lw.info().alive, main.mood, main.day.man.size() if main.day else -1, (Time.get_ticks_msec() - t0) / 1000])
 					elif main.slate and main._alive_in_week(): await main._leave_week()
 					elif lw.waiting(): lw.settle_fast()
