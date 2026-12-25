@@ -1,0 +1,51 @@
+{
+"_about":"Every place a person can be during the eight days (master prompt 4.6 of the history sheet for the Roman names, 7.4 for rooms, 14.1 for homes). cap: people it holds; snug: how much warmth it keeps; hearth: eats firewood; burns: how well it burns (0 stone, 1 thatch and hay); near: where fire can jump; gives: what tearing it all down yields; front: how many can fight side by side; high: how much the ground helps whoever holds it.",
+"places":[
+{"id":"wall_n","say":"the north wall","at":"fort","tag":"wall","cap":20,"burns":0.15,"front":5,"high":1,"near":["yard"],"gives":{}},
+{"id":"wall_e","say":"the east wall","at":"fort","tag":"wall","cap":20,"burns":0.15,"front":5,"high":1,"near":["yard"],"gives":{}},
+{"id":"wall_s","say":"the south wall","at":"fort","tag":"wall","cap":20,"burns":0.15,"front":5,"high":1,"near":["yard"],"gives":{}},
+{"id":"wall_w","say":"the west wall","at":"fort","tag":"wall","cap":20,"burns":0.15,"front":5,"high":1,"near":["yard"],"gives":{}},
+{"id":"gate_n","say":"the north gate","at":"fort","tag":"gate","cap":14,"burns":0.5,"front":4,"high":0.7,"near":["yard"],"gives":{}},
+{"id":"gate_s","say":"the south gate","at":"fort","tag":"gate","cap":14,"burns":0.5,"front":4,"high":0.7,"near":["yard"],"gives":{}},
+{"id":"yard","say":"the yard","at":"fort","tag":"yard","cap":200,"burns":0.02,"front":12,"high":0,"near":[],"gives":{}},
+{"id":"hq","say":"the headquarters","at":"fort","tag":"keep","cap":40,"snug":0.5,"hearth":1,"burns":0.45,"front":3,"high":0.6,"near":["barrack_a","granary"],"gives":{"timber":14,"stone":20}},
+{"id":"barrack_a","say":"the east barracks","at":"fort","tag":"beds","cap":24,"snug":0.55,"hearth":1,"burns":0.7,"front":3,"high":0.2,"near":["barrack_b","cookhouse"],"gives":{"timber":22,"stone":6}},
+{"id":"barrack_b","say":"the west barracks","at":"fort","tag":"beds","cap":24,"snug":0.55,"hearth":1,"burns":0.7,"front":3,"high":0.2,"near":["barrack_a","stable"],"gives":{"timber":22,"stone":6}},
+{"id":"granary","say":"the granary","at":"fort","tag":"store","cap":12,"snug":0.3,"burns":0.6,"front":2,"high":0.3,"near":["hq","cookhouse"],"gives":{"timber":14,"stone":16}},
+{"id":"cookhouse","say":"the cookhouse","at":"fort","tag":"cook","cap":10,"snug":0.5,"hearth":1,"burns":0.6,"front":2,"high":0.1,"near":["granary","barrack_a"],"gives":{"timber":10,"stone":4}},
+{"id":"workshop","say":"the workshop","at":"fort","tag":"work","cap":12,"snug":0.4,"hearth":1,"burns":0.7,"front":2,"high":0.1,"near":["stable"],"gives":{"timber":14,"iron":10}},
+{"id":"stable","say":"the stable","at":"fort","tag":"beasts","cap":14,"snug":0.35,"burns":1,"front":3,"high":0,"near":["workshop","barrack_b"],"gives":{"timber":18,"rope":2}},
+{"id":"hospital","say":"the hospital","at":"fort","tag":"sick","cap":14,"snug":0.55,"hearth":1,"burns":0.6,"front":2,"high":0.1,"near":["hq"],"gives":{"timber":10,"linen":2}},
+{"id":"bath","say":"the bathhouse","at":"fort","tag":"wash","cap":10,"snug":0.6,"burns":0.1,"front":2,"high":0.1,"near":[],"gives":{"stone":60,"timber":4}},
+{"id":"well","say":"the well","at":"fort","tag":"water","cap":4,"burns":0,"front":3,"high":0,"near":[],"gives":{}},
+{"id":"latrine","say":"the latrine","at":"fort","tag":"waste","cap":6,"burns":0.2,"front":2,"high":0,"near":[],"gives":{"timber":3}},
+{"id":"shrine","say":"the shrine","at":"fort","tag":"holy","cap":10,"snug":0.2,"burns":0.3,"front":2,"high":0,"near":[],"gives":{"stone":10}},
+{"id":"lockup","say":"the lock-up","at":"fort","tag":"jail","cap":10,"snug":0.2,"burns":0.1,"front":1,"high":0,"near":[],"gives":{}},
+
+{"id":"houses","say":"the village","at":"village","tag":"beds","cap":60,"snug":0.5,"hearth":1,"burns":0.9,"front":8,"high":0,"near":["brewhouse"],"gives":{"timber":40}},
+{"id":"brewhouse","say":"the brewhouse","at":"village","tag":"cook","cap":15,"snug":0.5,"hearth":1,"burns":0.8,"front":3,"high":0,"near":["houses"],"gives":{"timber":8}},
+
+{"id":"road","say":"the road","at":"wild","tag":"road","cap":300,"front":8,"high":0,"near":[],"gives":{}},
+{"id":"wood","say":"the woods","at":"wild","tag":"wood","cap":300,"front":5,"high":0,"near":[],"gives":{}},
+{"id":"moor","say":"the open ground","at":"wild","tag":"moor","cap":300,"front":10,"high":0,"near":[],"gives":{}},
+{"id":"river","say":"the river","at":"wild","tag":"river","cap":300,"front":5,"high":0,"near":[],"gives":{}},
+{"id":"bog","say":"the bog","at":"wild","tag":"bog","cap":300,"front":4,"high":0,"near":[],"gives":{}},
+{"id":"old_fort","say":"the dead fort on the ridge","at":"wild","tag":"ruin","cap":60,"front":4,"high":0.5,"near":[],"gives":{}},
+
+{"id":"camp_edge","say":"the edge of the war camp","at":"camp","tag":"edge","cap":60,"burns":0.1,"front":8,"high":0,"near":[],"gives":{}},
+{"id":"camp_fire","say":"the war camp","at":"camp","tag":"keep","cap":200,"snug":0.2,"hearth":1,"burns":0.3,"front":8,"high":0,"near":["camp_huts"],"gives":{}},
+{"id":"camp_huts","say":"the shelters","at":"camp","tag":"beds","cap":160,"snug":0.3,"hearth":1,"burns":0.7,"front":8,"high":0,"near":["camp_store"],"gives":{"timber":14}},
+{"id":"camp_yard","say":"the engine yard","at":"camp","tag":"work","cap":60,"snug":0.1,"burns":0.8,"front":6,"high":0,"near":["camp_store"],"gives":{}},
+{"id":"camp_store","say":"the camp stores","at":"camp","tag":"store","cap":30,"snug":0.2,"burns":0.7,"front":4,"high":0,"near":["camp_yard"],"gives":{}},
+{"id":"camp_sick","say":"the healers' shelter","at":"camp","tag":"sick","cap":40,"snug":0.35,"hearth":1,"burns":0.7,"front":3,"high":0,"near":["camp_huts"],"gives":{}},
+{"id":"camp_pit","say":"the prisoners' pit","at":"camp","tag":"jail","cap":20,"snug":0.1,"burns":0,"front":2,"high":0,"near":[],"gives":{}},
+
+{"id":"hall","say":"the hall at home","at":"home","tag":"keep","cap":80,"snug":0.6,"hearth":1,"burns":0.8,"front":4,"high":0.3,"near":["huts"],"gives":{"timber":30}},
+{"id":"huts","say":"the houses at home","at":"home","tag":"beds","cap":120,"snug":0.6,"hearth":1,"burns":0.9,"front":6,"high":0,"near":["hall","home_store"],"gives":{"timber":40}},
+{"id":"forge","say":"the forge at home","at":"home","tag":"work","cap":12,"snug":0.4,"hearth":1,"burns":0.6,"front":3,"high":0,"near":[],"gives":{"iron":12}},
+{"id":"home_store","say":"the store pits at home","at":"home","tag":"store","cap":10,"snug":0.4,"burns":0.5,"front":2,"high":0,"near":["huts"],"gives":{}},
+{"id":"pens","say":"the cattle pens","at":"home","tag":"beasts","cap":30,"burns":0.6,"front":6,"high":0,"near":[],"gives":{}}
+],
+"links":{"yard":["wall_n","wall_e","wall_s","wall_w","gate_n","gate_s","hq","barrack_a","barrack_b","granary","cookhouse","workshop","stable","hospital"],
+ "camp_edge":["camp_fire","camp_huts","camp_yard","camp_store"],"camp_fire":["camp_edge"]}
+}

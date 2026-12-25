@@ -1,0 +1,22 @@
+{
+"_about":"Stores are real amounts in real places (master prompt 7.3, 14.3). kg is the weight of one unit. food: meals' worth in one kilogram, from about 850 g of grain a day per man (Docs/HISTORY.md 4.5). burns: fuel for a fire. rots: share lost each day.",
+"goods":[
+{"id":"grain","say":"grain","unit":"kg","kg":1,"food":2.2,"burns":0.3,"rots":0.002},
+{"id":"meat","say":"meat","unit":"kg","kg":1,"food":2.4,"burns":0.1,"rots":0.05},
+{"id":"roots","say":"roots and greens","unit":"kg","kg":1,"food":1.4,"burns":0,"rots":0.03},
+{"id":"meal","say":"cooked meals","unit":"bowls","kg":0.6,"food":0,"burns":0,"rots":0.3},
+{"id":"beer","say":"beer","unit":"jugs","kg":2,"food":0,"burns":0,"rots":0.01},
+{"id":"wood","say":"firewood","unit":"kg","kg":1,"food":0,"burns":1,"rots":0},
+{"id":"timber","say":"timber","unit":"beams","kg":25,"food":0,"burns":0.8,"rots":0},
+{"id":"stone","say":"stone","unit":"blocks","kg":25,"food":0,"burns":0,"rots":0},
+{"id":"iron","say":"iron","unit":"kg","kg":1,"food":0,"burns":0,"rots":0},
+{"id":"hides","say":"hides","unit":"hides","kg":5,"food":0,"burns":0.3,"rots":0.002},
+{"id":"linen","say":"bandages","unit":"rolls","kg":0.2,"food":0,"burns":0.6,"rots":0},
+{"id":"herbs","say":"medicine","unit":"doses","kg":0.05,"food":0,"burns":0.3,"rots":0.005},
+{"id":"fat","say":"fat and pitch","unit":"pots","kg":3,"food":0,"burns":3,"rots":0},
+{"id":"rope","say":"rope","unit":"coils","kg":4,"food":0,"burns":0.6,"rots":0},
+{"id":"shot","say":"arrows and sling lead","unit":"shots","kg":0.06,"food":0,"burns":0.05,"rots":0},
+{"id":"arms","say":"spare weapons and armour","unit":"sets","kg":9,"food":0,"burns":0.05,"rots":0},
+{"id":"silver","say":"silver","unit":"coins","kg":0.004,"food":0,"burns":0,"rots":0}
+]
+}

@@ -1,0 +1,37 @@
+{
+"_about":"The seven strengths of the table in master prompt 6.2, with what each wants. A world draws four or five. Small clan names are Invented (Docs/HISTORY.md 5.6). 'fight' and the rest shift the skills of its people by what they do for a living; 'way' is the part of an assault they do best; 'want' is what keeps them in the field.",
+"clans":[
+{"id":"marsh","names":["the Heron clan","the Reed clan","the Eel clan"],"brings":"stalkers, poison and hidden paths","add":{"scout":0.2,"hunt":0.1},"is":"bog","way":"creep","want":"first_unseen","says":"to strike first, and unseen","share":[14,22]},
+{"id":"hill","names":["the Eagle clan","the Goat clan","the Crag clan"],"brings":"climbers and slingers","add":{"shoot":0.2,"scout":0.05},"is":"climb","way":"climb","want":"first_over","says":"to be first over the wall","share":[16,26]},
+{"id":"forest","names":["the Boar clan","the Oak clan","the Badger clan"],"brings":"axes, timber and builders of engines","add":{"build":0.25,"strong":0.05},"is":"","way":"ram","want":"loot","says":"iron and loot","share":[16,26]},
+{"id":"river","names":["the Otter clan","the Salmon clan","the Seal clan"],"brings":"boats, ropes and swimmers","add":{"craft":0.15,"hunt":0.1},"is":"swim","way":"climb","want":"supplies","says":"the carts and boats that feed the fort","share":[14,22]},
+{"id":"horse","names":["the Mare clan","the Grey Horse clan","the Hawk clan"],"brings":"chariots and fast raiders","add":{"beasts":0.25,"fight":0.05},"is":"horse","way":"field","want":"glory","says":"open ground and glory","share":[12,20]},
+{"id":"smiths","names":["the Hammer clan","the Ember clan","the Black Hand clan"],"brings":"weapons, armour and repairs","add":{"smith":0.3},"is":"","way":"ram","want":"home_safe","says":"their homes protected","share":[14,22]},
+{"id":"north","names":["the Bear clan","the Ice Wolf clan","the Long Night clan"],"brings":"huge warriors nobody trusts","add":{"fight":0.12,"strong":0.2},"is":"","way":"field","want":"paid","says":"to be paid before they fight","share":[12,20]}
+],
+"past":[
+{"id":"farms","say":"Two summers ago the garrison burned the farms of {clan}.","grudge":0.3,"mark":"burn"},
+{"id":"ford","say":"Last winter a patrol was caught at the ford. {r} got out. {rd} did not.","grudge":0,"mark":"roman_loss"},
+{"id":"hostages","say":"The garrison took hostages from {clan}, and not all of them came home.","grudge":0.35,"mark":"burn"},
+{"id":"market","say":"For three years {clan} sold cattle at the north gate and drank with the guards.","grudge":-0.2,"mark":"trade"},
+{"id":"raid","say":"{b} led a raid over the wall in the spring rain and took eleven horses.","grudge":0,"mark":"briton_fame"},
+{"id":"truce","say":"A truce was sworn at the old stones. {r} was one of the men who broke it.","grudge":0.25,"mark":"roman_shame"},
+{"id":"nursed","say":"{b} was a prisoner in the fort one winter, and {r} kept the others away.","grudge":0,"mark":"mercy"},
+{"id":"heads","say":"The heads of four scouts were set on the ditch, facing in. {b} set them there.","grudge":0,"mark":"briton_fame"},
+{"id":"cattle","say":"{clan} lost its winter cattle to the fort's tax collector. People starved.","grudge":0.3,"mark":"burn"},
+{"id":"tower","say":"The watchtower on the ridge was taken and lost and taken again. Both sides have dead there.","grudge":0.1,"mark":"both"}
+],
+"clan_past":[
+{"id":"girl","say":"{x} and {y} have not shared a fire since a wedding that did not happen."},
+{"id":"boundary","say":"{x} and {y} have fought over the same grazing for three generations."},
+{"id":"left","say":"{y} went home in the middle of the last fight, and {x} paid for it."},
+{"id":"theft","say":"{x} says {y} stole nineteen cattle. {y} says it was twelve."}
+],
+"personal":[
+{"id":"brother","say":"{r} killed the brother of {b} in the last attack.","like":-0.8},
+{"id":"scar","say":"{b} gave {r} the scar across the face.","like":-0.6},
+{"id":"spared","say":"{r} had {b} at the end of a spear once, and let go.","like":0.3},
+{"id":"bread","say":"{r} used to buy cheese from {b} before the war came back.","like":0.3},
+{"id":"left_him","say":"{r2} says {r} left his brother at the ford.","like":-0.5}
+]
+}
