@@ -54,6 +54,7 @@
 "assault_need":[0.60,"how sure an ordinary leader wants to be before he sends everyone"],
 "assault_bold":[0.22,"how much less a bold one needs"],
 "assault_press":[0.30,"how much less anyone needs on the last night: if they want it, it has to be now (3.1)"],
+"squeeze":[0.05,"each person holding the road keeps the hunters and wood-cutters closer to home (6.1, hunger: cut the road)"],
 "assault_wait":[0.34,"how much surer he must be to come before the hour he set himself: only a gift will do"],
 "raid_again":[0.35,"nobody does the same thing two nights running if he can help it"],
 "assault_noise":[0.16,"moods, omens and bad nights: nobody can predict the hour"],
@@ -80,7 +81,7 @@
 "run_at":[0.14,"below this a man runs if he can"],
 "wake_min":[4,"minutes from the alarm to standing on the wall, sleeping in your boots"],
 "spot":[0.10,"chance a minute that a sentry notices a careful man in poor light"],
-"ram_min":[1.6,"what one pair of strong arms on a ram does to a gate in a minute"],
+"ram_min":[2.4,"what one pair of strong arms on a ram does to a gate in a minute"],
 "gate_hp":[210,"a sound gate stands about a quarter of an hour against a ram with a good crew"],
 "foot_min":[7,"minutes of unopposed work to get enough men over a wall"],
 "keep_hp":[190,"the headquarters doors stand somewhat less than a gate"],
@@ -93,7 +94,7 @@
 "limit_min":[300,"an assault rarely lasts longer than five hours"],
 "limit_raid":[80,"nor a raid longer than this"],
 "spare":[0.55,"how often a man on the ground is taken alive"],
-"push":[0.12,"chance a minute that twice the weight bursts through a line"]
+"push":[0.15,"chance a minute that twice the weight bursts through a line"]
 },
 "seasons":[
 {"id":"winter","rise":8,"set":16,"temp":-1,"swing":4,"rain":0.28,"fog":0.12,"food":0.55},

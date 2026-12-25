@@ -28,6 +28,6 @@
 {"id":"tunnel","side":"briton","tag":"work","say":"digging under the wall","done":"The tunnel reaches under the wall.","hours":170,"crew":12,"most":1,"noise":0.25,"need":{"timber":14},"do":["make tunnel 1"],"want":".55+(days_left>3)*.2-tunnel*2","secret":1},
 {"id":"camp_fence","side":"briton","tag":"edge","say":"fencing the camp","done":"The camp has a fence of thorn and stakes.","hours":30,"crew":8,"most":2,"noise":0.4,"need":{"timber":6},"do":["up whole .3","up stakes .4"],"want":".55+hit_lately*.4"},
 {"id":"shelters","side":"briton","tag":"beds","say":"building better shelters","done":"The shelters keep the rain off now.","hours":18,"crew":6,"most":2,"noise":0.3,"need":{"timber":4},"do":["up snug .15"],"want":".3+cold*.5+rain*.3"},
-{"id":"heads","side":"briton","tag":"edge","say":"setting heads on stakes facing the fort","done":"In the morning the heads are there, facing the fort.","hours":4,"crew":3,"most":3,"skill":"craft","need":{"timber":0.5},"do":["terror .3","fear foe .05"],"want":"(foe_dead>0)*(.35+boss.is_cruel*.4)"}
+{"id":"heads","side":"briton","tag":"edge","say":"setting heads on stakes facing the fort","done":"In the morning the heads are there, facing the fort.","hours":4,"crew":3,"most":3,"skill":"craft","need":{"timber":0.5},"do":["terror .3","fear foe .05"],"want":"(foe_dead>0&fallen<1)*(.35+boss.is_cruel*.4)"}
 ]
 }
