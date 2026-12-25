@@ -38,10 +38,19 @@ func run() -> void:
 			"ink": main.hero.cam.get_child(0).visible = v == "1"; main.tcam.get_child(0).visible = v == "1"
 			"fires":
 				for f in main.place.fires: f.light.visible = v == "1"
+			"blame": # which node paints this point? v = x,y on the screen, 0 to 1
+				var at := v.split_floats(","); var all: Array[Node] = []
+				for q: Node in main.place.get_children() + main.moods.get_children() + main.view.get_children() + main.get_children(): if q is VisualInstance3D and q.visible: all.append(q)
+				for q in [null] + all:
+					if q: q.visible = false
+					for i in 2: await get_tree().process_frame
+					await RenderingServer.frame_post_draw; var im := get_viewport().get_texture().get_image(); var c := im.get_pixel(int(at[0] * im.get_width()), int(at[1] * im.get_height()))
+					if q: q.visible = true
+					if not q or c.v < 0.8: print("   -- ms ", q, " ", q.get_parent() if q else "", " ", c)
 			"sun": main.moods.sun.visible = v == "1"
 			"sky": main.moods.sky_mat.set_shader_parameter(v.split("=")[0], str_to_var(v.split("=")[1]))
 			"look": # look:x,y,z,tx,ty,tz  a free camera
-				var f := v.split_floats(","); main.tcam.global_position = Vector3(f[0], f[1], f[2]); main.tcam.look_at(Vector3(f[3], f[4], f[5])); main.tcam.make_current(); main.set_process(false)
+				var f := v.split_floats(","); main.tcam.global_position = Vector3(f[0], f[1], f[2]); main.tcam.look_at(Vector3(f[3], f[4], f[5])); main.tcam.make_current(); main.set_process(false); main.moods.follow(main.tcam.global_position)
 			"unprobe": main.place.probe.queue_free()
 			"probe": main.place.reflect()
 			"pick": main._picked(v)

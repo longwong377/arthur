@@ -60,4 +60,4 @@ Large cubes, smooth plastic surfaces, flat fog, muddy darkness, repeated tiles, 
 
 ## Checking a picture
 
-Look at all four moods side by side. Every one must clearly be this game, and none should be mistaken for another. Write down which renderer made the picture.
+Look at several seeds and moods side by side (18.6: twenty fixed views and ten seeds as the world grows). Every one must clearly be this game, none should be mistaken for another, and none for the reference pictures. Write down which renderer made the picture.

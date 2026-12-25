@@ -68,6 +68,25 @@ Close behind: believable recorded speech for everyone, a legal check of the riva
 | Titles, menus and the lamp cursor are our own | The interface in the reference pictures is ignored, as asked |
 | All four modelled people are adults | Section 23.5 |
 
+## Forts from seeds: what the master prompt says, and what was built from it
+
+The first fort copied the reference pictures. The owner stopped it. This is the replacement (`native/sim/site.cpp`), line by line.
+
+| Master prompt | Built |
+|---|---|
+| 14.1 "The same seed always starts the same way" | One number makes one plan, word for word, for the picture, the bodies and the minds. A test compares two runs |
+| 14.1 "Forts follow real Roman logic, then get bent by terrain, repairs, collapse, shortage" | Round corners, a street from the north gate to the headquarters, a barrack and a store on either side, a clear way round inside the wall. Then the gate sits off centre, the stairs move, the hole in the wall is stopped with stakes, and a door or a wagon's side fills a gap in the breastwork |
+| 14.1 the eight kinds of fort | **Three work:** turf and timber on a bog, half-ruined in burned fields, stone on a high moor. **Five are not built yet:** the great Wall, river crossing, harbour, mountain pass, marching camp |
+| 14.1 "Different seeds demand different strategies" | Turf is easy to climb and has poles over the peat for its only firm road. The ruin has a low broken stretch. Stone is high and slow. More to come with drains, tunnels and fire |
+| 3.1 "Each world has its own reason ... The wall has holes" | Fire took the stores, fever, men marched south, or the last attack. You can see which: a burned shell, graves, a barrack with made beds |
+| 3.4 "when the Britons hold the headquarters" | Every fort has one, with a door on the street. It is where the garrison makes its last stand |
+| 5.1 Roman home | So far: walls, gates, headquarters, barrack, granary, workshop, store, graves. **Missing:** towers, stables, hospital, bathhouse, shrine, ditches, artillery |
+| 18.1 "Never treat as a rule: stone wall, tower, or brazier ... Roman soldier in a red cloak" | No battlements, no fire baskets on the wall, no red banners. The lamp is a small lantern of horn and bronze |
+| 18.5 "Strong foregrounds, clear paths, landmarks, layers of depth, empty space" | One road in, tussocks, boulders or low field walls to creep behind, rows of stakes that shape the ways up, open land beyond |
+| 14.1 "Test hundreds automatically" | `lamp_tests game sites:1-61` checks that every place can be walked, that nobody can get in without breaking or climbing something, and that no two are alike |
+
+**Own ideas, kept because they serve the siege:** the wall's height decides which way in is worth trying; rows of stakes leave three lanes, so defenders know where to look and attackers know where they will be expected.
+
 ## Open questions to settle by playing
 
 - Which control scheme should be the first one a new player meets?

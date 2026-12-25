@@ -71,7 +71,7 @@ Roman frontier, northern Britain, about AD 180. Checks and expands Section 24 of
 - **Auxiliaries: mail, flat oval shields, spears, long swords, no single uniform. Documented [P for cavalry, S for finds].** Arrian, *Tactica* 4 (about AD 136), gives Roman cavalry a long broad *spatha* hung from the shoulder, long flat shields, iron helmets, mail, small greaves, spears for both throwing and thrusting, and for some a small spiked axe. "No uniform" is a fair modern inference.
 - **Syrian archers. Documented for the frontier, not proven for 180 [P].** The First Cohort of Hamian Archers was at Bar Hill (142-161) and at Carvoran (136-138 and 161-166), where its prefect honoured the **Syrian Goddess** (HD070954).
 - **Dacians. Documented, mostly 3rd century [P].** The First Aelian Cohort of Dacians left many altars at Birdoswald. Its presence in 180 is likely, not proven here.
-- **Britons serving Rome. Documented [P].** Nectovelius son of Vindex, a Brigantian, died aged 29 after nine years in a Thracian cohort at Mumrills on the Antonine Wall, 138-161 (HD071275). **The name, Vindex, is this man's father's name.** Keep it.
+- **Britons serving Rome. Documented [P].** Nectovelius son of Vindex, a Brigantian, died aged 29 after nine years in a Thracian cohort at Mumrills on the Antonine Wall, 138-161 (HD071275).
 - **Missing from the brief: Sarmatians. Documented [P].** In 175 Rome took 8,000 Sarmatian (Iazyges) horsemen and sent **5,500 to Britain** (Dio 71.16). In 180 they are five years into exile. Strong addition.
 - **Polybius' night rounds. Documented for the 2nd century BC [P]; Debated for 180.** Details in Section 4.4.
 - **Marriage. Documented tradition, Debated detail [P/S].** Herodian 3.8.5 says Severus let soldiers "live with" wives (about AD 197). Recent work questions the date and even the ban. Women's and children's shoes come from inside barracks at Vindolanda in every period.
@@ -184,6 +184,16 @@ Kit rules: weapons were personal property or on account, so repairs, names scrat
 | Outside | Village (*vicus*), cemetery, altars, parade ground | Documented type [U] |
 
 Repairs in reused stone, blocked gates and leaking roofs are right: inscriptions constantly say "fallen in through age".
+
+### 4.6b How the walls were built (read for the seeded forts)
+- **Turf walls on a stone or log base. Documented.** The Antonine Wall and most of its forts were turf or clay on stone footings; Balmuildy and Castlecary were stone. Many had an annexe ([ScARF, the linear barrier](https://scarf.scot/thematic/theantoninewall/3-understanding-the-wall/3-4-the-linear-barrier/), [ScARF, forts](https://scarf.scot/thematic/theantoninewall/3-understanding-the-wall/3-6-forts/)).
+- **What stood on top. Debated.** No top survives. Woven hurdles, split timber or a low wall are all reconstructions, so ours vary and look patched.
+- **Pits with stakes in front of the wall. Documented on Hadrian's Wall.** Three offset rows at Byker, two stakes in each ([Tyne and Wear sitelines](https://sitelines.newcastle.gov.uk/SMR/196)); forked branches at Heddon ([English Heritage](https://www.english-heritage.org.uk/visit/places/heddon-on-the-wall-hadrians-wall/history/)). None were found at Stanwix, so not everywhere. In front of small forts farther north: **Invented**.
+- **A timber road over peat. Documented.** Dere Street crossed the moss at Dun Law on a timber lattice with branches laid over it ([SAIR report](https://journals.socantscot.org/index.php/sair/article/download/3171/3150/3149)).
+- **Forts bent to the ground. Documented.** Bewcastle is an uneven hexagon on its plateau ([Bewcastle Roman Fort](https://en.wikipedia.org/wiki/Bewcastle_Roman_Fort)).
+- **Whitewashed or rendered walls. Debated,** and only for Hadrian's Wall ([Hadrian's Wall](https://en.wikipedia.org/wiki/Hadrian%27s_Wall)). A painted red band outside has no evidence: not used.
+- **Horn and bronze lanterns. Documented** (Suffolk find, a part from Caerleon: [The History Blog](https://www.thehistoryblog.com/archives/7329)). One large enough to be "the lamp" of a gate is **Invented**.
+- **Timber gateways** in turf forts: Documented in general, the exact look is reconstruction.
 
 ### 4.7 Punishment
 - **Cudgelling to death (*fustuarium*).** Polybius 6.37-38 [P]: the tribune touches the man with a stick, then his comrades beat or stone him. For sleeping on guard, theft, false witness, throwing away weapons. **Documented for the Republic, Debated for 180.**
