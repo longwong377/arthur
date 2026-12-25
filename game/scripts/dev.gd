@@ -85,7 +85,7 @@ func run() -> void:
 					n += 1
 				print("   -- ms hour ", ww.info().hour, " waiting ", ww.waiting(), " over ", ww.over()); if ww.waiting(): var due: Dictionary = ww.due(); print("   -- ms fight: ", due.what, " men ", due.men.size()); main._week_night(due)
 			"fates":
-				var o: Dictionary = main.week.from_night(main.sim, main.ns); var c := [0, 0, 0, 0, 0, 0]; for x: Dictionary in o.fates: c[int(x.what)] += 1
+				var o: Dictionary = main.week.from_night(main.sim, main.ns, main.place); var c := [0, 0, 0, 0, 0, 0]; for x: Dictionary in o.fates: c[int(x.what)] += 1
 				print("   -- ms fates well/hurt/dead/taken/fled/hid ", c, " took ", o.took, " names ", main.guests.names)
 			"morning": var before: Array = main.week.w.info().alive; main._on_with_week(); print("   -- ms alive before ", before, " after ", main.week.w.info().alive, " hour ", main.week.w.info().hour); print("   -- ms log ", str(main.week.w.read("log", main.week.side, 0)).right(700))
 			"hours": # hours:n  n hours go by; fights are reckoned
@@ -93,6 +93,13 @@ func run() -> void:
 					if wh.waiting(): wh.settle_fast()
 					else: wh.step()
 				if main.slate: main.slate.refresh()
+			"heir": # carry on as the first of your own who can
+				var hs: Variant = main.week.w.read("heirs", main.week.side); print("   -- ms heirs ", hs); if hs is Array and hs.size(): print("   -- ms ", main.week.w.order("carryOn", [int(hs[0].id if hs[0] is Dictionary else hs[0])]), " now ", main.week.w.info().player)
+			"slate": # slate  open it; slate:0  put it aside and look at what is behind it
+				if v == "0": main.slate.aside(true)
+				else: await main.command_view()
+			"lift": main.to_slate()
+			"down": main._leave_week()
 			"walk": await main.walk_day() # down into the yard with the week's people
 			"where": print("   -- ms night ", main.night, " day ", main.day != null, " slate ", main.slate != null, " state ", main.state, " people ", main.men.size(), " mood ", main.mood)
 			"meet": # meet:job  you walk up to somebody doing that, and speak

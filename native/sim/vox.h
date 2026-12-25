@@ -20,7 +20,7 @@ struct Material {
 };
 struct Materials { std::vector<Material> m; int find(const std::string &n) const; void load(const Json &j); };
 
-struct PalEntry { uint8_t r, g, b; uint8_t mat; float gloss; std::string name; uint8_t axis = 0; }; // axis: way the grain runs, 0 up, 1 along x, 2 along z
+struct PalEntry { uint8_t r, g, b; uint8_t mat; float gloss; std::string name; uint8_t axis = 0; int16_t of = -1; uint8_t made = 0; }; // of: the shade this one stands in for, made: 2 mended with fresh stuff, 3 charred. axis: way the grain runs, 0 up, 1 along x, 2 along z
 
 constexpr int CN = 16, CV = CN * CN * CN;
 struct Chunk {

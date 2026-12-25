@@ -14,7 +14,7 @@
 //   status(side)      day, hour, light, weather, who leads, what is asked of you, how it ended
 //   people(side)      every one of your own: where, doing what, wounds, needs, mood, skills, traits, who they are close to. The enemy: only those seen
 //   person(id)        the same for one, with memories and what they know
-//   stores(side)      real amounts, place by place, and how many days they last          places(side)  walls, rooms, fires, filth, what is built there
+//   stores(side)      real amounts, place by place, and how many days they last          fallen()  who died at the fort, and who of them is buried   places(side)  walls, rooms, fires, filth, what is built there
 //   board(side)       jobs, how many are wanted, who is on them, priorities               works_(side)  what is being built, and what could be
 //   known(side)       what you believe about the enemy, who told you and how old it is     clans_()      the Britons' clans, for the Briton side
 //   plans(side)       what could be done tonight, and what your leaders think of it        asks(side)    questions waiting for an answer
@@ -68,7 +68,7 @@ public:
   std::string save(); bool restore(const std::string &text);
 
   // ---- to read
-  std::string status(int side), people(int side), person(int id), stores(int side), places(int side), board(int side), works_(int side), known(int side), clans_(), plans(int side), asks(int side), log(int side, int from), chronicle(int side), explain(int entry, int deep = 12), explainEnd(int person); std::string bodies(int side); /* everyone of that side as the yard needs them: how strong, how skilled, how armed */ std::vector<int> heirs() const;
+  std::string status(int side), people(int side), person(int id), stores(int side), places(int side), fallen(), board(int side), works_(int side), known(int side), clans_(), plans(int side), asks(int side), log(int side, int from), chronicle(int side), explain(int entry, int deep = 12), explainEnd(int person); std::string bodies(int side); /* everyone of that side as the yard needs them: how strong, how skilled, how armed */ std::vector<int> heirs() const;
   // ---- to order (me: the player's person, or -1)
   std::string chooseJob(int me, const std::string &job), volunteer(int me, const std::string &op), speakUp(int me, const std::string &op), setJob(int me, int who, const std::string &job), setShift(int me, int who, int shift), post(int me, int who, const std::string &place), raid(int me, const std::string &op, const std::string &target, const std::vector<int> &who), startWork(int me, const std::string &build, const std::string &place), stopWork(int me, int work), tearDown(int me, const std::string &place), setPriority(int me, const std::string &job, float p), tonight(int me, const std::string &op, const std::string &target, int hour = -1), doctrine(int me, const std::string &id), setRule(int me, const std::string &rule, int v), setArea(int me, const std::string &place, int v), standing(int me, int when, const std::string &place, int group), sentries(int me, int night, int day), handOff(int me, int what), appoint(int me, int who, const std::string &role), sendAway(int me, int who), answer(int me, int ask, int option), carryOn(int who);
   // ---- small questions, also used by the tests

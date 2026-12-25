@@ -12,6 +12,9 @@ var rank := 2
 var fight := {}
 var here := {} ## name in the yard -> person in the week
 var looks := {} ## person -> which of the cast they are, so that nobody changes face overnight
+var scars := PackedByteArray() ## what the ground has been through (7.6), as the simulation wrote it down
+var graves: Array = [] ## whose graves have been dug, in the order they were
+var dug: Array = [] ## those dug on the ground as it stands now
 
 func open() -> String:
 	var texts := {}; for f: String in FILES: texts[f] = Assets.text("data/%s.json" % f)
@@ -23,11 +26,11 @@ func begin(seed_: int, s: int, r: int, extra := {}) -> void:
 
 func save() -> bool:
 	var f := FileAccess.open(PATH, FileAccess.WRITE); if not f: return false
-	f.store_string(JSON.stringify({"side": side, "rank": rank, "week": w.save(), "looks": looks})); return true
+	f.store_string(JSON.stringify({"side": side, "rank": rank, "week": w.save(), "looks": looks, "graves": graves, "scars": Marshalls.raw_to_base64(scars.compress(FileAccess.COMPRESSION_ZSTD)) if scars.size() else "", "scars_size": scars.size()})); return true
 func saved() -> bool: return FileAccess.file_exists(PATH)
 func restore() -> bool:
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH)); if not d is Dictionary or not w.restore(d.get("week", "")): return false
-	side = int(d.side); rank = int(d.rank); looks = d.get("looks", {}); w.by_hand(1); return true
+	side = int(d.side); rank = int(d.rank); looks = d.get("looks", {}); graves = d.get("graves", []).map(func(x: Variant) -> int: return int(x)); scars = Marshalls.base64_to_raw(d.scars).decompress(int(d.scars_size), FileAccess.COMPRESSION_ZSTD) if String(d.get("scars", "")) != "" else PackedByteArray(); w.by_hand(1); return true
 
 func remember(sim: LampWorld) -> void: ## a person looks the same tomorrow
 	for i: int in sim.men(): var q := sim.night_who(i); if q.has("who") and here.has(q.name): looks[str(here[q.name])] = q.who
@@ -52,7 +55,7 @@ func to_night(f: Dictionary) -> Dictionary: ## who stands in the yard: you, then
 		r.skill[s] = r.skill[s] / maxf(1.0, r.names[s].size())
 	return r
 
-func from_night(sim: LampWorld, ns: Dictionary) -> Dictionary: ## the fates of the people you saw come from their bodies; those farther off, from the quick reckoning
+func from_night(sim: LampWorld, ns: Dictionary, ground: Place = null) -> Dictionary: ## the fates of the people you saw come from their bodies; those farther off, from the quick reckoning
 	var o: Dictionary = JSON.parse_string(w.quick()); var by := {}; for x: Dictionary in o.fates: by[int(x.id)] = x
 	var name_id := {}; var bodies := {}
 	for i: int in sim.men(): var m := sim.man(i); bodies[i] = m; name_id[i] = here.get(m.name, -1)
@@ -74,12 +77,18 @@ func from_night(sim: LampWorld, ns: Dictionary) -> Dictionary: ## the fates of t
 	for i: int in bodies: if bodies[i].dead and String(bodies[i].cause) != "ran" and name_id.get(int(bodies[i].killer), -1) >= 0 and by.has(name_id[int(bodies[i].killer)]): by[name_id[int(bodies[i].killer)]].killed.append(name_id[i])
 	o.fates = by.values(); o.alarm = ns.alarm; o.took = int(ns.result) == 2 and not fight.get("raid", false); o.done = int(ns.result) == 2; o.end = "taken" if o.took else "it was done" if o.done else "beaten off"; var held := []
 	for z: Dictionary in fight.zones: held.append(1 if o.took and int(z.kind) != 0 else z.held)
-	if not o.done: o.broke = [] # they never got to it
+	var ids: Array = Assets.json("data/places.json").places.map(func(p: Dictionary) -> String: return p.id); var at := _spots()
+	o.broke = o.broke.filter(func(b: Dictionary) -> bool: return o.done and not b.what in ["gate", "wall", "fire"]) # the doors, the walls and the roofs are what you saw happen to them
+	for i in 2: var g := sim.gate(i); if not g.is_empty() and (int(g.hung) < 2 or (not g.barred and g.bar <= 0.0)): o.broke.append({"place": ids.find(["gate_n", "gate_s"][i]), "by": -1, "minute": 0, "what": "gate", "much": 1.0})
+	if ground:
+		for b: Array in ground.plan.meta.get("roofs", []):
+			var now := sim.roof(ground.ground, b, -1.0, 0); if at.has(b[0]) and now < straw(float(at[b[0]].whole)) - 0.04: o.broke.append({"place": ids.find(b[0]), "by": -1, "minute": 0, "what": "roof", "much": now * 0.85})
 	o.held = held; o.beats = [{"m": int(float(ns.t) / 4.0), "w": 4, "who": -1, "say": String(ns.why)}]
 	return o
 
-func finish(sim: LampWorld, ns: Dictionary) -> String:
-	var r := w.settle(JSON.stringify(from_night(sim, ns))); fight = {}; return r
+func finish(sim: LampWorld, ns: Dictionary, place: Place) -> String:
+	var who := {}; for i: int in sim.men(): who[i] = here.get(sim.man(i).name, -1)
+	var told := JSON.stringify(from_night(sim, ns, place)); keep(sim, place, who); var r := w.settle(told); fight = {}; return r
 
 func mood() -> String: ## the hour, the season and the weather, as one of the skies we have
 	var i: Dictionary = w.info(); var h: int = i.clock; var wet: float = i.rain; var cold: bool = float(i.temp) < 2.0
@@ -91,3 +100,39 @@ func mood() -> String: ## the hour, the season and the weather, as one of the sk
 	if float(i.fog) > 0.35: return "mist_morning"
 	if cold: return "winter_noon"
 	return "summer_noon" if int(i.season) == 2 or (h * 7 + int(i.day) * 3) % 5 < 2 else "grey_day"
+
+# ---------------------------------------------------------------- the place remembers (7.6)
+func _spots() -> Dictionary: ## place in the fort -> how it stands
+	var r := {}; var l: Variant = w.read("places", 0)
+	if l is Array: for p: Dictionary in l: r[p.id] = p
+	return r
+
+static func straw(whole: float) -> float: return clampf(whole / 0.85, 0.0, 1.0) ## how much of a roof you can see when the week calls it this whole
+
+func keep(sim: LampWorld, place: Place, who: Dictionary) -> void: ## who: body -> person. Called whenever you leave the ground
+	scars = sim.scars_keep(place.ground, int(w.info().hour), who); graves = dug.duplicate()
+
+func lay(sim: LampWorld, place: Place) -> Dictionary: ## called when the ground has been raised again from its seed, with the gates hung and the timber shop open
+	var at := _spots(); var fallen: Array = w.read("fallen", 0); var lying := PackedInt32Array(); for p: Dictionary in fallen: if not p.buried: lying.append(int(p.id))
+	var old := 0; for i in 2: if float(at[["gate_n", "gate_s"][i]].whole) < 0.5: old |= 1 << i
+	var r := {}
+	if scars.size(): r = sim.scars_lay(place.ground, scars, int(w.info().hour), lying, old, func(n: String) -> int: return Assets.model(sim, place.models, n)); if not r.ok: push_error("the scars of this place could not be read back")
+	for i in 2: var g: Dictionary = at[["gate_n", "gate_s"][i]]; sim.gate_fit(i, minf(float(g.whole) * 1.1, 1.0) + float(g.braces) * 0.8 + float(g.inner) * 0.8)
+	var k := 0
+	for b: Array in place.plan.meta.get("roofs", []): k += 1; if at.has(b[0]): sim.roof(place.ground, b, straw(float(at[b[0]].whole)), int(place.plan.meta.seed) * 31 + k)
+	_bury(sim, place, fallen); return r
+
+func _bury(sim: LampWorld, place: Place, fallen: Array) -> void: ## a mound and a marker for each of ours, outside the south gate beside the road; one long mound for all of theirs
+	dug = graves.duplicate(); var M: Dictionary = place.plan.meta; var gx: float = M.gates[1].x; var gz: float = M.gates[1].z; var free: Array = []
+	for row in 3: for i in 12: var x := gx + (2.9 + 2.4 * (i / 2)) * (1 if i % 2 else -1); free.append(Vector3(x, 0, gz - 2.6 - 1.25 * row))
+	free = free.filter(func(p: Vector3) -> bool:
+		for c: Vector2 in [Vector2(-1, -0.4), Vector2(1, -0.4), Vector2(-1, 0.4), Vector2(1, 0.4), Vector2.ZERO]: if absf(sim.floor_at(p + Vector3(c.x, 0.4, c.y))) > 0.12: return false
+		return true)
+	var n := 0; for i: int in dug: if i >= 0: n += 1
+	var foes := false
+	for p: Dictionary in fallen:
+		if not p.buried or dug.has(int(p.id)): continue
+		if int(p.side) == 1: foes = true; continue
+		if n >= free.size(): break
+		sim.spawn_prop(sim.thing("grave"), free[n], (n * 37 % 11 - 5) * 0.012, true); dug.append(int(p.id)); n += 1
+	if foes and not dug.has(-1) and free.size() > 2: sim.spawn_prop(sim.thing("pit"), Vector3(free[-1].x, 0, free[-1].z), 0.0, true); dug.append(-1)

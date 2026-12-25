@@ -52,6 +52,8 @@ var asked_n := 0
 var told_from := 0              ## the first line of the log that has not been seen yet
 var beat := 0
 var opened_by: Control
+var board: Array[Control] = [] ## the slate itself and all that is written on it
+var put_by := false              ## held aside, to look at the place itself
 
 class Hours extends Control: ## the eight days as scratches on the wall, and the hours of this one: lamplit when it is light, woad when it is dark
 	var day := 1; var hour := 0; var rise := 7; var length := 11
@@ -79,7 +81,7 @@ func _ready() -> void:
 	layer = 8; root.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(root)
 	var slate := ColorRect.new(); slate.set_anchors_preset(Control.PRESET_FULL_RECT); var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/slate.gdshader"); slate.material = sm; root.add_child(slate); slate.resized.connect(func() -> void: sm.set_shader_parameter("size", slate.size))
 	var edge := MarginContainer.new(); edge.set_anchors_preset(Control.PRESET_FULL_RECT); for m: Array in [["left", 40], ["right", 40], ["top", 22], ["bottom", 20]]: edge.add_theme_constant_override("margin_" + m[0], m[1])
-	root.add_child(edge); var all := VBoxContainer.new(); all.add_theme_constant_override("separation", 12); edge.add_child(all)
+	root.add_child(edge); board = [slate, edge]; var all := VBoxContainer.new(); all.add_theme_constant_override("separation", 12); edge.add_child(all)
 	head.add_theme_constant_override("separation", 30); all.add_child(head); all.add_child(_rule())
 	var body := HBoxContainer.new(); body.size_flags_vertical = Control.SIZE_EXPAND_FILL; body.add_theme_constant_override("separation", 26); all.add_child(body)
 	tabs.custom_minimum_size.x = 172; tabs.add_theme_constant_override("separation", 4); body.add_child(tabs)
@@ -144,6 +146,10 @@ func open(week_: Object, side_ := 0) -> void:
 func back(words := "") -> void: ## after a night has been played by hand and settled
 	visible = true; refresh(); tell(words if words != "" else "The night is over. This is what is left."); _light("one")
 
+func aside(on: bool) -> void: ## hold the slate out of the way and look at your fort
+	put_by = on; flame.visible = not on; for c in board: create_tween().tween_property(c, "modulate:a", 0.0 if on else 1.0, 0.18)
+	board[1].process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
+
 func close() -> void: running = ""; visible = false; closed.emit()
 func tell(t: String, bad := false) -> void: said.text = t; said_c = RED if bad else BONE; said.add_theme_color_override("font_color", said_c)
 
@@ -189,7 +195,8 @@ func _process(d: float) -> void:
 	else: _head(); _news(); _paths()
 
 func _unhandled_input(e: InputEvent) -> void:
-	if not visible or not e.is_pressed() or e.is_echo(): return
+	if visible and not e.is_echo() and (e is InputEventKey and e.keycode == KEY_L or e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_RIGHT or e is InputEventJoypadButton and e.button_index == JOY_BUTTON_LEFT_STICK): aside(e.is_pressed()); get_viewport().set_input_as_handled(); return
+	if not visible or not e.is_pressed() or e.is_echo() or put_by: return
 	var used := true; var i := 0; for k in LEAVES.size(): if LEAVES[k][0] == leaf: i = k
 	if e.is_action("ui_cancel"):
 		if why_box.visible: hush()
@@ -264,7 +271,7 @@ func _tabs() -> void:
 	_wipe(tabs); var n := 1; for l: Array in LEAVES: press(tabs, l[1], "tab_" + l[0], turn.bind(l[0]), 25, DIM, leaf == l[0]).add_theme_font_override("font", title_font); n += 1
 	space(tabs, 14); say(tabs, str(status.get("title", "")), SMALL, DIM); say(tabs, "You are %s." % ("the " + str(status.get("rank", "")) if str(status.get("rank", "")) in ["commander", "second in command", "war leader"] else "a " + str(status.get("rank", ""))) if status.has("rank") else "%s commands." % status.get("leaderName", "Nobody"), SMALL, DIM)
 	if int(status.get("placesLost", 0)) > 0: say(tabs, "%d places are in %s hands." % [int(status.placesLost), "their" if side == 0 else "your"], SMALL, RED if side == 0 else OCHRE)
-	var air := Control.new(); air.size_flags_vertical = Control.SIZE_EXPAND_FILL; tabs.add_child(air); say(tabs, "1 to 6: the leaves\nH: one hour\nN: until needed\nJ: until dusk\nEsc: back" if Input.get_connected_joypads().is_empty() else "LB, RB: the leaves\nY: until needed\nX: until dusk\nB: back", SMALL, Color(DIM, 0.62))
+	var air := Control.new(); air.size_flags_vertical = Control.SIZE_EXPAND_FILL; tabs.add_child(air); say(tabs, "1 to 6: the leaves\nH: one hour\nN: until needed\nJ: until dusk\nHold L: look down\nEsc: back" if Input.get_connected_joypads().is_empty() else "LB, RB: the leaves\nY: until needed\nX: until dusk\nB: back", SMALL, Color(DIM, 0.62))
 
 func _asks() -> void:
 	_wipe(asks); var all := list(ask("asks")); title(asks, "Waiting for an answer", "nobody, for now" if all.is_empty() else ""); var shown := 0

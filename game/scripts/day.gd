@@ -20,6 +20,7 @@ var main: Node
 var sim: LampWorld
 var week: WeekRun
 var on := false
+var seen := -1 ## the hour this yard shows
 var man := {} ## person -> body
 var who := {} ## body -> person
 var roll := {} ## person -> place in the roll
@@ -84,13 +85,18 @@ func start() -> bool: ## the fort as it is this hour, with everyone at their wor
 	var people := {"roster": Assets.text("data/fighters.json"), "names": Assets.text("data/names.json"), "styles": Assets.text("data/styles.json"), "model": func(n: String) -> int: return Assets.model(sim, main.place.models, n), "guests": JSON.stringify({"roman": gl, "briton": []})}
 	var mood: Dictionary = main.moods.now
 	sim.night_start(main.place.text, Assets.text("data/siege.json"), main.place.ground, main.rng.randi() & 0x7fffffff, {"side": 0, "day": 1, "romans": gl.size(), "britons": 0, "moon": 0.9, "wet": mood.wet}, people, {"lantern": Assets.model(sim, main.place.models, "lantern")})
+	sim.works_start(Assets.text("data/works.json"), week.scars.is_empty()); week.lay(sim, main.place)
 	on = true; left = HOUR; told = -1; quick = 0; asleep = false; _look_round(true); week.remember(sim); _news(); return man.has(me)
 
 func me() -> int: return int(week.w.info().player)
 
-func _look_round(first := false) -> void: ## everyone goes where the week has them
-	var pe: Variant = week.w.read("people", 0); if not pe is Dictionary: return
+func _read() -> bool:
+	var pe: Variant = week.w.read("people", 0); if not pe is Dictionary: return false
 	known.clear(); for p: Dictionary in pe.ours: known[int(p.id)] = p
+	return true
+
+func _look_round(first := false) -> void: ## everyone goes where the week has them
+	if not _read(): return
 	var mine := me(); var order_ := known.keys(); order_.sort_custom(func(a: int, b: int) -> bool: return a == mine or (b != mine and a < b))
 	for id: int in order_:
 		if not roll.has(id): continue
@@ -116,6 +122,12 @@ func _hold(id: int, p: Dictionary, e: Dictionary) -> void: ## swords stay on the
 		if q.shield != "": s = Assets.model(sim, main.place.models, q.shield)
 	elif tool_ != "": w = Assets.model(sim, main.place.models, tool_)
 	sim.arm(man[id], w, s)
+
+func lost() -> bool: _read(); return _done_for() ## there is no longer a body here that is yours
+func follow(now := false) -> void: ## seen from above while the slate runs the hours: they go where the week has them
+	if not now and int(week.w.info().hour) == seen: return
+	seen = int(week.w.info().hour); for id: int in man.keys(): if sim.day_of(man[id]).get("gone", false): who.erase(man[id]); man.erase(id)
+	_look_round(); main.set_day()
 
 func stop() -> void: on = false; quick = 0; asleep = false; main.ui.dark.modulate.a = 0.0
 

@@ -30,8 +30,9 @@ func build(w: LampWorld, seed_: int, kind: String, low_: bool) -> void:
 	_land(); _trees(); _grass()
 	probe.position = Vector3(0, 2.4, -0.5); probe.size = Vector3(25.0, 11.0, 24.0); probe.origin_offset = Vector3(0, -0.4, 0); probe.box_projection = true; probe.ambient_mode = ReflectionProbe.AMBIENT_ENVIRONMENT; probe.max_distance = 220.0; probe.blend_distance = 1.5; probe.update_mode = ReflectionProbe.UPDATE_ONCE; probe.cull_mask = 1; add_child(probe)
 
-func dress() -> void: ## clear the yard and set everything loose back in its place
+func dress(bare := false) -> void: ## clear the yard and set everything loose back in its place. bare: what is loose here is somewhere else by now
 	sim.clear_all()
+	if bare: return
 	for p: Array in plan.meta.props: sim.spawn_prop(Assets.model(sim, models, p[0]), Vector3(p[1], 0.05, p[2]), p[3] if p.size() > 3 else 0.0, false)
 	for p: Array in plan.meta.rooted: sim.spawn_prop(Assets.model(sim, models, p[0]), Vector3(p[1], 0, p[2]), p[3], true)
 
