@@ -31,7 +31,7 @@ func begin(seed_: int, s: int, r: int, extra := {}) -> void:
 func save() -> bool:
 	var was := on_home; turn_to(false); var o := _written(); var h := other.duplicate(); turn_to(was)
 	var f := FileAccess.open(PATH, FileAccess.WRITE); if not f: return false
-	o.merge({"side": side, "rank": rank, "week": w.save(), "looks": looks, "site": site, "home": _pack(h)}); f.store_string(JSON.stringify(o)); return true
+	o.merge({"side": side, "rank": rank, "week": w.save(), "looks": looks, "site": site, "stood": stood, "home": _pack(h)}); f.store_string(JSON.stringify(o)); return true
 func _written() -> Dictionary: return _pack({"scars": scars, "graves": graves})
 static func _pack(d: Dictionary) -> Dictionary: var b: PackedByteArray = d.get("scars", PackedByteArray()); return {"graves": d.get("graves", []), "scars": Marshalls.raw_to_base64(b.compress(FileAccess.COMPRESSION_ZSTD)) if b.size() else "", "scars_size": b.size()}
 static func _unpack(d: Dictionary) -> Dictionary: return {"graves": d.get("graves", []).map(func(x: Variant) -> int: return int(x)), "scars": Marshalls.base64_to_raw(d.scars).decompress(int(d.scars_size), FileAccess.COMPRESSION_ZSTD) if String(d.get("scars", "")) != "" else PackedByteArray()}
@@ -43,7 +43,7 @@ func saved() -> bool: return FileAccess.file_exists(PATH)
 func restore() -> bool:
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH)); if not d is Dictionary or not w.restore(d.get("week", "")): return false
 	side = int(d.side); rank = int(d.rank); looks = d.get("looks", {}); site = d.get("site", {}); if site.is_empty(): site = {"seed": w.info().seed, "kind": w.info().kind}
-	site.seed = int(site.seed); var u := _unpack(d); scars = u.scars; graves = u.graves; other = _unpack(d.get("home", {})); on_home = false; w.by_hand(1); return true
+	site.seed = int(site.seed); var u := _unpack(d); scars = u.scars; graves = u.graves; other = _unpack(d.get("home", {})); on_home = false; stood = d.get("stood", {}); w.by_hand(1); return true
 
 func remember(sim: LampWorld) -> void: ## a person looks the same tomorrow
 	for i: int in sim.men(): var q := sim.night_who(i); if q.has("who") and here.has(q.name): looks[str(here[q.name])] = q.who
@@ -112,6 +112,7 @@ func from_night(sim: LampWorld, ns: Dictionary, ground: Place = null) -> Diction
 	if ground:
 		for b: Array in ground.plan.meta.get("roofs", []):
 			var now := sim.roof(ground.ground, b, -1.0, 0); if at.has(b[0]) and now < straw(float(at[b[0]].whole)) - 0.04: o.broke.append({"place": ids.find(b[0]), "by": -1, "minute": 0, "what": "roof", "much": now * 0.85})
+	_stood(sim, o, ids)
 	o.held = held; o.beats = [{"m": int(float(ns.t) / 4.0), "w": 4, "who": -1, "say": String(ns.why)}]
 	return o
 
@@ -146,8 +147,8 @@ static func straw(whole: float) -> float: return clampf(whole / 0.85, 0.0, 1.0) 
 
 func keep(sim: LampWorld, place: Place, who: Dictionary) -> void: ## who: body -> person. Called whenever you leave the ground
 	if not laid: return
-	laid = false
-	scars = sim.scars_keep(place.ground, int(w.info().hour), who); graves = dug.duplicate()
+	laid = false; sim.works_dusk_off()
+	scars = sim.scars_keep(place.ground, int(w.info().hour), who); graves = dug.duplicate(); if not place.plan.meta.has("home"): stood = built.duplicate()
 
 func lay(sim: LampWorld, place: Place) -> Dictionary: ## called when the ground has been raised again from its seed, with the gates hung and the timber shop open
 	if place.plan.meta.has("home"): return _lay_home(sim, place)
@@ -155,11 +156,36 @@ func lay(sim: LampWorld, place: Place) -> Dictionary: ## called when the ground 
 	var old := 0; for i in 2: if float(at[["gate_n", "gate_s"][i]].whole) < 0.5: old |= 1 << i
 	var r := {}
 	if scars.size(): r = sim.scars_lay(place.ground, scars, int(w.info().hour), lying, old, func(n: String) -> int: return Assets.model(sim, place.models, n)); if not r.ok: push_error("the scars of this place could not be read back")
-	for i in 2: var g: Dictionary = at[["gate_n", "gate_s"][i]]; sim.gate_fit(i, minf(float(g.whole) * 1.1, 1.0) + float(g.braces) * 0.8 + float(g.inner) * 0.8)
+	for i in 2: var g: Dictionary = at[["gate_n", "gate_s"][i]]; sim.gate_fit(i, minf(float(g.whole) * 1.1, 1.0) + float(g.braces) * 0.8) # a second wall is not a stronger bar: it stands behind the gate (_stand)
 	var k := 0
 	for b: Array in place.plan.meta.get("roofs", []): k += 1; if at.has(b[0]): sim.roof(place.ground, b, straw(float(at[b[0]].whole)), int(place.plan.meta.seed) * 31 + k)
-	_bury(sim, place, fallen); if OS.get_environment("DEV") != "": print("   -- ms laid ", r, " unburied ", lying, " graves ", dug.size())
+	_stand(sim, at); _bury(sim, place, fallen); if OS.get_environment("DEV") != "": print("   -- ms laid ", r, " unburied ", lying, " graves ", dug.size())
 	return r
+
+const STOOD := ["inner", "stakes", "block", "braces"] ## the numbers of the week that are timber in the yard, in the order the week knows them by
+var built := {} ## "build place" -> how many times over it stands on the ground as it is now
+var stood := {} ## and as the scars remember it
+func _shapes() -> Array: return Assets.json("data/builds.json").builds.filter(func(b: Dictionary) -> bool: return b.has("stand"))
+func _stand(sim: LampWorld, at: Dictionary) -> void: ## what was ordered on the slate and finished since you last stood here goes up; what has been taken down is gone (7.1, 7.6)
+	built = stood.duplicate()
+	for b: Dictionary in _shapes():
+		var s := JSON.stringify(b.stand); var f: String = {"brace": "braces"}.get(b.stand.field, b.stand.field)
+		for id: String in at:
+			if String(at[id].tag) != String(b.tag): continue
+			var key: String = b.id + " " + id; var want := clampi(roundi(float(at[id].get(f, 0.0)) / float(b.stand.step)), 0, b.stand.day.size()); var have := int(built.get(key, 0))
+			if want > have: sim.works_stand(s, id, have, want, false)
+			for l in range(want, have): sim.works_standing(s, id, l, true)
+			built[key] = want
+			if want > 0 and w.info().dark and not b.stand.get("night", []).is_empty(): sim.works_stand(s, id, 0, 1, true)
+
+func _stood(sim: LampWorld, o: Dictionary, ids: Array) -> void: ## how much of it is left after a night
+	for b: Dictionary in _shapes():
+		var s := JSON.stringify(b.stand); var f: String = {"brace": "braces"}.get(b.stand.field, b.stand.field)
+		for key: String in built:
+			if not key.begins_with(b.id + " ") or int(built[key]) == 0: continue
+			var id := key.get_slice(" ", 1); var left := 0.0
+			for l in int(built[key]): left += sim.works_standing(s, id, l, false)
+			if left < float(built[key]) - 0.02: o.broke.append({"place": ids.find(id), "by": STOOD.find(f), "minute": 0, "what": "stood", "much": left * float(b.stand.step)})
 
 func _lay_home(sim: LampWorld, place: Place) -> Dictionary: ## their own ground: what has been done to it stays, and their dead are not left about at home
 	laid = true; dug = graves.duplicate(); if scars.is_empty(): return {}
