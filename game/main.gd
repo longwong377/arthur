@@ -192,7 +192,7 @@ func walk_day() -> void: ## down off the slate and into the yard, on your own fe
 	for i in sim.men(): men.append(i)
 	view.sync(0); view.settle(); hero.calm = true; hero.take(day.man[day.me()], -1); hero.active = true; hero.cam.make_current(); hero.see(1.0); state = FIGHT
 	if DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	var i := week.w.info() as Dictionary; ui.say("Day %d, %02d:00. %s\nF speak, lend a hand, sleep   Tab the slate   Z let the time go by" % [int(i.day), int(i.clock), moods.now.title], 7.0)
+	var i := week.w.info() as Dictionary; ui.say("Day %d, %02d:00. %s\nF speak, lend a hand, sleep   Tab the slate   Z let the time go by" % [int(i.day), int(i.clock), moods.now.get("say", "")], 7.0)
 
 func _day_over() -> void: if day: day.stop(); day.queue_free(); day = null; hero.calm = false; ui.prompt.text = ""
 func set_day() -> void: if day and day.mood() != mood: set_mood(day.mood())

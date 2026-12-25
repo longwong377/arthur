@@ -164,6 +164,28 @@ Section 9: "Muscles drive a physical skeleton that balances, stumbles, braces, a
 
 **Numbers the master prompt leaves open** are in `game/data/week.json`, each with its reason beside it.
 
+## The day on foot (sections 4.1, 4.3, 7.2, 13.1, 13.2, 17.4)
+
+| The master prompt says | What was built |
+|---|---|
+| 4.1: "Each of the eight days takes about 45 minutes" | An hour of the week is 105 seconds in the yard. An hour spent asleep or settled in goes much faster. Those speeds are own numbers, to tune by playing |
+| 4.1: "Everyone else keeps working too" | The week decides who is where and what they do. Everyone in the fort walks there and does it with their hands: hammering, carrying, digging, stirring, mending, tending, standing guard. Those outside leave through a gate and come back through it |
+| 4.3: "Settle in to let slow time drift past" | One key. Moving, or anything serious, ends it |
+| 4.3: "the game picks up at whatever wakes you, or at morning" | Sleep at any bed. Heavy news or an attack wakes you |
+| 7.2: "A fighter manages himself" | Stand where work is being done and lend a hand: it becomes your work for the hour |
+| 17.4: "People talk about what really happened" and "Lines are short, human, and specific" | `talk.json` holds the words. A line is used only when it is true of that person at that moment: a wound, a fear, a rival, a memory, something overheard. The pressing things come first, and nobody repeats themselves until they have run out |
+| 7.6: the place people move through | Forts this small have no house of their own yet for a hospital, a bath, a workshop or a stable. Until they do, that work shares other places. This is a gap, not a decision |
+| 6.10 and 21.1: "Major assault: 40 to 120" people | At most ten Romans and twelve Britons stand in the yard at once. As they fall or run, the next come: Romans from their beds once the alarm is up, Britons from the dark. The attackers call it off when they have lost about as many as people will bear |
+
+**Own ideas, and what they improve:** blades at rest never hurt a friend (the fight: accidents nobody caused are not a story); news reaches you by word of mouth from whoever is nearest (the people).
+
+## The new moves (sections 8.1 to 8.3, 11.2, 13.2)
+
+- "Grip limbs, hair, armor, straps, shields, ledges, and weapons, including his" (8.3): `hands.inl` seizes, drags, trips, throws and stomps. Leverage and footing decide it.
+- "Each kind changes how you must fight" (11.2): seven ways of fighting in `styles.json`. A test tells them apart by what they do, not by name.
+- "Every pair should develop its own habits" (13.2): two people who have practised read each other's cues. Two of them beat one stronger man more often than two strangers do. Equal pairs against each other show no gain yet, which falls short of 13.2.
+- The computer's people use all of these. The player's controls do not reach most of them yet.
+
 ## Open questions to settle by playing
 
 - Which control scheme should be the first one a new player meets?

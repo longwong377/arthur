@@ -84,12 +84,19 @@ func run() -> void:
 					else: wh.step()
 				if main.slate: main.slate.refresh()
 			"walk": await main.walk_day() # down into the yard with the week's people
+			"where": print("   -- ms night ", main.night, " day ", main.day != null, " slate ", main.slate != null, " state ", main.state, " people ", main.men.size(), " mood ", main.mood)
+			"meet": # meet:job  you walk up to somebody doing that, and speak
+				for id: int in main.day.man:
+					if main.day.known.get(id, {}).get("job", "") == v and id != main.day.me():
+						var pm: Vector3 = main.sim.man(main.day.man[id]).pos; var ym: float = main.sim.man(main.day.man[id]).yaw; main.sim.put_man(main.hero.id, pm + Vector3(sin(ym + 0.5), -0.85, cos(ym + 0.5)) * Vector3(1.5, 1, 1.5)); main.hero.yaw = ym + 0.5 + PI; main.hero.pitch = -0.12
+						for k in 90: await main.get_tree().physics_frame
+						main.day.asked("use"); break
 			"hour": if main.day: main.day.hour()
 			"day": # day:n  live n hours on your feet, a few seconds each, and say what became of it
 				for i in int(v):
 					if not main.day: print("   -- ms out of the day after ", i, " hours; night ", main.night, " slate ", main.slate != null); break
 					main.day.hour(); if not main.day: continue
-					for k in 240: await main.get_tree().physics_frame
+					for k in int(OS.get_environment("STEPS")) if OS.has_environment("STEPS") else 240: await main.get_tree().physics_frame
 					if not main.day: continue
 					var c3 := [0, 0, 0]; for id: int in main.day.man: var o3: Dictionary = main.sim.day_of(main.day.man[id]); c3[0 if o3.get("there") else 1] += 1; if main.sim.man(main.day.man[id]).down and str(main.day.known.get(id, {}).get("state")) == "awake": c3[2] += 1
 					print("   -- ms ", main.week.w.info().clock, ":00 ", main.mood, " at work ", c3[0], " walking ", c3[1], " fallen ", c3[2])
