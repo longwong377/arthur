@@ -478,4 +478,13 @@ About 100 Briton warriors need more names than the lists above hold. The rest ar
 
 - Dress of the models, found by search 2026-12-25 and not opened: centurion's stone https://research.ncl.ac.uk/media/sites/researchwebsites/classicsepq/4.2%20Gravestone.pdf; Vegetius and crests https://romanarmytalk.com/rat/showthread.php?tid=3431; medal discs https://en.wikipedia.org/wiki/Phalera_(military_decoration); archers https://romanarmymuseum.com/about/the-syrian-archers-on-hadrians-wall/; hooded cape https://en.wikipedia.org/wiki/Birrus and https://en.wikipedia.org/wiki/Hooded_Spirits; Dacian swords https://romaninscriptionsofbritain.org/inscriptions/1909 and /1914; cap-wearers https://mek.oszk.hu/03400/03407/html/18.html; doctor https://romaninscriptionsofbritain.org/inscriptions/1618; brewer https://romaninscriptionsofbritain.org/inscriptions/TabVindol182; bark shield https://www.cambridge.org/core/product/10AE09C5ABE68675CEB8AF8F4225AEF7
 
+- Customs behind the stories in `game/data/stories_*.json`, found by search 2026-12-25 and not opened:
+  - Socks, sandals and underpants sent to a soldier: **Documented**, Tab. Vindol. 346, about AD 104-120. https://romaninscriptionsofbritain.org/inscriptions/TabVindol346
+  - A corn measure from Carvoran that holds more than the 17.5 *sextarii* written on it: **Documented**. That it cheated the farmers: **Debated**. https://romaninscriptionsofbritain.org/inscriptions/2415.56
+  - Curses on lead, mostly over theft: **Documented**, Uley and Bath. https://romaninscriptionsofbritain.org/tabsulis/prayer-to-the-goddess
+  - Statues of a disgraced emperor recut as the next one: **Documented** for Domitian into Nerva. Marcus Aurelius was not disgraced, so our story recuts an older statue. https://artsandculture.google.com/asset/portrait-head-of-nerva-unknown/YQEHHr_LaCh4gQ
+  - Commodus was on coins years before AD 180, so nobody can say that his face is unknown: **Documented**. https://www.wildwinds.com/coins/ric/commodus/i.html
+  - The geese that saved Rome: a story **Documented** in Livy 5.47. https://cts.perseids.org/read/latinLit/phi0914/phi001/perseus-eng3/5.47.1-5.47.11
+  - Searched for or still open, so **Invented** until found: left foot over the threshold, cattle driven between two fires, an ox for Jupiter on the day a unit was raised, officers serving at the Saturnalia, messages on sling lead, plated silver coins, moss on wounds, and soot tattoos.
+
 **Listed in the brief, not opened this session:** maryjones.us (Dio), livius.org (Herodian), roman-britain.co.uk (High Rochester), northeastmuseums.org.uk (kit), carnyx.org.uk, archaeology.co.uk (Burnswark), the-past.com (Sculptor's Cave)

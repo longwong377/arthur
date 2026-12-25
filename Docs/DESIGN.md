@@ -150,6 +150,7 @@ Section 9: "Muscles drive a physical skeleton that balances, stumbles, braces, a
 | 13.7: "you carry on as one of your own people" | `heirs()` and `carryOn()`. Never an enemy |
 | 14.4: "explain any outcome step by step" | Every line of the log names the earlier lines that caused it, and `explain()` reads them back |
 | 15: "It never decides either side's plans" | The storyteller has dice of its own. Stories are data: who can be in one, when it can happen, what people may choose |
+| 15: "at least 200 small, 80 medium, and 25 large kinds, changing with the people, place, weather, and side" | Stories live in `events.json` and the files its `more` list names: the garrison, the clans, and the larger ones for both. The same thing never happens to one side in two stories: where two said the same, one went |
 | 21.1: "Distant army: crowd with statistical combat" and 23.1: "Long simulations use a fast fight model" | `fray()` settles a fight from people, places and parties in about a millisecond. The real-time night can take its place through `due` and `settle()` |
 
 **Own ideas, and what they improve:** a leader's secret hour (the night: nobody can predict it); seen raiders are chased (the siege: raids cost something); the last night asks for less certainty (the siege: "it has to be now", 3.1).
