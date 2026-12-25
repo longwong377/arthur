@@ -55,7 +55,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		var free := 1.0
 		if holding and s != "simple": free = 0.22 if s == "steered" else 0.0; steer += d * 5.2; steer = steer.limit_length(1.9); stroke += d
 		elif guarding: guard_at = (guard_at + d * 3.2).clamp(Vector2(-1.1, -1.0), Vector2(1.0, 0.95)); free = 0.35
-		yaw -= m.x * free; pitch = clampf(pitch - m.y * free * (-1.0 if Settings.data.invert else 1.0), -1.0, 0.75)
+		yaw -= m.x * free; pitch = clampf(pitch - m.y * free * (-1.0 if Settings.data.invert else 1.0), -1.0, 0.6)
 	elif e is InputEventMouseButton:
 		if e.button_index == MOUSE_BUTTON_LEFT:
 			if e.pressed: holding = true; held = 0.0; stroke = Vector2.ZERO; steer = Vector2(info.p) if info.has("p") else Vector2.ZERO
@@ -119,7 +119,7 @@ func _pad(d: Dictionary, delta: float, _r: Vector2) -> void:
 	var rt := Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > 0.4; var lt := Input.get_joy_axis(0, JOY_AXIS_TRIGGER_LEFT) > 0.4
 	if rt: d["attack"] = 3; steer = steer.lerp(st * 1.7, 1.0 - pow(0.0001, delta)); d["steer"] = steer; pad_blade = true
 	elif lt: d["guard"] = true; d["guard_at"] = st
-	else: yaw -= st.x * conf.stick * delta; pitch = clampf(pitch + st.y * conf.stick * 0.6 * delta, -1.0, 0.75); pad_blade = false
+	else: yaw -= st.x * conf.stick * delta; pitch = clampf(pitch + st.y * conf.stick * 0.6 * delta, -1.0, 0.6); pad_blade = false
 	if Input.is_joy_button_pressed(0, JOY_BUTTON_RIGHT_SHOULDER): d["attack"] = 2; d["centre"] = Vector2(0.06, height() - 0.08)
 	if Input.is_joy_button_pressed(0, JOY_BUTTON_B): d["kick"] = true
 	if Input.is_joy_button_pressed(0, JOY_BUTTON_X): d["bash"] = true
@@ -137,7 +137,7 @@ func see(delta: float) -> void: ## put the camera where it can watch both people
 	elif Settings.data.first_person:
 		cam.position = Vector3(info.head) + f * 0.10; cam.look_at(cam.position + f + jolt); cam.fov = 78
 	else:
-		var from := look + r * 0.52 + Vector3(0, 0.16, 0); _clear(from, from - f * 2.35 + Vector3(0, 0.10, 0)); cam.look_at(cam.position + f * 4.0 + Vector3(0, -0.12, 0) + jolt * 4.0); cam.fov = Settings.data.fov
+		var from := look + r * 0.52 + Vector3(0, 0.16, 0); var low := minf(pitch, 0.10); var back := Vector3(sin(yaw) * cos(low), sin(low), cos(yaw) * cos(low)); _clear(from, from - back * 2.35 + Vector3(0, 0.10, 0)); cam.look_at(cam.position + f * 4.0 + Vector3(0, -0.12, 0) + jolt * 4.0); cam.fov = Settings.data.fov
 
 func _clear(a: Vector3, b: Vector3) -> void:
 	var k := sim.ray(a, b + (b - a).normalized() * 0.2); cam.position = a.lerp(b, clampf(k - 0.06, 0.12, 1.0)); cam.position.y = maxf(cam.position.y, 0.16)

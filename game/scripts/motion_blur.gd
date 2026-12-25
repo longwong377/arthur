@@ -1,4 +1,3 @@
-class_name MotionBlur
 extends CompositorEffect
 ## Velocity motion blur in four small compute passes. Runs on the render thread, on every desktop quality but Low.
 

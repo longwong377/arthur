@@ -58,6 +58,8 @@ if(LAMP_EXT)
   add_library(lamp SHARED ${EXT_SRC})
   target_link_libraries(lamp PRIVATE godot-cpp lamp_sim)
   target_compile_options(lamp PRIVATE -O2)
+  # Must match godot-cpp, or the web linker loses the address of functions both of them contain.
+  set_target_properties(lamp PROPERTIES CXX_VISIBILITY_PRESET hidden)
   if(EMSCRIPTEN)
     set(P "web")
     set_target_properties(lamp PROPERTIES SUFFIX ".wasm")

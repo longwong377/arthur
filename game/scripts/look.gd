@@ -7,7 +7,7 @@ var levels := {}
 var q := {}
 var key := ""
 var compat := false
-var blur: MotionBlur
+var blur: CompositorEffect # scripts/motion_blur.gd; the browser cannot even read that script, so it is loaded by hand
 var lens := ColorRect.new()
 var slow := 0.0
 var watch := 6.0
@@ -49,12 +49,12 @@ func apply(k: String, moods: Moods, vp: Viewport) -> void:
 
 func _blur(vp: Viewport, on: bool) -> void:
 	var w := vp.get_camera_3d(); if compat or not w: return
-	if on and not blur: blur = MotionBlur.new()
-	if blur: blur.enabled = on; blur.strength = Settings.data.motion_blur
+	if on and not blur: blur = load("res://scripts/motion_blur.gd").new()
+	if blur: blur.enabled = on; blur.set("strength", Settings.data.motion_blur)
 
 func wear(cam: Camera3D) -> void: ## give a camera the film effects
 	if compat: return
-	if not blur: blur = MotionBlur.new()
+	if not blur: blur = load("res://scripts/motion_blur.gd").new()
 	var c := Compositor.new(); var fx: Array[CompositorEffect] = [blur]; c.compositor_effects = fx; cam.compositor = c
 
 func lens_set() -> void: var m: ShaderMaterial = lens.material; m.set_shader_parameter("sharp", 0.5 if q.aa == "taa" else 0.15); m.set_shader_parameter("grain", 0.020 * Settings.data.film); m.set_shader_parameter("dark", 0.30 * Settings.data.film); m.set_shader_parameter("fringe", 0.0)
