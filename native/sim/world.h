@@ -67,7 +67,7 @@ struct Fighter {
   float yaw = 0, stand = .93f, mass = 78; V2 p{.15f, .8f}, pv; V2 gp; float ext = .3f, bladeRoll = 0;
   float breath = 1, blood = 1, pain = 0, balance = 1, muscle = 1, support = 1, stunned = 0; float func[16], boneOk[16];
   bool down = false, dead = false; float downT = 0, upT = 9, deadT = 0, t = 0, kickT = 9, bashT = 9, breathT = 0; std::string cause; int killer = -1;
-  struct Foot { Vec3 pos, from, to; float t = 1, dur = .3f; } foot[2]; std::vector<Wound> wounds; Vec3 vel; float hits = 0; Quat lastEdge;
+  struct Foot { Vec3 pos, from, to; float t = 1, dur = .3f, gone = 0; /* taken from under him: 1 when his weight was on it, until it stands again */ } foot[2]; std::vector<Wound> wounds; Vec3 vel; float hits = 0; Quat lastEdge;
   float stuck = 0; V2 pLast; Vec3 dbgH{0, 0, 0}, wristR{0, 0, 0}, wristL{0, 0, 0}; Quat q0R{0, 0, 0, 1}, q0L{0, 0, 0, 1}; Vec3 hLast{0, 0, 0}; bool hasLast = false; Vec3 wantB{0, 0, 1}, wantE{1, 0, 0}; float steerLag = 0; V2 steerP; int lastPhase = 0; float swingHeat = 0, lastTouch = -9, lastE = 0;
   int climb = 0, climbObj = -1, climbStep = 0; float climbT = 9, climbS = 0, climbY = 0, climbD = 0; Vec3 climbN{0, 0, 1}, climbP{0, 0, 0}; // 1 a wall, 2 a ladder, 3 going over the top
   float gnd = -99, flo = 0, flo0 = 0, gv = 0, air = 0, ladderT = -9, lastPush = -9, fell = -9; bool lame = false; Hold hold, lodge; int footDo = 0, heldBy = -1, heldHow = 0; float heldT = -9, fear = 0, lungs = 0, howlT = 9, shook = 0; /* footDo: 0 kick, 1 trip, 2 stomp; lungs: where in a breath he is, under half he is drawing it in; shook: how hard he is being dragged; gnd: the ground under the feet; lame: will not stand again tonight */ int pushedBy = -1;

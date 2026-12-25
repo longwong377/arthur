@@ -116,6 +116,8 @@ Section 7.1, in `native/sim/frame.*` (the loads), `works.*` (timbers in the worl
 
 Section 9: "Muscles drive a physical skeleton that balances, stumbles, braces, and catches itself." It balanced well enough in a duel and badly on an errand. Three tests now guard it: `turns` (80 turns on flat ground), `stroll` (six people walk a fort for a minute) and `walls:6` (down the stairs). A person still trips now and then in the ruin's broken corners, which is fair at night.
 
+**A leg taken from under him.** Section 8.3: "Throw, trip, tackle, choke, break joints, headbutt, bite, gouge, and stomp. Leverage and footing decide it." The strength that keeps a trunk upright is braced against two legs, so it goes when one of them is taken. While a leg is gone (`Foot::gone`), the trunk has only its own strength, less of it reaches the ground, and his weight and his own speed carry him past the foot he has left, by the same rule as a pull in `lever()`. Standing well, he shakes. Dragged as well, he is thrown. Running, he tips over with balance to spare. A foot he was about to land on counts for as much as he is moving. Nothing decides that he falls: his feet do. The one who trips has to work for it: he sinks on the leg he stands on and sends his hip after the foot, or it passes in front of the shin. `hands` in the tests guards all of this. The strength, the sink (9 cm) and the turn of the hip are our estimates.
+
 ## The eight days without a picture
 
 `native/sim/folk, lore, fray, week, work, war, words, teller, table` and `game/data/{names,traits,places,goods,clans,jobs,builds,plans,week,events}.json`. How to call it is written at the top of `native/sim/week.h`.
