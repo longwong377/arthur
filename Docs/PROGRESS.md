@@ -10,7 +10,9 @@
 |---|---|
 | **Eight days from a seed, either side,** in the game. A slate shows people, work, stores, building, the enemy as you believe them to be, and tonight. Time runs by the hour | Seen in a picture. The rules alone: 300 weeks, Romans 132, Britons 144, the rest neither |
 | **The week walks into the night.** When a fight reaches the fort and you are in it, its own named people stand in the real yard, and what happens to their bodies is what happened | Raids carried through and back without a picture: the dead stayed dead, and the week named a new second in command. **No whole week has been played by hand yet** |
-| **A day on foot.** Between fights you live in the Roman fort: its own people walk to their work and do it, you can speak to them, lend a hand, sleep, or let time drift. A fight comes to you there, and afterwards you go on | A day and a half lived through into an attack and out again without a picture; pictures of the pot, the wall and a talk |
+| **A day on foot.** Between fights you live in the fort, or at home if you are a Briton: its own people walk to their work and do it, you can speak to them, lend a hand, sleep, or let time drift. A fight comes to you there, and afterwards you go on | A day and a half lived through into an attack and out again without a picture; pictures of the pot, the wall and a talk |
+| **The Britons' home and day.** A hillfort and war camp from the same seed as the fort, with your band, the leaders and the clans at their work, talking like themselves | 20 seeds with every place of work reachable on foot; pictures; one run without a picture from home to the attack, home again, saved and reopened |
+| **A fort that falls is finished,** not stormed again: the woods are searched for the last of the garrison | 100 weeks: 26 hours from the fall to the end |
 | **One night at the fort,** from either side: watch, alarm, walls, gate, ladders, ram, fire, fear | Seeds 60 to 62: two held, one taken |
 | **Building by hand and with a crew:** chalk, then timber, joints and loads | 22 checks, and pictures from chalk to barricade |
 | **The fort keeps its scars.** Blood, burns, doors, loose things, timber and the unburied dead are there the next morning and after loading | The same walls, dead and things came back in 2 forts, and in the game after a raid; pictures of the wall the morning after. Graves have not been looked at |
@@ -23,11 +25,12 @@
 ### Broken or missing
 
 - **Up to ten Romans and twelve Britons stand in the yard at once.** The others come as those fall.
-- **The Britons have no home to walk in yet.** Between fights they have only the slate.
+- **One kind of Briton home, not eight.** Roman raids on it are reckoned, not fought there. The war table cannot be used.
+- **If your work takes you outside the walls, you still stand in the yard** while the week counts you as out.
 - **The week's own building does not show in the yard** (second wall, stakes, traps), and people killed in fights that were only reckoned leave no bodies there.
 - **Only fights at the fort can be fought by hand.** Meetings in the open and raids on the Briton camp are reckoned.
 - **The quick reckoning has never been checked against the real fight,** which Section 23.1 asks for.
-- Five kinds of fort, the Briton home, the village and the valley cannot be visited yet.
+- Five kinds of fort, seven kinds of Briton home, the village and the valley cannot be visited yet.
 - Bows and slings do not shoot.
 - What happens after the eighth day is not built. Nor is co-op.
 - Horns, the title music and other sounds are placeholders. Nobody speaks.
@@ -37,7 +40,7 @@
 ### Next
 
 1. Your feedback, first.
-2. The Briton home, so both sides have a day.
+2. Raids on the Briton home fought by hand, and trips outside the walls that take you there.
 3. The week's building shows in the yard.
 4. Check the quick reckoning against real fights.
 5. The moves of Section 8 still missing.

@@ -166,7 +166,7 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 | Difficulty: Recruit, Soldier, Veteran, Last Man; separate combat, survival, horror; harder rules | Partial | On the slate, not yet acted out in the yard: the four levels change people, stores, walls and luck in the week as well as duels. No separate combat, survival and horror |
 | Something new every hour | Not started | |
 | The first hour | Not started | |
-| Day of about 45 minutes: morning, day, dusk, night | Partial | Romans: every hour of the day and night can be lived on foot in the fort, about 105 seconds each, and slept through. Britons have only the slate until their home is built |
+| Day of about 45 minutes: morning, day, dusk, night | Partial | Every hour of the day and night can be lived on foot, Romans in the fort and Britons at home, about 105 seconds each, and slept through |
 | Two clocks, the world slowing during a fight | Not started | |
 | Sleep through quiet hours, and be woken | Not started | |
 | Watch duty: post, partner, real sounds, decisions, costs, drowsiness, settling in, no relief, friend asleep | Partial | You can stand a watch, let the time drift, and be woken. No real sounds to judge, no partner's talk of its own, no drowsiness, no false alarms by day |
@@ -178,7 +178,7 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 | Feature | Status | Notes |
 |---|---|---|
 | Roman home and its buildings | Partial | One yard with gate, tower and wall walk to look at |
-| Briton home that can grow into a war town | Not started | |
+| Briton home that can grow into a war town | Partial | One kind, from the seed: a hillfort with the clans' camp under it. Lived in by day. It does not grow yet |
 | Romans follow orders; Britons follow people | Partial | On the slate, not yet acted out in the yard: clans have pledges, wants and rivals, and go home when their dead mount |
 | People, food, materials, morale, visible in the world | Partial | On the slate, not yet acted out in the yard: counted from real people and real stores |
 | Ranks, rising, refusing, falling, inheriting | Partial | On the slate, not yet acted out in the yard: empty places are filled by whom people follow. Refusing an order is missing |
@@ -192,7 +192,7 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 | Six ways in and their answers: over, through, under, inside, hunger, nerve | Partial | On the slate, not yet acted out in the yard: all six, settled by the quick fight model |
 | Five or more workable approaches to every goal | Not started | |
 | Attack play: gather, scout, plan, prepare, surround, soften, assault, adapt | Partial | On the slate, not yet acted out in the yard: as a commander's choices, not as things done by hand |
-| The war table by the fire, showing only what is known | Not started | |
+| The war table by the fire, showing only what is known | Partial | It stands by the fire. It cannot be used, and shows the whole fort whether it was scouted or not |
 | Seven kinds of clans, with wants and rivalries | Partial | On the slate, not yet acted out in the yard: made from the seed |
 | Defence play: read signs, plan, build, strike out, hold, fall back and retake | Partial | On the slate, not yet acted out in the yard: as a commander's choices |
 | The headquarters table | Not started | |
@@ -227,7 +227,7 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 | The enemy studies your work | Not started | |
 | Jobs, priorities, shifts, areas, standing orders, house rules | Partial | On the slate, not yet acted out in the yard: all of them take effect |
 | Authority by rank | Partial | On the slate, not yet acted out in the yard: every order is allowed or refused by rank, with the reason |
-| The command view, slowing or pausing alone | Partial | A slate over the living fort. No areas or standing orders on it yet, and none for the Britons' home |
+| The command view, slowing or pausing alone | Partial | A slate over the living fort. No areas or standing orders on it yet, and the Britons' home is seen from above too |
 | Hand off what bores you | Partial | On the slate, not yet acted out in the yard: jobs, building, food, the night, justice |
 | Making things: eight chains, workshops, visible quality | Partial | On the slate, not yet acted out in the yard: goods are made from goods by people with skill. Quality is not kept for each object |
 | Hunger, thirst, cold, wet, sleep | Partial | On the slate, not yet acted out in the yard: for everyone. Real starvation is rare in eight days |
@@ -275,7 +275,7 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 | Feature | Status | Notes |
 |---|---|---|
 | Seeds that make a whole shareable world | Not started | Fights already replay exactly from a seed |
-| Eight forts, eight Briton homes, eight lands | Not started | |
+| Eight forts, eight Briton homes, eight lands | Partial | Three forts and one Briton home |
 | Places that look composed by hand | Partial | One hand-made yard |
 | Hundreds of seeds tested automatically | Partial | On the slate, not yet acted out in the yard: several hundred whole weeks: see `PROGRESS.md` |
 | Seamless region of 3 to 4 km | Not started | Distant hills are scenery |

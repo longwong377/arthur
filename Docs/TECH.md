@@ -79,6 +79,8 @@ At High the yard draws about 6.9 million triangles in about 2,000 draw calls. Th
 
 ## Traps we have met
 
+- **A comparison that only knows who comes first is not an order.** `sort_custom` put you first among 30 people and lost you among 160.
+- **One collision mesh for a whole place is slow to build.** Big grounds are cut into strips and made on several threads, then joined.
 - **Reflection probes run away to white** in the noon and frost scenes on this renderer. Cause unknown. Switched off in `quality.json`. A clean test scene does not show it.
 - **Engine auto-exposure** latches onto one bad pixel and blacks out the screen. Not used.
 - **`TIME` in a sky shader** makes Godot rebuild all reflections on every frame. We pass our own clock.

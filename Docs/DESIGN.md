@@ -180,6 +180,21 @@ Section 9: "Muscles drive a physical skeleton that balances, stumbles, braces, a
 
 **Own ideas, and what they improve:** blades at rest never hurt a friend (the fight: accidents nobody caused are not a story); news reaches you by word of mouth from whoever is nearest (the people).
 
+## The Briton home and their day (sections 5.2, 6.2, 14.1, 3.4, 4.1)
+
+| The master prompt says | What was built |
+|---|---|
+| 14.1: "It creates the land, the fort, the clans' homes, both peoples" | `makeSite(seed, "home:…")` makes the Britons' ground from the same seed as the fort. Only one kind so far: a hillfort whose old bank has a new palisade, with the clans' camp below it. A plan where somebody's work cannot be walked to is thrown away and drawn again |
+| 5.2: "a hillfort or lake village with farms, forest camps" | Hall, houses, granaries on posts, smithy, pens, washing. The other seven kinds in 14.1 are not started |
+| 6.2: "a model of the fort made of sticks, stones, and mud beside the fire" | It stands by the great fire and copies the real fort of that seed. It cannot be used yet, and shows more than the scouts have seen. Both are gaps |
+| 5.2: "Give their homes, jokes, work, and rivalries the same care" | Britons have their own lines in `talk.json`. What is common to everybody is shared |
+| 21.1: people move between levels of detail | A camp holds up to 160. At most 27 stand in the flesh by day: you, your band, the leaders, then somebody at every kind of work. The rest are somewhere else as far as the eye goes |
+| 4.1: "Britons choose… or stay home and guard your own people" | When your people go to the fort you go too, unless you say on the slate that you are staying. Those you eat with like you a little less for it. Over 60 weeks: about five fights a week with you in them, the first after about a day |
+| 3.4: "If the fort falls early, it isn't over yet" | Once they hold it, the Britons plan nothing against the fort. They break and burn it, and go through the woods for the last of the garrison. Over 100 weeks it is 26 hours from the fall to the end |
+| 7.6: "Give the hillfort and village the same memory" | Scars and graves are kept for each ground separately and saved together. Benches do not yet go into the ram |
+
+**Own ideas, and what they improve:** the bank's two ends overlap, so whoever comes in is led along under the palisade (the siege: a place to defend); each clan has its own post by its shelter (the people: you know whose fire you are at); painted walls and bull skulls on the gate (the look).
+
 ## The new moves (sections 8.1 to 8.3, 11.2, 13.2)
 
 - "Grip limbs, hair, armor, straps, shields, ledges, and weapons, including his" (8.3): `hands.inl` seizes, drags, trips, throws and stomps. Leverage and footing decide it.

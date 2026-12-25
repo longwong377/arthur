@@ -290,6 +290,16 @@ All checks here are **[S]**: search summaries read on 2026-12-25, pages not open
 - **Souterrain. Documented [S].** Stone-lined underground passage, probably storage, north of the Forth. Some closed at about this time. Excellent level space.
 - **Roman goods. Documented [S].** Brooches, pots, glass, coins. Rome paid subsidies in silver a little later; earlier gifts are plausible. A cattle-trader selling to the fort is right.
 
+- **What the seeded home is built from.** Found by search on 2026-12-25. **The pages were not opened,** so check them before leaning on any of this.
+  - Round timber houses at Broxmouth up to about 11 m across: **Documented.** https://scarf.scot/regional/sesarf/6-iron-age/6-2-settlement-and-daily-life/6-2-3-houses/6-2-3-1-timber-roundhouses/
+  - Most roundhouses 4 to 14 m across with a hearth in the middle: **Documented.** https://gefrin.com/roundhouses-about/
+  - Doors mostly to the east or south-east, less so by region and time: **Documented tendency.** Ours face the open middle. https://intarch.ac.uk/journal/issue23/1/3.html
+  - Roofs at about 45 degrees: **Debated,** weakly sourced. https://en.wikipedia.org/wiki/Roundhouse_(dwelling) and a caution about the usual picture: https://eprints.soton.ac.uk/502168/
+  - People living inside or over older ramparts in Roman times, as at Greaves Ash: **Documented.** https://co-curate.ncl.ac.uk/greaves-ash-camp
+  - Entrances about 3 m wide, some turned inwards: **Documented.** https://hillforts.arch.ox.ac.uk/records/EN0523.html
+  - Granaries on four posts: **Documented** in Scotland, not shown for a southern hillfort of this date. https://journals.socantscot.org/index.php/sair/article/download/10876/11071/13748
+  - Bank ends that overlap in a spiral, clan posts, painted walls, bull skulls on the gate, the war table, a new palisade on an old bank, and the plan of the camp: **Invented.**
+
 ### 5.4 Food and work
 - **Documented [S/U].** Barley, some wheat, cattle, sheep, pigs, milk, cheese, hides, wool, hunting. Hand querns. Beer from barley. Little sea fish.
 - **Not verified:** Dio's bean-sized filling food. Invented uses are fair.
