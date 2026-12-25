@@ -4,3 +4,4 @@ game/.godot/
 *.import.tmp
 __pycache__/
 *.blend1
+.claude/worktrees/
