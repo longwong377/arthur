@@ -1,5 +1,6 @@
 // Voxel volumes: the one material system behind bodies, gear, props and buildings.
 #pragma once
+#include <array>
 #include <Jolt/Jolt.h>
 #include <Jolt/Math/Mat44.h>
 #include <Jolt/Math/Vec3.h>
@@ -51,7 +52,7 @@ struct Volume {                             // what a thing is made of, right no
   long count() const;
 };
 struct Model {                              // the asset
-  std::vector<PalEntry> pal; std::vector<Bone> bones; std::vector<Seam> seams; Volume vol; Json meta; std::string name;
+  std::vector<PalEntry> pal; std::vector<Bone> bones; std::vector<Seam> seams; Volume vol; Json meta; std::string name; std::vector<std::array<float, 6>> pits; /* where the flat ground is dug away: x0, z0, x1, z1, how deep, and which end is the causeway */
   bool load(const uint8_t *d, size_t n, const Materials &mats);
   void findSeams(); void stitch(const std::vector<Material> &mats); // sewn on: a sole, a buckle or a knife at the belt that touches nothing solid is still part of the whole, until somebody cuts it off
 };

@@ -106,6 +106,7 @@ public:
   int spawnBuilding(int model, Vec3 pos);   // static voxels
   void ground(float half);
   void step(); void poise(); size_t evFrom = 0; long tickN = 0;
+  std::vector<Body *> slabs; float wide = 0; // the flat ground, round whatever is dug out of it
   float floorAt(Vec3 p, float up = 1.f);
   void bot(int man, float skill, float aggression, int target);
   void smash(int obj, Vec3 p, Vec3 dir, float energy);

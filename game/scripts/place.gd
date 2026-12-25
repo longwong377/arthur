@@ -99,6 +99,10 @@ func _fire(at: Vector3, size: float, lit := true) -> Dictionary:
 	var l := OmniLight3D.new(); l.position = at + Vector3(0, 0.55, 0); l.light_color = Color(1.0, 0.56, 0.22); l.omni_range = 14.0; l.omni_attenuation = 1.9; l.light_size = 0.12; l.light_specular = 1.0; l.shadow_bias = 0.04; l.omni_shadow_mode = OmniLight3D.SHADOW_CUBE if not low else OmniLight3D.SHADOW_DUAL_PARABOLOID; l.shadow_enabled = not low; l.light_volumetric_fog_energy = 0.8; l.light_color = Color(1.0, 0.60, 0.28)
 	add_child(l); f.light = l; fires.append(f); return f
 
+func pit(x: float, z: float) -> float: ## how deep the ditch is here: the same sum as in build.cpp
+	var d: Array = plan.meta.get("ditch", []); if d.is_empty(): return 0.0
+	return d[2] * clampf(1.25 * (1.0 - absf(z - d[0]) / d[1]), 0.0, 1.0) * clampf(absf(x - d[3]) - d[4], 0.0, 1.0) * clampf((d[5] - absf(x)) / 1.6, 0.0, 1.0)
+
 func road(z: float) -> float: ## where the road runs beyond the made ground, the same bends as in land.gdshader. Out of the north gate it is only a track
 	var north := z > 0.0; var e := maxf(0.0, z - land.z1 if north else land.z0 - z); var g: Array = plan.meta.gates; if g.size() < (1 if north else 2): return 9999.0
 	return float(g[0 if north else 1].x) + sin(e * 0.021 + (2.1 if north else 0.0)) * 16.0 * smoothstep(0.0, 60.0, e)
@@ -227,11 +231,11 @@ func _grass() -> void:
 			for i: int in [0, 1, 2, 0, 2, 3]: st.set_color(c); st.set_normal(Vector3.UP); st.add_vertex(q[i])
 	var mesh := st.commit(); var cells := {}; mats.grass = _mat("grass")
 	for i in int((4200 if low else 15000) * (land.grass[1] - land.grass[0]) * (land.grass[3] - land.grass[2]) / 472.0):
-		var p := Vector3(rng.randf_range(land.grass[0], land.grass[1]), 0.4, rng.randf_range(land.grass[2], land.grass[3])); var g := sim.probe(ground, p)
+		var p := Vector3(rng.randf_range(land.grass[0], land.grass[1]), 0.4, rng.randf_range(land.grass[2], land.grass[3])); p.y -= pit(p.x, p.z); var g := sim.probe(ground, p)
 		if not g.begins_with("grass"): continue
 		var c := Vector2i(floori(p.x / 6.0), floori(p.z / 6.0))
 		if not cells.has(c): cells[c] = []
-		cells[c].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(1, rng.randf_range(0.6, 1.5), 1)), Vector3(p.x, 0.02, p.z)))
+		cells[c].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(1, rng.randf_range(0.6, 1.5), 1)), Vector3(p.x, 0.02 - pit(p.x, p.z), p.z)))
 	for i in int(16000 if low else 52000): # and on out over the country, thinning as it goes
 		var d := pow(rng.randf(), 1.8) * 36.0; var hx: float = land.x + d; var hz: float = (land.z1 - land.z0) * 0.5 + d; var mz: float = (land.z1 + land.z0) * 0.5; var al := rng.randf_range(-1, 1); var g_ := 1.0 if rng.randf() < 0.5 else -1.0
 		var p := Vector3(hx * g_, 0, mz + hz * al) if rng.randf() < hz / (hx + hz) else Vector3(hx * al, 0, mz + hz * g_); if noise.get_noise_2d(p.x * 2.3 + 11, p.z * 2.3) < -0.12 or absf(p.x - road(p.z)) < 1.2: continue

@@ -297,5 +297,12 @@ Section 9: "Muscles drive a physical skeleton that balances, stumbles, braces, a
 - "Different seeds demand different strategies, not only different scenery" (14.1). One ladder can go to the curtain beside the fort, where fewer eyes are. From there only one narrow way leads into the fort.
 - On some seeds the Wall rides a crag that falls away to the north. On others it has its ditch, with the bank beyond. Turrets stand in the line, and some were pulled down.
 - **Changed from history, on purpose:** turrets stand nearer than the 494 m measured, because the whole country is drawn within 260 m. The gate is 2.8 m wide, not the narrowed 1.2 m, so that a ram has a gate to break. The walk and parapet on the curtain are debated.
-- Drawn only: beyond the playable ground nobody can climb or break it. The ground in front of the fort itself is still flat, without its ditch.
+- Drawn only: beyond the playable ground nobody can climb or break it.
 - "Generated places must look composed by hand" (14.1). The made ground and the drawn country now use the same sums for grass, moss, mud and water, so no edge shows, and the roads go on over the hills.
+
+## The ditch, and what a slope costs (sections 14.1, 6.7, 7.1, 2.2)
+
+- "Forts follow real Roman logic, then get bent by terrain, repairs, collapse, shortage, and stubborn commanders" (14.1). Most forts now have a ditch across the front, dug out of the ground people stand on, with a causeway at the gate. Half-ruined forts have a shallow, silted one or none. On a crag the Wall has none, because the real one was left out there (`HISTORY.md` 4.6c).
+- 1.25 to 1.35 m deep and about 4 m wide: smaller than the measured 2.75 by 8.2 m, because the ground in front of these small forts is only 17 m deep. It runs across the front only.
+- "Everyone plays by the same rules" (2.3). Going uphill now costs speed and breath, on a bank or a stair, for anybody. Before this, a sprint out of a ditch cost nothing.
+- What it does to a night: ladders and men still arrive, a little spread out and shorter of breath, and a few trip.

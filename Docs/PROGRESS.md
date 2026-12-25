@@ -22,6 +22,7 @@
 | **Heavy eyes on watch.** Stand still without sleep and you nod off on your feet, and somebody may report it | Timed in a test, two pictures. Not felt by a player |
 | **The slate hangs over the living yard,** and one key puts you back in your body | Up, hours passing, down again without a picture; two pictures from above |
 | **Four kinds of fort** from any seed: stone, turf, half-ruined, and on the great Wall, which runs on over the hills | 400 seeds, all different, every room and wall reachable on foot. Pictures of the Wall in two countries. Eight nights on the Wall: the garrison held all eight, against seven of eight at the other forts |
+| **A real ditch** in front of most forts, and slopes that cost speed and breath | Men walked and ran across it in about 55 places: all got over. Twelve whole nights: nobody stuck, garrison held 9 |
 | **Fighting too close for the edge:** hilt, half-sword, tackle, choke, bite, arm break, the leap | Each measured alone, in 8 whole nights, and the choke with the player's own keys. One picture (the hilt). Not felt by a player |
 | **Twenty-two different people,** eleven a side, with weapons, shields, horns and masks | Contact sheet: `shots/people.jpg`, `faces.jpg`, `gear.jpg` |
 | **Bows, slings, javelins and throws,** yours and theirs, by night and in single fights | Six shots of each kind at bare skin, mail, plate and shields; six whole nights, Romans 4, Britons 2; pictures of the draw, the sling and the throw. Not felt by a player |
@@ -34,7 +35,7 @@
 - **If your work takes you outside the walls, you still stand in the yard** while the week counts you as out.
 - **The week's own building does not show in the yard** (second wall, stakes, traps), and people killed in fights that were only reckoned leave no bodies there.
 - **Only fights at the fort and in the Briton camp can be fought by hand.** Meetings in the open and trips are reckoned. Raids on the Briton camp can now be fought.
-- **The quick reckoning has never been checked against the real fight,** which Section 23.1 asks for.
+- **The quick reckoning was checked against 16 real fights** (before the ditch was real). Shares of dead are close. It expected about 3 forts to fall and 5 did, so it is a little kind to the garrison.
 - Four kinds of fort, seven kinds of Briton home, the village and the valley cannot be visited yet.
 - What happens after the eighth day is not built. Nor is co-op.
 - Horns, the title music and other sounds are placeholders. Nobody speaks.
