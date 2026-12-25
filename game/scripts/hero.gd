@@ -193,6 +193,7 @@ func _pad(d: Dictionary, delta: float, _r: Vector2) -> void:
 	if Input.is_joy_button_pressed(0, JOY_BUTTON_LEFT_STICK): d["sprint"] = true
 	if Input.is_joy_button_pressed(0, JOY_BUTTON_RIGHT_STICK): d["crouch"] = true
 
+var room := 1.0 ## how much of the way back the camera has: in at once, out again gently
 func see(delta: float) -> void: ## put the camera where it can watch both people
 	if id < 0: return
 	info = sim.man(id)
@@ -205,7 +206,12 @@ func see(delta: float) -> void: ## put the camera where it can watch both people
 	elif Settings.data.first_person:
 		cam.position = Vector3(info.head) + f * 0.10; cam.look_at(cam.position + f + jolt); cam.fov = 78
 	else:
-		var from := look + r * 0.52 + Vector3(0, 0.16, 0); var low := minf(pitch, 0.10); var back := Vector3(sin(yaw) * cos(low), sin(low), cos(yaw) * cos(low)); _clear(from, from - back * 2.35 + Vector3(0, 0.10, 0)); cam.look_at(cam.position + f * 4.0 + Vector3(0, -0.12, 0) + jolt * 4.0); cam.fov = Settings.data.fov
+		var from := _reach(look, look + r * 0.52 + Vector3(0, 0.16, 0)); var low := minf(pitch, 0.10); var back := Vector3(sin(yaw) * cos(low), sin(low), cos(yaw) * cos(low)); _clear(from, from - back * 2.35 + Vector3(0, 0.10, 0)); cam.look_at(cam.position + f * 4.0 + Vector3(0, -0.12, 0) + jolt * 4.0); cam.fov = Settings.data.fov
 
-func _clear(a: Vector3, b: Vector3) -> void:
-	var k := sim.ray(a, b + (b - a).normalized() * 0.2); cam.position = a.lerp(b, clampf(k - 0.06, 0.12, 1.0)); cam.position.y = maxf(cam.position.y, 0.16)
+func _reach(a: Vector3, b: Vector3) -> Vector3: ## as far towards b as there is room for a head
+	return a.lerp(b, clampf(sim.ray(a, b + (b - a).normalized() * 0.18) * (1.0 + 0.18 / maxf(a.distance_to(b), 0.01)) - 0.18 / maxf(a.distance_to(b), 0.01), 0.0, 1.0))
+
+func _clear(a: Vector3, b: Vector3) -> void: ## five feelers, because a camera has a width: one ray slips past the edge of a beam and leaves you inside it
+	var d := (b - a).normalized(); var s := d.cross(Vector3.UP).normalized() * 0.14; var u := s.cross(d).normalized() * 0.11; var k := sim.ray(a, b + d * 0.2)
+	for o: Vector3 in [s + u, s - u, u - s, -s - u]: k = minf(k, sim.ray(a + o * 0.35, b + d * 0.2 + o))
+	k = clampf(k - 0.06, 0.12, 1.0); room = k if k < room else lerpf(room, k, 0.10); cam.position = a.lerp(b, room); cam.position.y = maxf(cam.position.y, 0.16)

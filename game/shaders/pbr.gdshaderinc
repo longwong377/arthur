@@ -28,7 +28,8 @@ Surf surface(vec4 col, vec2 uv, float cell, vec3 N, vec3 P, mat4 V, float t) {
 	float k = 1.0 / A.x; vec4 m = textureGrad(surf_map, vec3(q * k, mat), qx * k, qy * k); float far = textureGrad(surf_map, vec3(q * k * 0.217 + 0.37, mat), qx * k * 0.217, qy * k * 0.217).a;
 	float n = h31(floor(vp / (cell * 2.0) + 0.001) + 7.0);
 	vec3 c = lin(col.rgb) * (0.94 + 0.12 * n) * (m.a * 2.0) * (0.62 + 0.76 * far);
-	if (fleck > 0.0) { vec3 u = floor(vp / cell + 0.001 - wn * 0.5); float f1 = h31(floor(u / vec3(3.0, 2.0, 3.0)) + 3.0), f2 = h31(floor(u / vec3(6.0, 4.0, 5.0)) + 19.0); float near_ = smoothstep(1.4, 0.35, length(fwidth(vp)) / cell); c *= 1.0 + fleck * near_ * (0.26 * smoothstep(0.76, 0.82, f1) - 0.26 * smoothstep(0.22, 0.16, f1) + (f2 - 0.5) * 0.22 + (n - 0.5) * 0.10); }
+	if (fleck > 0.0 && C.x > 0.5) { vec2 e = floor(q / (cell * 0.2) + 0.001) * cell * 0.2; float w = n21(e * 1.9 + 3.0) * 0.5 + n21(e * vec2(6.0, 9.0) + 17.0) * 0.32 + n21(e * 31.0) * 0.18; c *= 0.68 + 0.60 * (floor(w * 9.0) + smoothstep(0.3, 0.7, fract(w * 9.0))) / 9.0; } // put on by hand: stains, not squares
+	else if (fleck > 0.0) { vec3 u = floor(vp / cell + 0.001 - wn * 0.5); float f1 = h31(floor(u / vec3(3.0, 2.0, 3.0)) + 3.0), f2 = h31(floor(u / vec3(6.0, 4.0, 5.0)) + 19.0); float near_ = smoothstep(1.4, 0.35, length(fwidth(vp)) / cell); c *= 1.0 + fleck * near_ * (0.26 * smoothstep(0.76, 0.82, f1) - 0.26 * smoothstep(0.22, 0.16, f1) + (f2 - 0.5) * 0.22 + (n - 0.5) * 0.10); }
 	if (A.z > 0.0) { float l = max(dot(c, vec3(0.2126, 0.7152, 0.0722)), 0.004); c = mix(c, c / l * A.w * (0.55 + 0.9 * m.a), 0.62 * A.z); } // bare metal is as bright as metal
 	float ro = clamp(m.b + (far - 0.5) * 0.12 - gloss * 0.22, 0.05, 1.0), metal = A.z, spec = B.x, bump = A.y; vec2 nm = m.xy * 2.0 - 1.0;
 	vec3 blood = lin(vec3(0.36, 0.022, 0.018)) * (0.7 + 0.5 * n); float s = smoothstep(0.12, 0.5, st); // blood is wet, dark and thick

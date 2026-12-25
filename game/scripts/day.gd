@@ -34,6 +34,10 @@ var talk := {}
 var spots := {}
 var quick := 0.0 ## settled in: the hours go faster until something happens
 var asleep := false
+var lids := 0.0 ## on watch and worn out: how far your eyes have closed (4.3)
+var nodding := 0.0 ## how long you have been asleep on your feet
+var caught := false ## you have slept long enough for somebody to have seen it
+var facing := 0.0
 var rng := RandomNumberGenerator.new()
 
 func _init(m: Node, w: WeekRun) -> void: main = m; sim = m.sim; week = w; talk = Assets.json("data/talk.json")
@@ -86,7 +90,7 @@ func start() -> bool: ## the fort as it is this hour, with everyone at their wor
 	var mood: Dictionary = main.moods.now
 	sim.night_start(main.place.text, Assets.text("data/siege.json"), main.place.ground, main.rng.randi() & 0x7fffffff, {"side": 0, "day": 1, "romans": gl.size(), "britons": 0, "moon": 0.9, "wet": mood.wet}, people, {"lantern": Assets.model(sim, main.place.models, "lantern")})
 	sim.works_start(Assets.text("data/works.json"), week.scars.is_empty()); week.lay(sim, main.place)
-	on = true; left = HOUR; told = -1; quick = 0; asleep = false; _look_round(true); week.remember(sim); _news(); return man.has(me)
+	on = true; lids = 0; nodding = 0; week.w.order("onFoot", [1]); left = HOUR; told = -1; quick = 0; asleep = false; _look_round(true); week.remember(sim); _news(); return man.has(me)
 
 func me() -> int: return int(week.w.info().player)
 
@@ -106,13 +110,18 @@ func _look_round(first := false) -> void: ## everyone goes where the week has th
 		if id == mine:
 			if man.has(id): was[id] = {"key": key}; continue
 			if e.has("out"): e = {"at": spots.yard[0], "room": 2.0, "task": EASE}
-			e.erase("lie")
+			if e.erase("lie"): e.at = _beside(e.at); e.erase("bed") # you are up: on the floor beside it, not standing on the blankets
 		was[id] = {"key": key, "bed": e.get("bed", -1)}
 		if man.has(id): sim.day_send(man[id], e)
 		else:
 			var b := sim.day_fetch(0, roll[id], e, first); if b < 0: continue
 			man[id] = b; who[b] = id
 		_hold(id, p, e)
+
+func _beside(bed: Vector3) -> Vector3: ## the nearest bit of floor on the way to the middle of the room
+	var mid: Vector3 = _v("barrack_c") if _v("barrack_c") else bed; mid = spots.barrack_a[0] if mid.distance_to(bed) > 12 else mid
+	for i in range(1, 9): var p := bed.lerp(mid, i / 8.0); p.y = 0.6; if sim.floor_at(p) < 0.3: return Vector3(p.x, sim.floor_at(p), p.z)
+	return mid
 
 func _hold(id: int, p: Dictionary, e: Dictionary) -> void: ## swords stay on the wall unless the work needs one
 	if id == me(): return
@@ -129,14 +138,33 @@ func follow(now := false) -> void: ## seen from above while the slate runs the h
 	seen = int(week.w.info().hour); for id: int in man.keys(): if sim.day_of(man[id]).get("gone", false): who.erase(man[id]); man.erase(id)
 	_look_round(); main.set_day()
 
-func stop() -> void: on = false; quick = 0; asleep = false; main.ui.dark.modulate.a = 0.0
+func stop() -> void: on = false; quick = 0; asleep = false; lids = 0; nodding = 0; main.ui.dark.modulate.a = 0.0; main.ui.eyes(0.0); week.w.order("onFoot", [0])
+
+func _heavy(d: float) -> void: ## standing guard in the dark without sleep. Walking, turning and talk hold it off; standing still lets it in
+	var p: Dictionary = known.get(me(), {}); var n := clampf((0.45 - float(p.get("rest", 1.0))) / 0.35, 0, 1) if p.get("job", "") == "guard" and week.w.info().dark else 0.0
+	if nodding > 0:
+		nodding += d; lids = minf(1.0, lids + d); main.ui.eyes(lids)
+		if nodding > 5.0 and not caught: caught = true; week.w.order("nod", [me()])
+		return
+	var h: Node3D = main.hero; var stir := clampf(Vector2(h.last.get("move", Vector2.ZERO)).length(), 0, 1) + clampf(absf(angle_difference(facing, h.yaw)) / maxf(d, 0.001) * 0.4, 0, 0.7); facing = h.yaw
+	if n <= 0 or main.ui.voice_t > 0: lids = move_toward(lids, 0.0, d * 0.5)
+	else: lids = clampf(lids + d * (n * (0.05 if quick > 0 else 0.028) - stir * (0.34 - 0.2 * n)), 0, 1)
+	var shown := lids * (0.72 + 0.28 * sin(main.clock * 0.9) * (1.0 - lids)) if lids > 0.12 else 0.0; main.ui.eyes(shown)
+	if lids >= 1.0: nodding = 0.01; caught = false; asleep = true; quick = 0
+
+func _start_up(t: String) -> void: ## awake again, on your feet
+	if nodding <= 0: return
+	nodding = 0; lids = 0.35; asleep = false; if caught: week.w.order("woke", [me()])
+	main.ui.say(t, 3.5); main.hero.shake = 0.3
 
 func tick(d: float) -> void:
 	if not on: return
+	_heavy(d)
+	if nodding > 0 and Vector2(main.hero.last.get("move", Vector2.ZERO)).length() > 0.2: _start_up("You jerk awake on your feet. How long was that?")
 	for id: int in man.keys(): if sim.day_of(man[id]).get("gone", false): who.erase(man[id]); man.erase(id)
 	left -= d * (18.0 if asleep else 14.0 if quick > 0 else 1.0)
 	if quick > 0 and Vector2(main.hero.last.get("move", Vector2.ZERO)).length() > 0.2: quick = 0; main.ui.say("You shake yourself awake.", 2.0)
-	if asleep: main.ui.dark.modulate.a = minf(1.0, main.ui.dark.modulate.a + d * 1.6)
+	if asleep and nodding <= 0: main.ui.dark.modulate.a = minf(1.0, main.ui.dark.modulate.a + d * 1.6)
 	if left > 0: return
 	left += HOUR; hour()
 
@@ -157,7 +185,9 @@ func _alarm() -> void: ## a fight. Here, it is yours; far off, you hear how it w
 
 func _done_for() -> bool: var p: Dictionary = known.get(me(), {}); return p.is_empty() or p.get("state", "") in ["dead", "gone", "held"]
 
-func wake(t: String) -> void: if asleep: asleep = false; main.ui.say(t, 3.0)
+func wake(t: String) -> void:
+	if nodding > 0: _start_up(t)
+	if asleep: asleep = false; main.ui.say(t, 3.0)
 
 func _news() -> bool: ## what happened in the last hour reaches you from whoever is nearest. True if it was serious
 	var l: Variant = week.w.read("log", 0, maxi(told, 0)); if not l is Array: return false
@@ -201,7 +231,7 @@ func _work() -> String: ## the work going on where you stand
 
 func asked(what: String) -> void:
 	if not on: return
-	if asleep: wake("You lie there a moment, listening."); return
+	if asleep: wake("You jerk awake on your feet. How long was that?" if nodding > 0 else "You lie there a moment, listening."); return
 	if what != "use": sim.night_order(main.hero.id, int(what)); return
 	var b := _nearest(2.3, true); if b >= 0: speak(b); return
 	var w := _work()

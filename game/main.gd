@@ -195,10 +195,10 @@ func command_view() -> void: ## run the place from above (7.2): your own people 
 func _alive_in_week() -> bool: return week != null and week.side == 0 and not week.w.over() and int(week.w.read("status", 0).get("playerDead", 0)) == 0
 
 func _lift() -> void: ## the camera leaves your body and goes up over the fort. The hours stop until you let them run
-	day.on = false; hero.active = false; hero.hush(); state = TITLE; aloft = 0.0; tcam.global_transform = hero.cam.global_transform; tcam.make_current(); ui.clear(""); ui.prompt.text = ""; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; week.save(); _slate()
+	day.stop(); hero.active = false; hero.hush(); state = TITLE; aloft = 0.0; tcam.global_transform = hero.cam.global_transform; tcam.make_current(); ui.clear(""); ui.prompt.text = ""; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; week.save(); _slate()
 
 func _down() -> void: ## one button puts you back in your own body
-	slate.queue_free(); slate = null; day.on = true; day.follow(true); hero.active = true; hero.hush(); hero.cam.make_current(); hero.see(1.0); state = FIGHT; if DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	slate.queue_free(); slate = null; day.on = true; week.w.order("onFoot", [1]); day.follow(true); hero.active = true; hero.hush(); hero.cam.make_current(); hero.see(1.0); state = FIGHT; if DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _slate() -> void:
 	if slate: slate.queue_free()

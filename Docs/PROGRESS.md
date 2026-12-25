@@ -13,6 +13,9 @@
 | **A day on foot.** Between fights you live in the Roman fort: its own people walk to their work and do it, you can speak to them, lend a hand, sleep, or let time drift. A fight comes to you there, and afterwards you go on | A day and a half lived through into an attack and out again without a picture; pictures of the pot, the wall and a talk |
 | **One night at the fort,** from either side: watch, alarm, walls, gate, ladders, ram, fire, fear | Seeds 60 to 62: two held, one taken |
 | **Building by hand and with a crew:** chalk, then timber, joints and loads | 22 checks, and pictures from chalk to barricade |
+| **The fort keeps its scars.** Blood, burns, doors, loose things, timber and the unburied dead are there the next morning and after loading | The same walls, dead and things came back in 2 forts, and in the game after a raid; pictures of the wall the morning after. Graves have not been looked at |
+| **Heavy eyes on watch.** Stand still without sleep and you nod off on your feet, and somebody may report it | Timed in a test, two pictures. Not felt by a player |
+| **The slate hangs over the living yard,** and one key puts you back in your body | Up, hours passing, down again without a picture; two pictures from above |
 | **Three kinds of fort** from any seed | Walkable and closed in the seeds tested |
 | **Twenty-two different people,** eleven a side, with weapons, shields, horns and masks | Contact sheet: `shots/people.jpg`, `faces.jpg`, `gear.jpg` |
 | **The fight:** aim, shields, seizing, dragging, tripping, throwing, seven ways of fighting, practised pairs | Tests below |
@@ -21,7 +24,7 @@
 
 - **Up to ten Romans and twelve Britons stand in the yard at once.** The others come as those fall.
 - **The Britons have no home to walk in yet.** Between fights they have only the slate.
-- **The yard does not keep its scars.** After a fight the fort is rebuilt whole and the dead are gone from the ground (7.6).
+- **The week's own building does not show in the yard** (second wall, stakes, traps), and people killed in fights that were only reckoned leave no bodies there.
 - **Only fights at the fort can be fought by hand.** Meetings in the open and raids on the Briton camp are reckoned.
 - **The quick reckoning has never been checked against the real fight,** which Section 23.1 asks for.
 - Five kinds of fort, the Briton home, the village and the valley cannot be visited yet.
@@ -34,10 +37,10 @@
 ### Next
 
 1. Your feedback, first.
-2. The new moves on the player's controls.
-3. The yard keeps its burns, breaks and dead, and the week's building shows in it.
-4. The Briton home, so both sides have a day.
-5. Check the quick reckoning against real fights.
+2. The Briton home, so both sides have a day.
+3. The week's building shows in the yard.
+4. Check the quick reckoning against real fights.
+5. The moves of Section 8 still missing.
 6. The other kinds of fort, and houses for the hospital, bath, workshop and stable.
 
 ## Picking this up on a fresh machine

@@ -227,7 +227,7 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 | The enemy studies your work | Not started | |
 | Jobs, priorities, shifts, areas, standing orders, house rules | Partial | On the slate, not yet acted out in the yard: all of them take effect |
 | Authority by rank | Partial | On the slate, not yet acted out in the yard: every order is allowed or refused by rank, with the reason |
-| The command view, slowing or pausing alone | Not started | |
+| The command view, slowing or pausing alone | Partial | A slate over the living fort. No areas or standing orders on it yet, and none for the Britons' home |
 | Hand off what bores you | Partial | On the slate, not yet acted out in the yard: jobs, building, food, the night, justice |
 | Making things: eight chains, workshops, visible quality | Partial | On the slate, not yet acted out in the yard: goods are made from goods by people with skill. Quality is not kept for each object |
 | Hunger, thirst, cold, wet, sleep | Partial | On the slate, not yet acted out in the yard: for everyone. Real starvation is rare in eight days |
@@ -237,8 +237,8 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 | Wounds treated part by part | Not started | Wounds are already tracked by body part |
 | Survive alone outside | Not started | |
 | Six strategies for each side, none always best | Partial | On the slate, not yet acted out in the yard: twelve. The best single one won 55% over 40 worlds |
-| The place remembers burns, patches, stains | Partial | Within one fight |
-| Name places; trophies, graves, banners, heads | Not started | |
+| The place remembers burns, patches, stains | Partial | From one fight to the next and through a saved week. The week's own building does not show yet |
+| Name places; trophies, graves, banners, heads | Partial | Graves only |
 | A place you'd miss; people move with the place | Not started | |
 | Time-lapse of the eight days, with causes | Not started | |
 | Havoc: everything can be wrecked, partial damage, chain reactions | Partial | Barrels, crates, stools, pots, the post. Not walls, gates or towers |
@@ -369,7 +369,7 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 | Clean screen in your own body | Working | |
 | Body tells you: breath, posture, shaking, limping, dulled hearing | Partial | Breath, heartbeat, blood at the edge of sight |
 | Take stock with one button | Not started | |
-| Command view | Not started | |
+| Command view | Partial | See section 7 |
 | Plans made on tables in the world | Not started | |
 | Building marks in the world | Partial | Chalk outlines, joint crosses and strain strokes, seen in pictures. Your crew does not speak about weak spots yet |
 | Find your way by the world itself | Not started | |

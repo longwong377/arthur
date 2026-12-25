@@ -93,13 +93,20 @@ func run() -> void:
 					if wh.waiting(): wh.settle_fast()
 					else: wh.step()
 				if main.slate: main.slate.refresh()
+			"drowsy": # on watch with no sleep behind you, for this many seconds of standing still
+				var dw: DayWalk = main.day; print("   -- ms guard: ", main.week.w.order("chooseJob", [dw.me(), "guard"]))
+				for i in int(float(v if v != "" else "60") * 10):
+					dw.known[dw.me()].job = "guard"; dw.known[dw.me()].rest = 0.08; dw.tick(0.1); main.clock += 0.1
+					if i % 50 == 49: print("   -- ms %4d s  lids %.2f  nodding %.1f  caught %s  dark %s" % [i / 10 + 1, dw.lids, dw.nodding, dw.caught, main.week.w.info().dark])
+			"rouse": main.day.asked("use"); print("   -- ms lids %.2f asleep %s  the week says %s; %s" % [main.day.lids, main.day.asleep, main.week.w.read("person", 0, main.day.me()).state, main.ui.hint.text])
+			"me": var mm: Dictionary = main.sim.man(main.hero.id); print("   -- ms me ", mm.name, " at ", mm.pos, " head ", mm.head, " down ", mm.down, " camera ", main.hero.cam.global_position, " look ", main.hero.look)
 			"dead": for id: int in main.view.views: var od: Dictionary = main.sim.object(id); if od.alive and od.kind == 1 and od.fighter < 0: print("   -- ms lies ", od.name, " at ", Vector3(od.centre).snapped(Vector3.ONE * 0.1), " part of ", od.parent)
 			"heir": # carry on as the first of your own who can
 				var hs: Variant = main.week.w.read("heirs", main.week.side); print("   -- ms heirs ", hs); if hs is Array and hs.size(): print("   -- ms ", main.week.w.order("carryOn", [int(hs[0].id if hs[0] is Dictionary else hs[0])]), " now ", main.week.w.info().player)
 			"slate": # slate  open it; slate:0  put it aside and look at what is behind it
 				if v == "0": main.slate.aside(true)
 				else: await main.command_view()
-			"lift": main.to_slate()
+			"up": main.to_slate()
 			"down": main._leave_week()
 			"walk": await main.walk_day() # down into the yard with the week's people
 			"where": print("   -- ms night ", main.night, " day ", main.day != null, " slate ", main.slate != null, " state ", main.state, " people ", main.men.size(), " mood ", main.mood)

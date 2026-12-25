@@ -1,5 +1,5 @@
 {
- "_": "How light meets each material. scale: metres across one tile of the map. bump: strength of the normal map. metal: 0 or 1. f0: brightness of bare metal. spec: 0.5 is ordinary (4 percent). skin: light bleeding under the surface. through: light passing through thin things. soak: how much water darkens it.",
+ "_": "How light meets each material. scale: metres across one tile of the map. bump: strength of the normal map. metal: 0 or 1. f0: brightness of bare metal. spec: 0.5 is ordinary (4 percent). skin: light bleeding under the surface. through: light passing through thin things. soak: how much water darkens it. stain: buildings only; 0 gives cut stone its square flecks, 1 gives soft stains with a fine stepped edge.",
  "air":    {"scale": 1.0, "bump": 0.0, "spec": 0.5},
  "skin":   {"scale": 0.16, "bump": 0.55, "spec": 0.42, "skin": 0.85, "through": 0.08, "soak": 0.10},
  "fat":    {"scale": 0.12, "bump": 0.8, "spec": 0.55, "skin": 0.8, "soak": 0.0},
@@ -20,7 +20,7 @@
  "iron":   {"scale": 0.30, "bump": 1.0, "metal": 0.9, "f0": 0.32, "spec": 0.5, "soak": 0.1},
  "horn":   {"scale": 0.20, "bump": 0.6, "spec": 0.5, "through": 0.15},
  "wood":   {"scale": 0.62, "bump": 1.0, "spec": 0.38, "soak": 0.50},
- "clay":   {"scale": 0.40, "bump": 0.8, "spec": 0.4, "soak": 0.45},
+ "clay":   {"stain": 1.0, "scale": 0.40, "bump": 0.8, "spec": 0.4, "soak": 0.45},
  "straw":  {"scale": 0.36, "bump": 1.0, "spec": 0.35, "through": 0.25, "soak": 0.4},
  "coal":   {"scale": 0.30, "bump": 1.0, "spec": 0.45, "soak": 0.2},
  "ember":  {"scale": 0.30, "bump": 1.0, "spec": 0.3},

@@ -183,6 +183,8 @@ Kit rules: weapons were personal property or on account, so repairs, names scrat
 | Defences | Stone wall about 4-5 m to the walk [U], earth bank behind, interval and corner towers, one or more V-shaped ditches | Height Debated |
 | Outside | Village (*vicus*), cemetery, altars, parade ground | Documented type [U] |
 
+**The dead. Documented:** at Birdoswald the cemetery lay outside the fort, reached by a road through the village, and most graves were pits holding burnt bone ([Current Archaeology](https://the-past.com/feature/buried-at-birdoswald-excavating-a-roman-cremation-cemetery-outside-the-fort/), [English Heritage](https://www.english-heritage.org.uk/about-us/search-news/burial-remains-at-birdoswald); found by search, pages not opened). Little is known elsewhere on the Wall. **Invented:** our garrison buries its dead whole, because it cannot spare the wood to burn them, under mounds with wooden markers close to the south gate. So is the shared mound for the attackers.
+
 Repairs in reused stone, blocked gates and leaking roofs are right: inscriptions constantly say "fallen in through age".
 
 ### 4.6b How the walls were built (read for the seeded forts)

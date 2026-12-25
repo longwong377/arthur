@@ -172,6 +172,7 @@ Section 9: "Muscles drive a physical skeleton that balances, stumbles, braces, a
 | 4.1: "Everyone else keeps working too" | The week decides who is where and what they do. Everyone in the fort walks there and does it with their hands: hammering, carrying, digging, stirring, mending, tending, standing guard. Those outside leave through a gate and come back through it |
 | 4.3: "Settle in to let slow time drift past" | One key. Moving, or anything serious, ends it |
 | 4.3: "the game picks up at whatever wakes you, or at morning" | Sleep at any bed. Heavy news or an attack wakes you |
+| 4.3: "cold hands, wet clothes, and heavy eyes. You can fall asleep standing up" | On watch in the dark without enough sleep, your eyelids close over the picture. Walking, turning and talk hold it off. Stand still for about half a minute and you sleep on your feet: wake within five seconds and nobody knows; later, whoever saw it may tell. Hours run from the slate still leave it to chance. Cold hands and wet clothes do not get in the way yet |
 | 7.2: "A fighter manages himself" | Stand where work is being done and lend a hand: it becomes your work for the hour |
 | 17.4: "People talk about what really happened" and "Lines are short, human, and specific" | `talk.json` holds the words. A line is used only when it is true of that person at that moment: a wound, a fear, a rival, a memory, something overheard. The pressing things come first, and nobody repeats themselves until they have run out |
 | 7.6: the place people move through | Forts this small have no house of their own yet for a hospital, a bath, a workshop or a stable. Until they do, that work shares other places. This is a gap, not a decision |
@@ -188,6 +189,17 @@ Section 9: "Muscles drive a physical skeleton that balances, stumbles, braces, a
 - "If an enemy is wearing it, you can take it off his body" (8.6): anyone can take up a fallen weapon or shield, the same one with its notches. A disarmed fighter goes for what lies near. Armour cannot be taken off yet.
 - "Learning prompts until you've learned them" (19): `lessons.json` shows one thing at a time, when it would help, and stops once you have done it a few times. The page "What your hands can do" lists everything.
 - People and things are checked to be one connected piece as made (`lamp_tests whole`). Before that, a loose boot sole or belt knife counted as a severed part of the body and killed its owner.
+
+## The place remembers (sections 7.6, 2, 13.6, 7.2)
+
+- "Every burn, patch, bloodstain, and rebuilt corner stays for as long as you play in that world." (7.6) When you leave the ground, the week writes down how it differs from the fort as the seed made it: voxels gone, charred, mended or stained, doors, loose things, built timber, and the dead with their wounds. When the ground is raised again, that is laid back. The fort itself is never saved, only the changes.
+- "Nothing vanishes" (14.3) has two exceptions, both own ideas to keep a yard usable: splinters nobody could name are swept up, and gear left lying is gathered after 20 hours. Ladders left leaning are laid flat.
+- A roof stands as whole as the week says it is. Straw that burnt and was mended shows lighter.
+- What broke in a fight you fought is what you saw break. The quick reckoning no longer adds its own damage to it.
+- "Absence stays" (13.6): the unburied lie where they fell. Each Roman buried gets a mound and a marker by the road outside the south gate. The attackers share one long mound. This is Invented; see HISTORY.md.
+- "You can lift the camera over your fort or camp and run it from there" and "One button puts you back in your own body." (7.2) The slate hangs over the living yard. Hours you let pass are seen to pass, and holding L puts the slate aside.
+
+**Not there yet:** people killed in fights that were only reckoned leave no bodies in the yard. A second wall, stakes and traps ordered on the slate do not stand in it. Walls cannot be breached in a fight.
 
 ## Open questions to settle by playing
 

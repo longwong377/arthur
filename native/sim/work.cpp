@@ -41,7 +41,7 @@ void Week::doJob(Person &p) {
     case J_CARRY: { if (g != G_HOME) break; int q = have(HOME, GRAIN) > 60 ? GRAIN : have(HOME, MEAT) > 60 ? MEAT : ROOTS; float n = take(HOME, q, have(HOME, q) > 40 ? 1.7f * f : 0); put(L.CAMPSTORE, q, n); if (rng.p(.2f)) put(L.CAMPSTORE, BEER, take(HOME, BEER, .5f)); if (have(HOME, SHOT) > 60) put(L.CAMPSTORE, SHOT, take(HOME, SHOT, 4)); if (have(HOME, ARMS) > 2) put(L.CAMPSTORE, ARMS, take(HOME, ARMS, .1f)); break; }
     case J_MASKS: S[1].gear[MASKS] += .12f * f; if (g == G_CAMP) S[1].terror = clamp01(S[1].terror + .002f * f); break;
     case J_REST: p.mood = clamp01(p.mood + .006f); if (p.place == L.COOKHOUSE || p.place == L.CAMPFIRE) p.fear = clamp01(p.fear - .01f); if (p.has(IS_SING) && rng.p(.05f)) for (auto &q : men) if (q.live() && q.place == p.place) q.mood = clamp01(q.mood + .015f); break;
-    case J_GUARD: if (dark() && p.id != player /* you find out for yourself whether you can stay awake */ && p.rest < .2f && rng.p(.05f * (1.2f - p.mind[CARE]))) { p.awake = false; int c = note(2, 1 << s, p.name + " falls asleep on watch.", {p.tiredCause}, p.id, p.place); crime(p.id, "sleeping on watch", c); } break;
+    case J_GUARD: if (dark() && !(ownEyes && p.id == player) && p.rest < .2f && rng.p(.05f * (1.2f - p.mind[CARE]))) nod(p.id); break;
     default: break; }
   if (p.job >= J_COOK && p.job < J_COUNCIL) p.skill[J.skill] = clamp01(p.skill[J.skill] + T.skill_step * (1 - p.skill[J.skill])); (void)camp; (void)rg; }
 void Week::treat(Person &p) { const Tune &T = L.t; int s = p.side == BRITON, rg = groupOf(p) == G_FORT ? FORT : groupOf(p) == G_CAMP ? CAMP : HOME; float left = T.treat_hour * (.3f + skillNow(p, HEAL)) * (spot[p.place].heat > .2f || !dark() ? 1 : .7f); int rule = S[s].rule[MEDICINE];

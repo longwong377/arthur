@@ -21,6 +21,7 @@ var prompt := Label.new() # what the hands could do here
 var voice := Label.new()  # what somebody near you is shouting
 var voice_t := 0.0
 var dark := ColorRect.new()
+var lids := ColorRect.new() ## your own eyelids, on watch
 var flame := Flame.new()
 var focus_to: Control
 var here := ""
@@ -47,6 +48,7 @@ func _ready() -> void:
 	prompt.modulate.a = 0; root.add_child(prompt)
 	voice.set_anchors_preset(Control.PRESET_CENTER_BOTTOM); voice.offset_left = -500; voice.offset_right = 500; voice.offset_top = -124; voice.offset_bottom = -88; voice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _type(voice, body_font, 25, Color(1.0, 0.86, 0.62)); voice.modulate.a = 0; root.add_child(voice)
 	dark.color = Color(0.02, 0.018, 0.025); dark.set_anchors_preset(Control.PRESET_FULL_RECT); dark.mouse_filter = Control.MOUSE_FILTER_IGNORE; dark.modulate.a = 0; root.add_child(dark)
+	lids.set_anchors_preset(Control.PRESET_FULL_RECT); lids.mouse_filter = Control.MOUSE_FILTER_IGNORE; lids.visible = false; var lm := ShaderMaterial.new(); lm.shader = load("res://shaders/lids.gdshader"); lids.material = lm; root.add_child(lids)
 	flame.size = Vector2(27, 30); flame.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(flame)
 
 func _type(l: Control, f: Font, s: int, c: Color) -> void:
@@ -76,6 +78,8 @@ func done(keep := "") -> void: ## give the lamp to the first choice, or keep it 
 	if focus_to: (func(f: Control) -> void: if is_instance_valid(f) and f.is_inside_tree(): f.grab_focus()).call_deferred(focus_to)
 
 func hear(who: String, words_: String) -> void: voice.text = "%s:  %s" % [who, words_]; voice_t = 2.4 + words_.length() * 0.05
+
+func eyes(shut: float) -> void: lids.visible = shut > 0.01; (lids.material as ShaderMaterial).set_shader_parameter("shut", shut)
 
 func say(t: String, secs := 5.0) -> void: hint.text = t; hint_t = secs
 

@@ -20,7 +20,7 @@ func _init() -> void:
 func _materials() -> void: ## one map array and one small table hold every material in the game
 	var names: Array = ["air"] + Assets.json("data/materials.json").keys(); var d := Assets.json("data/surfaces.json"); var t := Image.create(32, 3, false, Image.FORMAT_RGBAF)
 	for i in names.size():
-		var s: Dictionary = d.get(names[i], d.air); t.set_pixel(i, 0, Color(s.get("scale", 1.0), s.get("bump", 1.0), s.get("metal", 0.0), s.get("f0", 0.5))); t.set_pixel(i, 1, Color(s.get("spec", 0.5), s.get("skin", 0.0), s.get("through", 0.0), s.get("soak", 0.0)))
+		var s: Dictionary = d.get(names[i], d.air); t.set_pixel(i, 0, Color(s.get("scale", 1.0), s.get("bump", 1.0), s.get("metal", 0.0), s.get("f0", 0.5))); t.set_pixel(i, 1, Color(s.get("spec", 0.5), s.get("skin", 0.0), s.get("through", 0.0), s.get("soak", 0.0))); t.set_pixel(i, 2, Color(s.get("stain", 0.0), 0, 0, 0))
 	table = ImageTexture.create_from_image(t); RenderingServer.global_shader_parameter_set("surf_table", table.get_rid())
 	maps = load("res://assets/surfaces/surfaces%s.png" % ("_low" if compat else "")); RenderingServer.global_shader_parameter_set("surf_map", maps.get_rid())
 var table: ImageTexture
