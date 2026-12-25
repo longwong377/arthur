@@ -312,9 +312,10 @@ func _wounds(p: Dictionary, most := 1) -> String: ## the worst first
 func _group(p: Dictionary) -> String: return str(p.get("clan", "")) if side == 1 and str(p.get("clan", "")) != "" else ["The first squad", "The second squad", "The third squad"][int(p.get("band", 0))] if side == 0 and int(p.get("band", -1)) in [0, 1, 2] and int(p.get("fighter", 0)) else "The others"
 
 func _leaf_people() -> void:
-	if int(status.get("playerDead", 0)) == 1 or folk.is_empty(): say(sheet, "You are dead. Choose one of your own to carry on as.", 23, RED)
+	var ended := int(status.get("over", 0)) == 1
+	if int(status.get("playerDead", 0)) == 1 and not ended: say(sheet, "You are dead. Choose one of your own to carry on as.", 23, RED)
 	var here: Array = folk.values().filter(func(p: Dictionary) -> bool: return not str(p.state) in ["dead", "gone"]); var lost: Array = folk.values().filter(func(p: Dictionary) -> bool: return str(p.state) in ["dead", "gone"])
-	if chosen >= 0 and folk.has(chosen): _card(folk[chosen])
+	if chosen >= 0 and not ended and folk.has(chosen) and here.has(folk[chosen]): _card(folk[chosen])
 	var groups := {}; for p: Dictionary in here: var g := _group(p); if not groups.has(g): groups[g] = []
 	for p: Dictionary in here: groups[_group(p)].append(p)
 	var order_: Array = groups.keys(); order_.sort_custom(func(a: String, b: String) -> bool: return ["The first squad", "The second squad", "The third squad", "The others"].find(a) < ["The first squad", "The second squad", "The third squad", "The others"].find(b)) 
@@ -327,6 +328,7 @@ func _leaf_people() -> void:
 	if not lost.is_empty(): space(sheet); title(sheet, "Not here any more"); for p: Dictionary in lost: var r := row(sheet, 10); wide(say(r, str(p.name), 20, DIM, null, false), 178); say(r, big(str(p.get("end", p.state))), 19, DIM); why_mark(r, int(p.get("endEntry", -1)), "end_%d" % int(p.id))
 
 func pick(id: int) -> void:
+	if int(status.get("over", 0)) == 1: tell("It is over. There are no more orders to give."); return
 	if int(status.get("playerDead", 0)) == 1: order("carryOn", [id], "You go on as %s." % folk.get(id, {}).get("name", "one of your own")); return
 	chosen = -1 if chosen == id else id; scroll.scroll_vertical = 0; refresh(); _light("job_" if chosen >= 0 else "who_%d" % id)
 
@@ -377,6 +379,10 @@ func _leaf_build() -> void:
 	title(sheet, "Under way", "nothing" if open_.is_empty() else ""); for o: Dictionary in open_:
 		var r := row(sheet, 10); say(r, big(str(o.say)), 20); if int(o.waiting): wide(say(r, "waiting for materials", 19, RED, null, false), 170)
 		r.add_child(Notches.new(float(o.done) * 10, 10, OCHRE)); press(r, "stop", "stop_%d" % int(o.id), order.bind("stopWork", [me, int(o.id)], "They put their tools down."), 19, DIM)
+	var walls := list(ask("places")).filter(func(p: Dictionary) -> bool: return side == 0 and str(p.get("tag", "")) in ["wall", "gate"])
+	if not walls.is_empty():
+		space(sheet); title(sheet, "How it stands"); var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 26); g.add_theme_constant_override("v_separation", 4); sheet.add_child(g)
+		for p: Dictionary in walls: var q := row(g, 10); var v := float(p.whole); var lost_ := str(p.heldBy) != "roman"; wide(say(q, big(str(p.say)), 20, BONE, null, false), 142); q.add_child(Notches.new(v * 10, 10, tint(v - 0.15), 9)); wide(say(q, "theirs" if lost_ else "sound" if v > 0.9 else "worn" if v > 0.7 else "patched" if v > 0.5 else "broken" if v > 0.2 else "a gap", 19, RED if lost_ else tint(v - 0.15), null, false), 74)
 	space(sheet); title(sheet, "What could be done", "hours of work, hands, and what it takes")
 	for b: Dictionary in list(w.get("could", [])):
 		var where := list(b.get("where", [])); if where.is_empty(): continue
