@@ -299,7 +299,7 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 |---|---|---|
 | Luck, weather, trouble, good news; never plans, never spawns from nowhere | Partial | Rules only, not in the game yet: people do make the plans; strangers arrive only by story |
 | Four tempers: Rising, Cruel, Wild, Gentle | Partial | Rules only, not in the game yet: all four run |
-| 200 small, 80 medium, 25 large events, rarely repeating | Partial | Rules only, not in the game yet: 299 small, 100 medium, 27 large, and 47 that follow from another. One side alone can meet 166 small, 79 medium and 19 large as Romans, and 199, 77 and 18 as Britons |
+| 200 small, 80 medium, 25 large events, rarely repeating | Partial | In the game through the slate: 299 small, 100 medium, 27 large, and 47 that follow from another. One side alone can meet 166 small, 79 medium and 19 large as Romans, and 199, 77 and 18 as Britons |
 | Events collide and depend on people | Partial | Rules only, not in the game yet: casts are chosen from real people by who they are |
 | Longer mysteries with human answers | Partial | Rules only, not in the game yet: a few chains, such as the body under the floor and the masked rider |
 | Everything remembered | Partial | Rules only, not in the game yet: memories, gossip and causes are kept |

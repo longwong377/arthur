@@ -9,7 +9,7 @@
 | What | How it was checked |
 |---|---|
 | **Eight days from a seed, either side,** in the game. A slate shows people, work, stores, building, the enemy as you believe them to be, and tonight. Time runs by the hour | Seen in a picture. The rules alone: 300 weeks, Romans 132, Britons 144, the rest neither |
-| **The week walks into the night.** When a fight reaches the fort and you are in it, its own named people stand in the real yard, and what happens to their bodies is what happened | One raid carried through and back without a picture. **No whole week has been played by hand yet** |
+| **The week walks into the night.** When a fight reaches the fort and you are in it, its own named people stand in the real yard, and what happens to their bodies is what happened | Raids carried through and back without a picture: the dead stayed dead, and the week named a new second in command. **No whole week has been played by hand yet** |
 | **One night at the fort,** from either side: watch, alarm, walls, gate, ladders, ram, fire, fear | Seeds 60 to 62: two held, one taken |
 | **Building by hand and with a crew:** chalk, then timber, joints and loads | 22 checks, and pictures from chalk to barricade |
 | **Three kinds of fort** from any seed | Walkable and closed in the seeds tested |
@@ -18,7 +18,7 @@
 
 ### Broken or missing
 
-- **Up to six Romans and eight Britons stand in the yard.** The rest of the battle is reckoned quickly around them.
+- **Up to ten Romans and twelve Britons stand in the yard.** The rest of the battle is reckoned quickly around them.
 - **Only fights at the fort can be fought by hand.** Meetings in the open and raids on the Briton camp are reckoned.
 - **The quick reckoning has never been checked against the real fight,** which Section 23.1 asks for.
 - **Between fights you give orders on the slate.** You cannot yet walk the fort by day, stand a watch in the week, eat with your eight or work with your hands there.
@@ -36,6 +36,40 @@
 3. A day you can walk through: the fort by daylight, with the week's people at their work.
 4. Check the quick reckoning against real fights.
 5. The Briton home, then the other kinds of fort.
+
+## Picking this up on a fresh machine
+
+Everything is in this repository, on the branch `claude/intelligent-edison-nb9msr`. Read `CLAUDE.md` first, then this page.
+
+```bash
+tools/setup.sh engine native art
+```
+```bash
+native/build.sh linux
+```
+```bash
+tools/test.sh quick
+```
+
+| To do this | Use |
+|---|---|
+| Take a picture of the game | `tools/look/see.sh "wait:4;shot:yard;quit"`. All its words are in `game/scripts/dev.gd` |
+| Check what happens, without a picture | `tools/look/logic.sh`. Its example walks a week into a fight and out again |
+| Find script errors | `tools/look/check.sh` |
+| See who wins whole nights | `tools/look/nights.sh 60 10` |
+| One group of tests | `lamp_tests game <names>`. The names are in `native/tests/main.cpp` |
+
+**How the parts join**
+
+- `native/sim/week.h` holds the eight days as rules. `native/ext/week.*` gives them to Godot as `LampWeek`.
+- `game/scripts/week_run.gd` carries people from the week into the night and their fates back.
+- `game/scripts/command.gd` is the slate you run the place from. `game/scripts/builder.gd` is building by hand.
+- `native/sim/night.*` and `siege.inl` are one night in the yard. `mind.inl`, `hands.inl` and `styles.json` are how people fight.
+
+**Half done when this was written**
+
+- The people were being rebuilt with finer mail, hair and gear (`tools/art/build_people.sh`). Most still wear their earlier models.
+- The slate has been seen in a picture, but nobody has clicked through a whole week in it.
 
 ## The eight days: what was measured
 
@@ -55,7 +89,7 @@
 **Weak or missing**
 
 - **Last Man was never won** in 40 weeks for either side with the computer in command. Veteran: 7 and 6 of 40.
-- **Most stories are still to be written:** 64 small, 40 medium and 13 large can start by themselves, where the document asks for 200, 80 and 25. Another 19 follow from those.
+- **Stories: 299 small, 100 medium and 27 large** can start by themselves, and 47 follow from another. The document asks for 200, 80 and 25. One side alone meets fewer: 166, 79 and 19 as Romans, 199, 77 and 18 as Britons.
 - **The quick fight has never been checked against the real-time fight.** Section 23.1 asks for that regularly.
 - Balance was tuned for the Standard size only.
 - Nothing after day eight, no legacy runs, no co-op, no Open Valley.

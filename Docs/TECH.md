@@ -23,11 +23,7 @@ tools/setup.sh
 ```bash
 tools/test.sh
 ```
-```bash
-tools/pack.sh
-```
-
-The first installs every tool on a fresh Ubuntu 24.04 machine. The second runs the test suite. The third builds all three versions into `build/`.
+The first installs every tool on a fresh Ubuntu 24.04 machine. The second runs the test suite. `tools/look/` holds small scripts for pictures, script errors and whole nights. `tools/pack.sh` builds the versions to download, and is on hold until the game is finished (owner, 2026-12-25).
 
 Models: `/opt/bpy/bin/python tools/art/things.py game/assets/things` and `tools/art/build_people.sh`. Skies: `python3 tools/sky/make_skies.py 3072`. Surfaces: `tools/art/make_surfaces.py`. Sounds: `tools/audio/make_sounds.py`.
 
@@ -87,7 +83,8 @@ At High the yard draws about 6.9 million triangles in about 2,000 draw calls. Th
 - **Engine auto-exposure** latches onto one bad pixel and blacks out the screen. Not used.
 - **`TIME` in a sky shader** makes Godot rebuild all reflections on every frame. We pass our own clock.
 - **Leather is soft in the connection test,** so a full ring of it splits a model into separate pieces. Use straw or wood for bindings that must hold.
-- **A `//` comment inside a one-line block** swallows the closing brace.
+- **A `//` comment inside a one-line block** swallows the closing brace, or the rest of the work on that line.
+- **In GDScript, `if a: if b: x` on one line** takes the `else` below it for itself. Write `if a and b:`.
 - **Temporal smoothing cannot be switched back on** in this engine version once it has been off during a game. Every desktop level keeps it on.
 - **Match symbol visibility with godot-cpp.** If our extension is built with different settings, the browser build crashes at start with "function signature mismatch".
 - **Stiff legs make people sway.** Above about 5 Hz the legs rock the hips of someone standing still. The `idle` test watches for it.
