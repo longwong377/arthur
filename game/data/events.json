@@ -1,5 +1,6 @@
 {
 "_about":"What luck can throw at a week (master prompt 15). size: small, medium, large. side: roman, briton or any. tone: -1 bad, 0 strange or funny, 1 good. when: must be true for that side. cast: who it needs, by what they are. do: what happens at once; ?.3 before an effect means three times in ten. ask: who decides (the leader, unless it says a, b, c or d). opts: what they may choose; w is how a person of that nature leans when nobody plays them. chain: only ever follows from another story. Everyone here is an adult (23.5). To add one, copy a line: nothing in the code knows any of these by name except in_kind and refugees.",
+"more":["stories_roman","stories_briton","stories_big"],
 "events":[
 {"id":"dice","size":"small","side":"any","tone":0,"odds":1.2,"cast":{"a":"ours&awake&adultfit&(is_gamble|temper>.6)","b":"ours&awake&adultfit&near(a)&!friend(a)"},"say":"{a} and {b} come to blows over dice.","do":["like a b -.2","hurt b head .08 crush","mood near .02","debt a b 1"]},
 {"id":"dog_hand","size":"small","side":"any","tone":0,"when":"lost_n+foe_dead>2","cast":{"a":"ours&awake&on_guard"},"say":"A dog trots past {a} with a hand in its mouth. There is still a ring on it.","do":["fear near .03","fear a .05","?.4 mood near .03"]},
