@@ -33,6 +33,7 @@ var touch_move := Vector2.ZERO
 var last := {}
 var climbing := false
 var climb_t := 0.0
+var calm := false ## by day: nobody is an enemy, the arms hang, and nothing cuts
 var building := false ## chalk in hand: no blows, no guard
 
 func _init(w: LampWorld) -> void:
@@ -134,6 +135,9 @@ func intent(delta: float) -> Dictionary:
 	if s == "simple" and foe >= 0 and not sim.man(foe).dead:
 		var t: Vector3 = sim.man(foe).pos - Vector3(info.pos); if t.length() < 6: yaw = lerp_angle(yaw, atan2(t.x, t.z), 1.0 - pow(0.12, delta)); pitch = lerpf(pitch, -0.10, 1.0 - pow(0.4, delta))
 		if d.get("guard", false): d["guard_at"] = _read_foe()
+	if calm:
+		for k: String in ["attack", "guard", "kick", "bash"]: d.erase(k)
+		d.task = 1
 	last = d
 	return d
 

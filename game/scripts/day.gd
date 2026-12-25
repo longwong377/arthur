@@ -1,0 +1,241 @@
+class_name DayWalk
+extends Node
+## The fort between fights (sections 4.1, 4.3, 7.2, 13.1). The week decides who is where and what they are doing; here they
+## walk there and do it. You are one of them. Nothing on this page invents anything: every word and place comes from the week.
+
+signal fight(f: Dictionary)
+signal slate
+signal ended
+
+enum { NONE, EASE, HAMMER, STIR, CARRY, DIG, MEND, TEND, WARM, TALK, WATCH, FOLD } ## the same numbers as enum Busy in world.h
+const HOUR := 105.0 ## real seconds in an hour of the week: a day is about 45 minutes (4.1)
+const ARMED := ["guard", "drill", "jail"]
+const DO := { ## job -> what the hands do, how low, the tool, whether they face what they work at
+	"guard": [WATCH, 0.0, "", false], "jail": [WATCH, 0.0, "", true], "drill": [NONE, 0.0, "", true], "cook": [STIR, 0.35, "", true], "brew": [STIR, 0.35, "", true],
+	"build": [HAMMER, 0.15, "hammer", true], "forge": [HAMMER, 0.25, "hammer", true], "salvage": [DIG, 0.2, "", false], "bury": [DIG, 0.1, "", true], "clean": [DIG, 0.1, "", false],
+	"fletch": [MEND, 0.9, "knife", true], "craft": [MEND, 0.9, "", true], "heal": [TEND, 0.9, "", true], "tend": [TEND, 0.2, "", true], "carry": [CARRY, 0.0, "", false],
+	"rest": [WARM, 0.0, "", true], "idle": [FOLD, 0.0, "", false], "captive": [FOLD, 1.0, "", false]}
+
+var main: Node
+var sim: LampWorld
+var week: WeekRun
+var on := false
+var man := {} ## person -> body
+var who := {} ## body -> person
+var roll := {} ## person -> place in the roll
+var known := {} ## person -> what the week last said about them
+var was := {} ## person -> the last errand they were sent on
+var left := HOUR
+var told := 0
+var said := {} ## person -> what they have already told you today
+var talk := {}
+var spots := {}
+var quick := 0.0 ## settled in: the hours go faster until something happens
+var asleep := false
+var rng := RandomNumberGenerator.new()
+
+func _init(m: Node, w: WeekRun) -> void: main = m; sim = m.sim; week = w; talk = Assets.json("data/talk.json")
+
+# ---------------------------------------------------------------- where things are in this fort
+func _v(n: String) -> Variant: var q: Variant = main.place.plan.meta.nav.nodes.get(n); return Vector3(q[0], q[1], q[2]) if q else null
+
+func _ground() -> void: ## every place the week knows, on this ground. What this small fort has no house for shares one
+	var M: Dictionary = main.place.plan.meta; var fires: Array = M.fires; var f := func(i: int) -> Vector3: return Vector3(fires[i][1], 0, fires[i][2])
+	var yard: Vector3 = _v("y0"); var hq: Vector3 = _v("hq_c"); var front: Vector3 = _v("c1"); var beds: Vector3 = _v("barrack_c"); var second: Variant = _v("empty_c") if _v("empty_c") else _v("store_c"); var other: Vector3 = second if second else beds; var g := func(n: String) -> Vector3: return _v(n)
+	spots = {"yard": [yard, 3.2, yard], "gate_n": [g.call("gate_in"), 2.6, _v("gate_out")], "gate_s": [g.call("south_in"), 1.8, _v("south_out")], "hq": [_v("hq_i0"), 1.6, hq], "barrack_a": [beds, 2.6, null], "barrack_b": [other, 2.6, null],
+		"cookhouse": [f.call(2), 1.7, f.call(2)], "workshop": [f.call(0), 1.9, f.call(0)], "well": [f.call(1), 1.9, null], "bath": [f.call(1), 1.8, f.call(1)], "granary": [_near(yard, front), 2.4, other], "stable": [_v("south_in"), 2.4, null], "hospital": [other, 2.4, null], "latrine": [_v("sr0"), 2.0, null], "shrine": [front, 1.8, hq], "lockup": [_v("sl0"), 1.8, _v("sl0")]}
+	for w: Array in [["wall_n", ["w3", "w1", "w5", "w2", "w4", "bw", "be"]], ["wall_e", ["er", "er0", "er1"]], ["wall_w", ["wr", "wr0", "wr1"]], ["wall_s", ["s1", "s2"]]]: spots[w[0]] = w[1].map(_v).filter(func(x: Variant) -> bool: return x != null)
+
+func _near(a: Vector3, b: Vector3) -> Vector3: return a.lerp(b, 0.5)
+
+func _errand(p: Dictionary) -> Dictionary: ## what the week says this person is doing, as something a body can go and do
+	var st: String = p.state; var job: String = p.job; var pl: String = p.placeId
+	if st in ["dead", "gone", "held", "out", "hiding"] or not spots.has(pl): return {"out": 1}
+	var lie := st == "asleep" or job == "sleep" or job == "sick"
+	if lie and pl.begins_with("barrack") or lie and pl == "hq": # a bed if there is one, then the floor
+		var beds: Array = main.place.plan.meta.romans.beds; var n := 0
+		for o: int in was: if o != int(p.id) and was[o].get("bed", -1) >= 0: n |= 1 << int(was[o].bed)
+		for i in beds.size(): if not n & (1 << i): return {"at": Vector3(beds[i][0], beds[i][2] + 0.05, beds[i][1]), "lie": 1, "task": EASE, "bed": i}
+	var s: Array = spots[pl]; var d: Array = DO.get(job, [TALK, 0.0, "", false]); var e := {"task": d[0], "low": d[1], "tool": d[2]}
+	if pl.begins_with("wall"): # along the wall, looking out
+		var a: Vector3 = s[int(p.id) % s.size()]; e.at = a; e.room = 0.8; e.face = a + (Vector3(0, 0, 9) if pl == "wall_n" else Vector3(0, 0, -9) if pl == "wall_s" else Vector3(9, 0, 0) if pl == "wall_e" else Vector3(-9, 0, 0))
+	else:
+		e.at = s[0]; e.room = s[1]; if d[3] and s[2] != null: e.face = s[2]
+		if job == "guard" and pl.begins_with("gate") and s[2] != null: e.face = s[2]
+	if lie: e.lie = 1
+	if job == "rest" and int(p.id) % 3: e.task = [TALK, MEND][int(p.id) % 3 - 1]; e.low = [0.0, 0.9][int(p.id) % 3 - 1]
+	return e
+
+# ---------------------------------------------------------------- the hours
+func start() -> bool: ## the fort as it is this hour, with everyone at their work
+	var b: Variant = week.w.read("bodies", 0); if not b is Dictionary: return false
+	var me: int = week.w.info().player; var l: Array = b.men; l.sort_custom(func(x: Dictionary, _y: Dictionary) -> bool: return int(x.id) == me)
+	_ground(); man.clear(); who.clear(); roll.clear(); was.clear(); week.here = {}; var gl: Array = []
+	for m: Dictionary in l:
+		m = m.duplicate(); var n: String = m.name; while week.here.has(n): n += " the younger"
+		m.name = n; week.here[n] = int(m.id); if week.looks.has(str(int(m.id))): m.who = week.looks[str(int(m.id))]
+		roll[int(m.id)] = gl.size(); gl.append(m)
+	if gl.is_empty() or int(gl[0].id) != me: return false
+	var people := {"roster": Assets.text("data/fighters.json"), "names": Assets.text("data/names.json"), "styles": Assets.text("data/styles.json"), "model": func(n: String) -> int: return Assets.model(sim, main.place.models, n), "guests": JSON.stringify({"roman": gl, "briton": []})}
+	var mood: Dictionary = main.moods.now
+	sim.night_start(main.place.text, Assets.text("data/siege.json"), main.place.ground, main.rng.randi() & 0x7fffffff, {"side": 0, "day": 1, "romans": gl.size(), "britons": 0, "moon": 0.9, "wet": mood.wet}, people, {"lantern": Assets.model(sim, main.place.models, "lantern")})
+	on = true; left = HOUR; told = -1; quick = 0; asleep = false; _look_round(true); week.remember(sim); _news(); return man.has(me)
+
+func me() -> int: return int(week.w.info().player)
+
+func _look_round(first := false) -> void: ## everyone goes where the week has them
+	var pe: Variant = week.w.read("people", 0); if not pe is Dictionary: return
+	known.clear(); for p: Dictionary in pe.ours: known[int(p.id)] = p
+	var mine := me(); var order_ := known.keys(); order_.sort_custom(func(a: int, b: int) -> bool: return a == mine or (b != mine and a < b))
+	for id: int in order_:
+		if not roll.has(id): continue
+		var p: Dictionary = known[id]; var e := _errand(p); var key := "%s %s %s" % [p.placeId, p.job, e.has("out")]
+		if man.has(id) and was.has(id) and was[id].key == key: continue
+		if e.has("out") and not man.has(id): was[id] = {"key": key}; continue
+		if id == mine:
+			if man.has(id): was[id] = {"key": key}; continue
+			if e.has("out"): e = {"at": spots.yard[0], "room": 2.0, "task": EASE}
+			e.erase("lie")
+		was[id] = {"key": key, "bed": e.get("bed", -1)}
+		if man.has(id): sim.day_send(man[id], e)
+		else:
+			var b := sim.day_fetch(0, roll[id], e, first); if b < 0: continue
+			man[id] = b; who[b] = id
+		_hold(id, p, e)
+
+func _hold(id: int, p: Dictionary, e: Dictionary) -> void: ## swords stay on the wall unless the work needs one
+	if id == me(): return
+	var q := sim.night_who(man[id]); var tool_: String = e.get("tool", ""); var w := -1; var s := -1
+	if String(p.job) in ARMED and not e.has("lie") and not q.is_empty():
+		if q.weapon != "": w = Assets.model(sim, main.place.models, q.weapon)
+		if q.shield != "": s = Assets.model(sim, main.place.models, q.shield)
+	elif tool_ != "": w = Assets.model(sim, main.place.models, tool_)
+	sim.arm(man[id], w, s)
+
+func stop() -> void: on = false; quick = 0; asleep = false; main.ui.dark.modulate.a = 0.0
+
+func tick(d: float) -> void:
+	if not on: return
+	for id: int in man.keys(): if sim.day_of(man[id]).get("gone", false): who.erase(man[id]); man.erase(id)
+	left -= d * (18.0 if asleep else 14.0 if quick > 0 else 1.0)
+	if quick > 0 and Vector2(main.hero.last.get("move", Vector2.ZERO)).length() > 0.2: quick = 0; main.ui.say("You shake yourself awake.", 2.0)
+	if asleep: main.ui.dark.modulate.a = minf(1.0, main.ui.dark.modulate.a + d * 1.6)
+	if left > 0: return
+	left += HOUR; hour()
+
+func hour() -> void: ## one hour of the week
+	if week.w.over(): stop(); ended.emit(); return
+	if week.w.waiting(): _alarm(); return
+	week.w.step(); if week.w.waiting(): _alarm(); return
+	week.save(); _look_round(); var heavy := _news()
+	if int(known.get(me(), {}).get("fit", 1)) == 0 or known.get(me(), {}).get("state", "") in ["dead", "gone"]: stop(); slate.emit(); return
+	if asleep or quick > 0:
+		if heavy: quick = 0; wake("Somebody is shaking you.")
+		elif asleep and not week.w.info().dark and int(week.w.info().clock) >= 6 and int(week.w.info().clock) < 18: wake("Morning.")
+	main.set_day()
+
+func _alarm() -> void: var f: Dictionary = week.w.due(); stop(); fight.emit(f)
+
+func wake(t: String) -> void: if asleep: asleep = false; main.ui.say(t, 3.0)
+
+func _news() -> bool: ## what happened in the last hour reaches you from whoever is nearest. True if it was serious
+	var l: Variant = week.w.read("log", 0, maxi(told, 0)); if not l is Array: return false
+	var best := {}; for e: Dictionary in l:
+		if told >= 0 and int(e.n) >= told and int(e.weight) >= 2 and int(e.weight) >= int(best.get("weight", 0)): best = e
+	var first := told < 0; for e: Dictionary in l: told = maxi(told, int(e.n) + 1)
+	if first or best.is_empty(): return false
+	var b := _nearest(9.0); if b >= 0 and not asleep: main.ui.hear(sim.man(b).name, str(best.say))
+	elif int(best.weight) >= 4: main.ui.say(str(best.say), 5.0)
+	return int(best.weight) >= 4
+
+# ---------------------------------------------------------------- speaking to people
+func _nearest(r: float, ahead := false) -> int:
+	var h: Node3D = main.hero; var m := sim.man(h.id); var p: Vector3 = m.pos; var best := -1; var bd := r; var f := Vector3(sin(h.yaw), 0, cos(h.yaw))
+	for b: int in who:
+		if b == h.id: continue
+		var q: Vector3 = sim.man(b).pos; var v := q - p; if absf(v.y) > 1.6: continue
+		var d := v.length(); if ahead and d > 0.7 and v.normalized().dot(f) < 0.45: continue
+		if d < bd: bd = d; best = b
+	return best
+
+func words() -> String: ## what F would do now
+	if not on or asleep: return ""
+	var b := _nearest(2.3, true); if b >= 0: return "F   speak to %s, %s" % [sim.man(b).name, _doing(known.get(who[b], {}))]
+	var w := _work(); if w != "": return "F   lend a hand: " + w
+	if _by_bed(): return "F   sleep"
+	var u: String = sim.night_state().get("use", ""); return "" if u == "" else "F   " + u
+
+func _doing(p: Dictionary) -> String: return str(p.get("jobSay", "")) if p.get("state", "") != "asleep" else "asleep"
+
+func _by_bed() -> bool:
+	var p: Vector3 = sim.man(main.hero.id).pos; for b: Array in main.place.plan.meta.romans.beds: if Vector2(p.x - b[0], p.z - b[1]).length() < 1.2 and p.y < 2.2: return true
+	return false
+
+func _work() -> String: ## the work going on where you stand
+	var p: Vector3 = sim.man(main.hero.id).pos; for id: int in known:
+		if not man.has(id) or id == me(): continue
+		var k: Dictionary = known[id]; if not DO.has(k.job) or k.job in ["idle", "captive", "rest"] or k.state != "awake": continue
+		if Vector3(sim.man(man[id]).pos).distance_to(p) < 3.4 and known.get(me(), {}).get("job", "") != k.job: return k.jobSay
+	return ""
+
+func asked(what: String) -> void:
+	if not on: return
+	if asleep: wake("You lie there a moment, listening."); return
+	if what != "use": sim.night_order(main.hero.id, int(what)); return
+	var b := _nearest(2.3, true); if b >= 0: speak(b); return
+	var w := _work()
+	if w != "":
+		for id: int in known: if known[id].jobSay == w: var bad: String = week.w.order("chooseJob", [me(), known[id].job]); main.ui.say(bad if bad != "" else "You will be %s." % w, 3.5); known[me()].job = known[id].job; return
+	if _by_bed(): asleep = true; main.ui.say("You sleep.", 2.0); return
+	sim.night_use(main.hero.id)
+
+func settle() -> void: quick = 0.0 if quick > 0 else 1.0; main.ui.say("You settle in and let the time go by." if quick > 0 else "You look up.", 3.0)
+
+func speak(b: int) -> void:
+	var id: int = who[b]; var line := say_for(id); var p: Dictionary = known.get(id, {}); main.ui.hear(str(p.get("name", sim.man(b).name)), line)
+	if main.log_: main.log_.append("%6.2f  %s: %s" % [main.clock, p.get("name", ""), line])
+
+func say_for(id: int) -> String: ## something true, not said already today, the pressing things first
+	var p: Variant = week.w.read("person", 0, id); if not p is Dictionary: return "..."
+	if p.state == "asleep": return _one(talk.asleep, id)
+	var l: Array = []; var add := func(k: String, weight: float, fill := {}) -> void: for t: String in talk.get(k, []): l.append([weight, t, fill])
+	var worst := 0.0; for w: Dictionary in p.wounds: worst = maxf(worst, float(w.deep))
+	if worst > 0.45: add.call("badly_hurt", 9.0)
+	elif worst > 0.1: add.call("hurt", 5.0)
+	if str(p.ill) != "": add.call("ill", 7.0)
+	if p.grief > 0.35: add.call("grief", 8.0)
+	if p.fear > 0.45: add.call("fear", 6.0)
+	if p.drunk > 0.4: add.call("drunk", 7.0)
+	if p.rest < 0.3: add.call("tired", 5.0)
+	if p.food < 0.45: add.call("hungry", 5.0)
+	if p.warm < 0.4 or p.wet > 0.6: add.call("cold", 5.0)
+	add.call("low" if p.mood < 0.38 else "good" if p.mood > 0.62 else "steady", 2.5)
+	for t: String in talk.jobs.get(p.job, []): l.append([4.0, t, {}])
+	if str(p.loves) == str(p.jobSay): add.call("loves_job", 4.0)
+	if str(p.hates) == str(p.jobSay): add.call("hates_job", 4.5)
+	for c: Dictionary in p.close:
+		if int(c.who) == me(): continue
+		var h: String = c.how; add.call("love" if "loves" in h or "married" in h else "rival" if "cannot stand" in h else "drilled" if "beside" in h else "friend" if "friend" in h else "", 3.0, {"name": c.name})
+		if float(c.get("owes", 0)) > 0.3: add.call("owes", 3.0, {"name": c.name})
+	for h: String in p.heard: if not h.contains(p.name): add.call("heard", 3.6, {"say": h}); break
+	for m: Dictionary in p.memories: if not str(m.say).contains(p.name) and float(m.weight) > 0.3: add.call("memory", 3.2, {"say": m.say}); break
+	add.call("thing_feared", 2.0, {"thing": p.afraidOf}); for t: String in talk.days.get(str(int(week.w.info().day)), []): l.append([2.8, t, {}])
+	var had: Array = said.get(id, []); var best: Array = []; var bs := -1.0
+	for x: Array in l:
+		var s: float = x[0] * rng.randf_range(0.6, 1.4) * (0.03 if x[1] in had else 1.0); if s > bs: bs = s; best = x
+	had.append(best[1]); if had.size() > 14: had.pop_front()
+	said[id] = had; var t: String = best[1]; var fill: Dictionary = best[2].duplicate(); fill.me = str(known.get(me(), {}).get("name", "friend")); if fill.has("thing"): fill.Thing = str(fill.thing).left(1).to_upper() + str(fill.thing).substr(1)
+	return t.format(fill)
+
+func _one(l: Array, id: int) -> String: return l[id % l.size()]
+
+func mood() -> String: ## the hour, the season and the weather, as one of the skies we have
+	var i: Dictionary = week.w.info(); var h: int = i.clock; var wet: float = i.rain; var cold: bool = float(i.temp) < 2.0
+	if i.dark: return "storm_night" if wet > 0.25 or float(i.fog) > 0.5 else "moon_night"
+	if float(i.snow) > 0.25: return "snow_day"
+	if wet > 0.25: return "rain_day"
+	if h < 9: return "frost_dawn" if cold else "mist_morning"
+	if h >= 17 or (int(i.season) == 0 and h >= 15): return "gold_evening" if float(i.wind) < 0.6 else "ember_dusk"
+	if float(i.fog) > 0.35: return "mist_morning"
+	if cold: return "winter_noon"
+	return "summer_noon" if int(i.season) == 2 or (h * 7 + int(i.day) * 3) % 5 < 2 else "grey_day"

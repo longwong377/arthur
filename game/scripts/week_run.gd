@@ -11,6 +11,7 @@ var side := 0
 var rank := 2
 var fight := {}
 var here := {} ## name in the yard -> person in the week
+var looks := {} ## person -> which of the cast they are, so that nobody changes face overnight
 
 func open() -> String:
 	var texts := {}; for f: String in FILES: texts[f] = Assets.text("data/%s.json" % f)
@@ -22,11 +23,14 @@ func begin(seed_: int, s: int, r: int, extra := {}) -> void:
 
 func save() -> bool:
 	var f := FileAccess.open(PATH, FileAccess.WRITE); if not f: return false
-	f.store_string(JSON.stringify({"side": side, "rank": rank, "week": w.save()})); return true
+	f.store_string(JSON.stringify({"side": side, "rank": rank, "week": w.save(), "looks": looks})); return true
 func saved() -> bool: return FileAccess.file_exists(PATH)
 func restore() -> bool:
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH)); if not d is Dictionary or not w.restore(d.get("week", "")): return false
-	side = int(d.side); rank = int(d.rank); w.by_hand(1); return true
+	side = int(d.side); rank = int(d.rank); looks = d.get("looks", {}); w.by_hand(1); return true
+
+func remember(sim: LampWorld) -> void: ## a person looks the same tomorrow
+	for i: int in sim.men(): var q := sim.night_who(i); if q.has("who") and here.has(q.name): looks[str(here[q.name])] = q.who
 
 func at_fort(f: Dictionary) -> bool: ## the only ground built so far that can be fought over in the flesh
 	return int(f.attacker) == 1 and not f.get("met", false) and f.zones.any(func(z: Dictionary) -> bool: return int(z.place) == 7)
@@ -43,7 +47,7 @@ func to_night(f: Dictionary) -> Dictionary: ## who stands in the yard: you, then
 		for m: Dictionary in l:
 			m = m.duplicate(); var n: String = m.name
 			while here.has(n): n += " the younger"
-			m.name = n
+			m.name = n; if looks.has(str(int(m.id))): m.who = looks[str(int(m.id))]
 			here[n] = int(m.id); r.names[s].append(n); r.people[s].append(m); r.skill[s] += float(m.skill)
 		r.skill[s] = r.skill[s] / maxf(1.0, r.names[s].size())
 	return r

@@ -61,7 +61,7 @@ func _add(id: int) -> void:
 				v.root.add_child(mi); v.lods.append(mi)
 			v.base = v.lods[0]; _range(v)
 	else:
-		v.mat = thing_mat(snappedf(o.voxel, 0.01))
+		v.mat = thing_mat(maxf(snappedf(o.voxel, 0.001), 0.001))
 		if v.kind != 4 and o.parent < 0: sim.touch_all(id)
 
 func _range(v: View) -> void:

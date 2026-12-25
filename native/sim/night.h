@@ -10,17 +10,18 @@ struct Nav {                                 // where feet can go
   void load(const Json &j); int find(const std::string &s) const; int near(Vec3 p) const;
   std::vector<int> path(int a, int b) const;
 };
-enum Job { J_POST, J_SLEEP, J_WAKE, J_DEFEND, J_HUNT, J_CREEP, J_LADDER, J_RAM, J_CLIMB, J_OPEN, J_FLEE, J_PLAYER, J_TORCH, J_GONE };
+enum Job { J_POST, J_SLEEP, J_WAKE, J_DEFEND, J_HUNT, J_CREEP, J_LADDER, J_RAM, J_CLIMB, J_OPEN, J_FLEE, J_PLAYER, J_TORCH, J_GONE, J_WORK };
+struct Chore { Vec3 at{0, 0, 0}; float yaw = 0, low = 0; int task = 0; bool lie = false, out = false, there = false; Vec3 face{0, 0, 0}; bool facing = false; float room = 0; }; // by day: where someone's work is, which way they face at it, what their hands do. out: through the gate and away
 struct Mind {
   int man = -1; Job job = J_POST; int post = -1, goal = -1, haul = -1, slot = 0, group = 0; std::vector<int> path; size_t at = 0; Vec3 aim{0, 0, 0}; bool toAim = false, leader = false, awake = true;
   float nerve = .75f, brave = .75f, skill = .5f, wait = 0, think = 0, stuck = 0, look = 0, useT = 0; Vec3 last{0, 0, 0}; std::vector<float> known; /* by man */ Vec3 goQ{1e6f, 0, 0}; float goBest = 1e9f, goT = 0, navT = -1; bool warned = false, saidFlee = false, torch = false, ringer = false, lame = false;
-  float dodge = 1, dodgeT = 0, cornered = 0, heard = 0, orderT = 0; int order = -1, need = -1, obj = -1;
+  Chore ch; float dodge = 1, dodgeT = 0, cornered = 0, heard = 0, orderT = 0; int order = -1, need = -1, obj = -1;
 };
 struct Fire { Vec3 p; float heat = 1; bool roof = false; };
 struct Someone { std::string who, title, name, model, weapon, shield, way; int group = 0; float skill = 0, brave = 0; bool chief = false, second = false, helper = false, guest = false; }; // one person of tonight: what they are, what they carry and how they fight. group: 0 and 1 a ladder, 2 the ram, 3 bare hands
 std::vector<Someone> musterRoll(const Json &people, const Json &names, int side, int n, uint32_t seed); // who is here tonight, from the seed (game/data/fighters.json, names.json). The first of them leads
 std::vector<Someone> guestRoll(const Json &people, const Json &guests, int side); // people who already have a name and a life: each always looks the same, from what they are
-struct Cast { int romans = 6, britons = 8; float romanSkill = .55f, britonSkill = .55f; int side = -1; Json people, names, guests[2]; int field[2] = {0, 0}; }; // field: the most who stand in the yard at once, 0 for everyone. The rest come as others fall. // guests: the week's own people, if this night belongs to a week. side: the player's, or -1 for nobody
+struct Cast { int romans = 6, britons = 8; float romanSkill = .55f, britonSkill = .55f; int side = -1; bool day = false; Json people, names, guests[2]; int field[2] = {0, 0}; }; // field: the most who stand in the yard at once, 0 for everyone. The rest come as others fall. // guests: the week's own people, if this night belongs to a week. side: the player's, or -1 for nobody
 struct Hands {                               // whoever owns the models puts bodies and things into the world for us
   std::function<int(const Someone &who, int side, Vec3 at, float yaw, int i)> man; std::function<int(const char *model)> thing; std::function<int(const char *model, Vec3 at, bool rooted)> prop; }; // man is called again later, when more people come
 
@@ -33,6 +34,7 @@ public:
   bool inHq(Vec3 p) const { return std::abs(p.GetX() - G.hq.GetX()) < G.hx && std::abs(p.GetZ() - G.hq.GetZ()) < G.hz; }
   bool lastStand = false; float hqT = 0; int north = 0, south = 1; int leaderOf[2] = {-1, -1}; int player = -1; int began[2] = {0, 0}, dead[2] = {0, 0}, fled[2] = {0, 0}, lame[2] = {0, 0}; std::string planName; std::vector<std::pair<int, std::string>> said; std::vector<Someone> roll[2]; std::vector<std::pair<int, int>> whoIs; /* by man: side, and place in the roll */ const Someone *someone(int man) const { return man >= 0 && man < (int)whoIs.size() && whoIs[man].second >= 0 ? &roll[whoIs[man].first][whoIs[man].second] : nullptr; }
   std::unique_ptr<Works> works; void wood(const Json &shop); bool goTo(int man, Vec3 p); void crewTalk(); // timber to build with, and getting to where it is wanted
+  bool day = false; int exit = 0; void send(int man, const Chore &c); int fetch(int side, int i, const Chore &c, bool here); void toil(Mind &m); void settle_(Chore &c, int man); /* room > 0: find a free place to stand near there, with nobody else's work on it */ // day: nobody is fighting. send: go and do this. fetch: someone of the roll comes into the world, in place or through the gate
   float brk = 2; bool calledOff = false; int waiting(int side) const { return (int)rest[side].size(); } // brk: the share of losses at which the attackers call it off
   Night(World &world, const Json &placePlan, int placeObj, uint32_t seed);
   ~Night();

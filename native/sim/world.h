@@ -21,7 +21,7 @@ struct Obj {                                // anything made of voxels
   int kind = 0;                             // 0 prop, 1 person, 2 weapon, 3 shield, 4 building, 5 ladder, 6 gate leaf, 7 ram, 8 timber (rooted: built into something)
   int gate = -1;
   bool alive = true, rooted = false; float radius = 1; Vec3 centre; int parentObj = -1;
-  float base = 0, tip = 0, width = 0, thick = 0, point = 1, mass = 1; Vec3 pa, pb; bool havePrev = false;
+  float base = 0, tip = 0, width = 0, thick = 0, point = 1, edges = 2, mass = 1; Vec3 pa, pb; bool havePrev = false;
   std::vector<Ref<JPH::Constraint>> joints;
   Vec3 pp[16]; Quat pq[16]; bool hasPrev = false; SkinPose pose() const; SkinPose poseAt(float a) const; // between the last two steps
 };
@@ -29,6 +29,7 @@ struct Obj {                                // anything made of voxels
 struct SweepIndex { struct K { int x, y, z, bones; Vec3 c; }; struct P { std::vector<K> list; Vec3 lo[16], hi[16]; }; std::vector<P> parts; explicit SweepIndex(const Volume &v); };
 void sweepFast(const SweepIndex &x, const Volume &v, const SkinPose &pose, const Sweep &s, int obj, std::vector<Hit> &out); // sweep.cpp: the same hits as sweepVoxels, sooner
 
+enum Busy { TK_NONE, TK_EASE, TK_HAMMER, TK_STIR, TK_CARRY, TK_DIG, TK_MEND, TK_TEND, TK_WARM, TK_TALK, TK_WATCH, TK_FOLD, NTASK }; // ease: arms hanging, swinging as he walks. watch: a weapon at rest beside him
 struct Intent {                             // the only way anyone, human or not, moves a body
   V2 move; float yaw = 0; bool sprint = false, crouch = false;
   int attack = 0;                           // 1 tap cut, 2 thrust, 3 steer
@@ -38,6 +39,7 @@ struct Intent {                             // the only way anyone, human or not
   bool aim = false;                         // held: the arm draws back and the point follows centre; let go, and it drives (attack 2 drives too, pull puts it away)
   bool grab = false; V2 grabAt, haul;       // held: the empty left hand takes hold of what lies nearest that line (same terms as centre) and keeps it; haul drags it: x to the right, y away from you
   bool trip = false, stomp = false;         // the right foot: hook a leg away; come down on whoever is lying there
+  int task = 0; float low = 0;               // what the hands are busy with when they are not fighting (enum Busy), and how far down he works, 0 to 1
   int cast = 0; bool howl = false, rattle = false;          // cast: open the hand, 1 the shield (which frees it to grab), 2 the weapon
 };
 struct Wound { int bone; Vec3 bind, nrm; float flow, area; bool artery; float t; };
@@ -90,6 +92,8 @@ public:
   float floorAt(Vec3 p, float up = 1.f);
   void bot(int man, float skill, float aggression, int target);
   void smash(int obj, Vec3 p, Vec3 dir, float energy);
+  void arm(int man, int weaponModel, int shieldModel); // what is in his hands from now on: -1 nothing, -2 as it was
+  Obj *grip(Fighter &f, int model, bool right);
   void remove(int obj); void clearAll(); int addPlace(std::unique_ptr<Model> m, Vec3 pos);
   void letFall(int man, bool weapon) { drop(*men[man], weapon); }
   Vec3 bladeTip(const Obj &w) const; Vec3 bladeBase(const Obj &w) const; Vec3 bladeEdge(const Obj &w) const;

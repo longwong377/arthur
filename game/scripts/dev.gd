@@ -78,6 +78,19 @@ func run() -> void:
 				var o: Dictionary = main.week.from_night(main.sim, main.ns); var c := [0, 0, 0, 0, 0, 0]; for x: Dictionary in o.fates: c[int(x.what)] += 1
 				print("   -- ms fates well/hurt/dead/taken/fled/hid ", c, " took ", o.took, " names ", main.guests.names)
 			"morning": var before: Array = main.week.w.info().alive; main._on_with_week(); print("   -- ms alive before ", before, " after ", main.week.w.info().alive, " hour ", main.week.w.info().hour); print("   -- ms log ", str(main.week.w.read("log", main.week.side, 0)).right(700))
+			"hours": # hours:n  n hours go by; fights are reckoned
+				var wh: LampWeek = main.week.w; for i in int(v):
+					if wh.waiting(): wh.settle_fast()
+					else: wh.step()
+				if main.slate: main.slate.refresh()
+			"walk": await main.walk_day() # down into the yard with the week's people
+			"hour": if main.day: main.day.hour()
+			"crowd": # who is where, and whether they got there
+				var c2 := {}; for id: int in main.day.man: var b: int = main.day.man[id]; var q: Dictionary = main.sim.man(b); var o2: Dictionary = main.sim.day_of(b); var k2: Dictionary = main.day.known.get(id, {}); print("   -- ms ", q.name, " ", k2.get("job", ""), " at ", k2.get("placeId", ""), " ", Vector3(q.pos).snapped(Vector3.ONE * 0.1), " there ", o2.get("there"), " down ", q.down, " cause ", q.cause); c2[o2.get("there")] = c2.get(o2.get("there"), 0) + 1
+				print("   -- ms there ", c2, " of the fort ", main.day.known.size())
+			"talk": for id: int in main.day.man: if id != main.day.me(): print("   -- ms ", main.day.known[id].name, " (", main.day.known[id].jobSay, "): ", main.day.say_for(id))
+			"by": # by:job  stand looking at somebody who is doing that
+				for id: int in main.day.man: if main.day.known.get(id, {}).get("job", "") == v and id != main.day.me(): var p2: Vector3 = main.sim.man(main.day.man[id]).pos; main.hero.active = false; var y2: float = main.sim.man(main.day.man[id]).yaw; get_viewport().get_camera_3d(); main.tcam.make_current(); main.tcam.look_at_from_position(p2 + Vector3(sin(y2 + 0.7), 0.35, cos(y2 + 0.7)) * 3.1, p2 + Vector3(0, 0.1, 0)); break
 			"unprobe": main.place.probe.queue_free()
 			"probe": main.place.reflect()
 			"pick": main._picked(v)

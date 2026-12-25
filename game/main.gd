@@ -35,6 +35,7 @@ var worn := false # a night leaves holes: the next fight starts from the fort as
 var ns := {}
 var week: WeekRun ## the eight days being lived, or null
 var slate: CanvasLayer ## the command view over them
+var day: DayWalk ## the fort between fights, when you are down in it
 var guests := {} ## the people the week sends into tonight
 var heir := -1
 var gone_t := 0.0
@@ -133,6 +134,7 @@ func _company() -> String: ## the people beside you tonight, by name and by trad
 	return "; ".join(l) + "."
 
 func _asked(what: String) -> void:
+	if day and day.on and not paused: day.asked(what); return
 	if not night or paused or state != FIGHT: return
 	if what == "use":
 		if heir >= 0: _carry_on(); return
@@ -175,20 +177,44 @@ func live_week(s: int, rank: int, again := false) -> void: ## eight days from th
 	command_view()
 
 func command_view() -> void:
+	_day_over()
 	night = false; ns = {}; guests = {}; hero.active = false; hero.id = -1; state = TITLE; tcam.make_current(); _spar(); ui.clear(""); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; week.save()
 	if slate: slate.queue_free()
 	slate = CommandView.new(); slate.closed.connect(_leave_week); slate.night_asked.connect(_week_night); add_child(slate); slate.open(week.w, week.side)
 
+func walk_day() -> void: ## down off the slate and into the yard, on your own feet (4.1)
+	if busy: return
+	busy = true; if slate: slate.queue_free(); slate = null
+	ui.clear(""); ui.dark.modulate.a = 1.0; for i in 3: await get_tree().process_frame
+	side = "roman"; night = false; ns = {}; guests = {}; if worn: _raise()
+	worn = true; men.clear(); picture(); day = DayWalk.new(self, week); add_child(day); day.fight.connect(_week_night); day.slate.connect(to_slate); day.ended.connect(to_slate); mood = day.mood(); picture(); place.dress(); log_.clear(); trail.clear(); over_t = -1; clock = 0; speed = 1; paused = false; heir = -1; gone_t = 0
+	busy = false; if not day.start(): _day_over(); ui.say("There is nobody for you to be.", 4.0); command_view(); return
+	for i in sim.men(): men.append(i)
+	view.sync(0); view.settle(); hero.calm = true; hero.take(day.man[day.me()], -1); hero.active = true; hero.cam.make_current(); hero.see(1.0); state = FIGHT
+	if DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	var i := week.w.info() as Dictionary; ui.say("Day %d, %02d:00. %s\nF speak, lend a hand, sleep   Tab the slate   Z let the time go by" % [int(i.day), int(i.clock), moods.now.title], 7.0)
+
+func _day_over() -> void: if day: day.stop(); day.queue_free(); day = null; hero.calm = false; ui.prompt.text = ""
+func set_day() -> void: if day and day.mood() != mood: set_mood(day.mood())
+func to_slate() -> void: _day_over(); command_view()
+
 func _leave_week() -> void:
+	if week and week.side == 0 and not week.w.over() and int(week.w.read("status", 0).get("playerDead", 0)) == 0: walk_day(); return
+	quit_week()
+
+func quit_week() -> void:
+	_day_over()
 	if week: week.save()
 	if slate: slate.queue_free(); slate = null
 	go_title()
 
 func _week_night(f: Dictionary) -> void: ## a fight has come to you. In the yard if it is at the fort, otherwise reckoned
+	var walking := day != null; _day_over()
 	if not f.has("zones"): f = week.w.due()
 	if week.at_fort(f): guests = week.to_night(f)
 	if guests.is_empty() or guests.names[0].is_empty() or guests.names[1].is_empty(): # ground that is not built yet, or nobody left to meet
 		guests = {}; week.w.settle_fast(); if slate: slate.back("It is over. Read what happened.")
+		elif walking: command_view(); slate.back("It is over. Read what happened.")
 		return
 	if slate: slate.queue_free(); slate = null
 	set_mood("storm_night" if float(f.get("rain", 0)) > .25 or float(f.get("fog", 0)) > .4 else "moon_night"); start_night("roman" if week.side == 0 else "briton")
@@ -203,10 +229,13 @@ func _picked(w: String) -> void:
 	match w:
 		"roman", "briton": start(w)
 		"night_roman", "night_briton": start_night(w.trim_prefix("night_"))
+		"again" when day: pause(false)
 		"again":
 			if ns.is_empty(): start(side)
 			else: start_night(side)
-		"title": week = null; guests = {}; go_title()
+		"title":
+			if day: _day_over(); quit_week()
+			else: week = null; guests = {}; go_title()
 		"week_roman", "week_briton": live_week(0 if w == "week_roman" else 1, 2)
 		"week_on": live_week(0, 2, true)
 		"week_go": _on_with_week()
@@ -249,6 +278,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			if state == FIGHT: pause(not paused)
 			elif ui.here == "settings": _picked("back")
 		elif e.physical_keycode in hero.keys.use and night and heir >= 0 and not hero.active and state == FIGHT and not paused: _carry_on()
+		elif day and day.on and e.physical_keycode in hero.keys.slate and not paused: to_slate()
+		elif day and day.on and e.physical_keycode in hero.keys.settle and not paused: day.settle()
 		elif e.physical_keycode in hero.keys.feedback and state == FIGHT and not paused: feedback()
 		elif e.physical_keycode in hero.keys.slow and state == FIGHT and not paused and over_t < 0: speed = 1.0 if speed < 1.0 else 0.35; ui.say("Slow practice. T again for full speed." if speed < 1.0 else "Full speed.", 2.5)
 		elif e.physical_keycode in hero.keys.mood and state == FIGHT and not paused: var all := moods.all.keys(); set_mood(all[(all.find(mood) + 1) % all.size()]); ui.say(moods.now.title, 2.5)
@@ -263,7 +294,10 @@ func _process(delta: float) -> void:
 		sim.advance(delta, speed); hear(sim.events())
 	if night and state != TITLE and not paused: _watch(delta); build.tick(); if build.on: ui.prompt.text = build.words()
 	elif not night and not build.parts.is_empty(): build.clear()
-	if not busy: ui.dark.modulate.a = move_toward(ui.dark.modulate.a, 0.0, delta * 0.8)
+	if day and day.on and not paused:
+		for i in sim.men(): if i >= men.size(): men.append(i)
+		day.tick(delta); if day and day.on: ui.prompt.text = day.words(); for q: Array in sim.night_state().get("said", []): ui.hear(sim.man(q[0]).name, q[1])
+	if not busy and not (day and day.asleep): ui.dark.modulate.a = move_toward(ui.dark.modulate.a, 0.0, delta * 0.8)
 	view.sync(delta); place.tick(delta, moods.now.fire)
 	var me := {}
 	if state != TITLE: hero.see(delta); me = hero.info; moods.follow(hero.cam.global_position)
@@ -306,6 +340,7 @@ func describe(e: Array) -> String:
 	return ""
 
 func _referee(delta: float) -> void:
+	if day: return
 	if night:
 		if over_t >= 0 and state == FIGHT:
 			over_t += delta; if over_t > 3.0: _end_night()
