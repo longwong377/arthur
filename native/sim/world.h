@@ -21,7 +21,7 @@ struct Obj {                                // anything made of voxels
   int use = 0;
   int id = 0; Model *model = nullptr; const struct SweepIndex *index = nullptr; Volume vol; Body *body[16] = {}; Vec3 com[16]; int alias[16]; int nb = 1; std::string name;
   int fighter = -1, owner = -1;             // whose body it is; who is holding it
-  int from = -1; float fromT = -9; // who last threw it or let it fall, and when
+  int from = -1; float fromT = -9, ran = 0; // who last threw it or let it fall, and when
   int kind = 0;                             // 0 prop, 1 person, 2 weapon, 3 shield or bow, 4 building, 5 ladder, 6 gate leaf, 7 ram, 8 timber (rooted: built into something), 9 arrow or shot
   int gate = -1; int who = -1, since = -1; // whose remains these are, by their number in the week; since: the hour it came to lie here
   bool alive = true, rooted = false; float radius = 1; Vec3 centre; int parentObj = -1;
