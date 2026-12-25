@@ -19,7 +19,7 @@ struct Obj {                                // anything made of voxels
   int id = 0; Model *model = nullptr; const struct SweepIndex *index = nullptr; Volume vol; Body *body[16] = {}; Vec3 com[16]; int alias[16]; int nb = 1; std::string name;
   int fighter = -1, owner = -1;             // whose body it is; who is holding it
   int kind = 0;                             // 0 prop, 1 person, 2 weapon, 3 shield, 4 building, 5 ladder, 6 gate leaf, 7 ram, 8 timber (rooted: built into something)
-  int gate = -1;
+  int gate = -1; int who = -1, since = -1; // whose remains these are, by their number in the week; since: the hour it came to lie here
   bool alive = true, rooted = false; float radius = 1; Vec3 centre; int parentObj = -1;
   float base = 0, tip = 0, width = 0, thick = 0, point = 1, edges = 2, mass = 1; Vec3 pa, pb; bool havePrev = false;
   std::vector<Ref<JPH::Constraint>> joints;
@@ -112,7 +112,12 @@ public:
   V2 aimAt(const Fighter &f, Vec3 x, int type, float &along) const; // which way to point, so that the blade passes through x; along: how far down the blade x will meet it
   JPH::PhysicsSystem *ps = nullptr;
   void stow(Fighter &f, bool away);
+  // what a place remembers (7.6): every cut, burn and stain in its walls, what stands or lies in it, and the dead where they fell
+  std::vector<uint8_t> keepScars(int place, class Works *k, int hour, const std::function<bool(const Obj &)> &skip = nullptr);
+  struct Laying { std::function<int(const std::string &)> model; std::function<bool(int who)> lying; int hour = 0; bool gates = true; int things = 0, dead = 0, timbers = 0, cuts = 0; };
+  bool layScars(int place, class Works *k, const uint8_t *d, size_t n, Laying &how);
 private:
+  Body *limb(Obj &o, int i, Vec3 org, Quat R, int grp);
   friend class Works;
   void hands(Fighter &f); bool seek(Fighter &f, Vec3 &at, Body *&b, int &kind); void lever(Fighter &f, Vec3 force, Vec3 at); bool footwork(Fighter &f, Obj &o, int bone, Vec3 p, float v); void shove(Fighter &f, Fighter &v, Vec3 p); void lodge(Fighter &f, Obj &o, Body *b, Vec3 p, float force); void forget(int obj);
   bool climb(Fighter &f); void reach(Fighter &f, int up, Vec3 target, Vec3 pole, bool leg, float tq); void haul(); void shoveLadders(Fighter &f); void landed(Fighter &f, int bone, Vec3 p, float v);
