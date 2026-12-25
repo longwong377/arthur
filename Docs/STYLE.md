@@ -2,6 +2,12 @@
 
 Written from the reference pictures in `/Reference` and Section 18. Work from this guide, not from the pictures, so the game never drifts toward one scene. The pictures are the **minimum**, and their interface is ignored.
 
+## What we never take from the pictures (master prompt 18.1)
+
+"The reference is a style sample, not a scene to rebuild." Take the voxels, the texture, the outlines, the depth, the weight and the quality. **Never as a rule:** a stone wall, a tower, a brazier, a red banner with a wreath, night, rain, blue-grey mist, orange against blue, a Roman in a red cloak, that camera, that layout.
+
+The first yard and the first fort broke this (the owner saw it at once). They are being replaced by forts made from seeds (14.1). Test for any new place: put it beside the pictures. If someone could mistake one for the other, redo it.
+
 ## The one look
 
 1. **Very fine voxels.** People about 5 to 6 mm on the surface, things 4 to 12 mm, buildings 2 to 5 cm. They show as stepped edges, chipped corners and faceted limbs. If anyone says Minecraft or Roblox, it has failed.

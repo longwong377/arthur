@@ -11,6 +11,8 @@ func run() -> void:
 			"wait":
 				for i in int(float(v) * 24): main.sim.advance(0.0417, main.speed); main.hear(main.sim.events()); main._referee(0.0417)
 				if main.night: main._watch(0.0)
+				for i in 6: main.view.sync(0.0)
+				main.place.tick(0.05, main.moods.now.fire)
 			"watch": var m: Dictionary = main.sim.man(int(v)); main.hero.id = int(v); main.hero.yaw = m.yaw; main.hero.info = m; main.hero.look = m.pos; print("   -- ms ", v, " ", m.name, " at ", m.pos, " climb ", m.climb, " t ", main.ns.get("t", 0))
 			"status": print("   -- ms ", main.ns)
 			"frames":

@@ -1,0 +1,12 @@
+#!/usr/bin/env python3
+"""Refuses a commit that does not say which part of the master prompt it serves. Shows that a section was named, not that it was obeyed."""
+import os, re, sys
+msg = open(sys.argv[1]).read(); m = re.search(r"^Sections: *(.+)$", msg, re.M)
+if re.match(r"Merge ", msg): sys.exit(0)
+if not m: sys.exit("No 'Sections: ...' line. Which part of the master prompt does this serve? (see CLAUDE.md)")
+if m[1].startswith("none"): sys.exit(0 if re.match(r"none \(.+\)", m[1]) else "Say why: Sections: none (reason)")
+doc = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../Docs/MASTER_PROMPT.md")
+if os.path.exists(doc):
+    have = set(re.findall(r"^#+ (\d+(?:\.\d+)?)", open(doc).read(), re.M)); bad = [s for s in re.findall(r"\d+(?:\.\d+)?", m[1]) if s not in have]
+    if bad or not re.search(r"\d", m[1]): sys.exit("Not in the master prompt: " + (", ".join(bad) or m[1]))
+else: print("note: Docs/MASTER_PROMPT.md is missing, section numbers not checked")
