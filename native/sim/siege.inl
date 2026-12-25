@@ -2,7 +2,7 @@
 // Everything here is force on bodies: a ladder leans because it leans, and falls because someone kicked it.
 
 void World::put(Fighter &f, Vec3 p) { Body *b = f.body->body[PELVIS]; if (!b) return; p.SetY(floorAt(p + Vec3(0, 1, 0)) + f.stand + .02f); Vec3 d = p - Vec3(b->GetCenterOfMassPosition()); auto &bi = ps->GetBodyInterfaceNoLock(); auto shift = [&](Body *q) { if (!q) return; bi.SetPosition(q->GetID(), q->GetPosition() + RVec3(d), EActivation::Activate); if (!q->IsStatic()) q->SetLinearVelocity(Vec3::sZero()); };
-  for (Obj *o : {f.body, f.weapon, f.shield}) if (o) { for (auto *q : o->body) shift(q); o->centre += d; o->hasPrev = false; } shift(f.ghostR); shift(f.ghostL); for (auto &q : f.foot) { q.pos += d; q.from += d; q.to += d; } f.gnd = f.flo = f.flo0 = p.GetY() - f.stand; f.gv = f.air = 0; f.climb = 0; }
+  for (Obj *o : {f.body, f.weapon, f.shield}) if (o) { /* what hangs on him follows by itself */ for (auto *q : o->body) shift(q); o->centre += d; o->hasPrev = false; } shift(f.ghostR); shift(f.ghostL); for (auto &q : f.foot) { q.pos += d; q.from += d; q.to += d; } f.gnd = f.flo = f.flo0 = p.GetY() - f.stand; f.gv = f.air = 0; f.climb = 0; }
 bool World::way(Vec3 a, Vec3 d) const { Vec3 q = Vec3(d.GetZ(), 0, -d.GetX()).NormalizedOr(Vec3(1, 0, 0)); for (float o : {0.f, .1f, -.1f, .2f, -.2f, .28f, -.28f}) if (ray(a + q * o, d) <= 1) return false; return true; }
 float World::ray(Vec3 a, Vec3 d, Vec3 *n) const {        // against what stands still; 2 when nothing is hit
   RRayCast r{RVec3(a), d}; RayCastResult h; const auto &q = ps->GetNarrowPhaseQueryNoLock();
