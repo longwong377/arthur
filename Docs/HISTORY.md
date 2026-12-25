@@ -200,6 +200,27 @@ Repairs in reused stone, blocked gates and leaking roofs are right: inscriptions
 - **Horn and bronze lanterns. Documented** (Suffolk find, a part from Caerleon: [The History Blog](https://www.thehistoryblog.com/archives/7329)). One large enough to be "the lamp" of a gate is **Invented**.
 - **Timber gateways** in turf forts: Documented in general, the exact look is reconstruction.
 
+### 4.6c The other fort kinds, measured (for the seeded forts)
+
+All of this comes from search summaries of the pages linked, gathered 2026-12-25. The sites could not be opened from here, so read every figure as **[S]**. No fort in the game copies any one of these: the seed draws inside the ranges.
+
+**On the great Wall, about AD 180.** Documented unless marked.
+- Milecastles inside: 14.3 to 18.7 m by 14.4 to 21.5 m, some long and some wide ([9](https://en.wikipedia.org/wiki/Milecastle_9), [19](https://en.wikipedia.org/wiki/Milecastle_19), [37](https://heritagerecords.nationaltrust.org.uk/HBSMR/MonRecord.aspx?uid=MNA111226), [39](https://heritagerecords.nationaltrust.org.uk/HBSMR/MonRecord.aspx?uid=MNA111212), [48](http://www.gatehouse-gazetteer.info/English%20sites/657.html), [49](https://www.english-heritage.org.uk/visit/places/harrows-scar-milecastle-and-wall-hadrians-wall/history/)). Walls 2.4 to 3.2 m thick. The north wall is the Wall itself.
+- Gates about 2.6 m. In the second century most north gates were narrowed (39: to 1.2 m), some blocked, and most causeways over the ditch dug away ([Symonds](https://www.cambridge.org/core/books/protecting-the-roman-empire/hadrians-wall/FF30D6B817124AA48B166FBA8A6E3471)).
+- Inside varies from one building on a tenth of the yard (35, 50TW) to two barracks that nearly fill it (48). Never fill every yard.
+- The curtain: about 3 m broad or 2.3 m narrow, turf about 6 m at the base. A milecastle built broad meets a narrow curtain with a step you can see. The core is clay and rubble that slumps and is patched.
+- Turrets: two in each mile, about 494 m apart, about 3.5 to 4.1 m inside, set into the curtain. By 180 some stand, some are blocked, some razed.
+- The ditch: about 8.2 by 2.75 m, left out above crags. The berm about 6 m, with rows of pits holding stakes on part of the eastern length ([Vindolanda](https://www.vindolanda.com/blog/fact-file-hadrians-wall)).
+- Height about 4.3 m to the walk: **Debated**. Whether there was a walk or a parapet at all: **Debated** (for: the width, bridge piers, the Rudge Cup; against: nothing direct, and Germany had none; [Hodgson](https://www.deutsche-limeskommission.de/fileadmin/user_upload/HADRIANS_WALL_1999-2009.pdf)). Whether a tower stood over the gate: **Debated**. Render: **Debated**.
+
+**River crossing.** Stone piers and abutments with a timber deck are the safest for 180 ([Piercebridge](https://www.english-heritage.org.uk/visit/places/piercebridge-roman-bridge/history/description/)): spans 10.5 to 12.1 m, about 6 m wide. The first Chesters bridge about 61 m long and 3 m wide ([English Heritage](https://www.english-heritage.org.uk/visit/places/chesters-bridge-abutment-hadrians-wall/history/description/)). Towers stood at the abutments of Willowford and Chesters; their size is not known. Whether Chesters I had arches or a deck: **Debated**.
+
+**Coast.** Milefortlet 21: 14.5 by 18 m inside a 6 m turf rampart, no ditch to seaward ([source](https://en.wikipedia.org/wiki/Milefortlet_21)); coast towers about 6 m square; most of that line was out of use by 180, so ours is one still held (**Invented**). Almost no Roman wharf has been dug in the north ([Cleere](https://www.ancientportsantiques.com/wp-content/uploads/Documents/PLACES/UK-EUNorth/UK-Cleere2007.pdf)): boats on a beach or in an inlet are the honest default, a timber jetty is a reconstruction, a stone quay is **Invented**.
+
+**Mountain pass.** Fortlets: Durisdeer 18 by 24 m inside with a bank 9 m thick and often a single gate ([Canmore](https://canmore.org.uk/site/47285/durisdeer)); Barburgh Mill about 29 by 29 m, two barracks and a six-post gate ([Canmore](https://canmore.org.uk/site/65789/barburgh-mill)); Kinneil about 18 by 21 m; Maiden Castle on Stainmore in stone, the road straight through it ([Historic England](https://historicengland.org.uk/listing/the-list/list-entry/1007183)). Heights and roofs: nothing found.
+
+**Marching camp.** Rampart up to 1.8 m high on a 6 m base, ditch about 1 to 2 m deep; gates are gaps with a short detached bank (*titulum*) outside, not curved ends by 180 ([Rey Cross](https://historicengland.org.uk/listing/the-list/list-entry/1016929)). Stakes 1.25 to 2 m, pointed at both ends. Field ovens and pits in rows ([Kintore](https://scarf.scot/national/roman-scotland-panel-report/roman-case-studies/case-study-kintore-roman-camp/)). Granaries of 29 by 8 m at Corbridge. A depot inside a marching camp: none found, so **Invented** from those parts.
+
 ### 4.7 Punishment
 - **Cudgelling to death (*fustuarium*).** Polybius 6.37-38 [P]: the tribune touches the man with a stick, then his comrades beat or stone him. For sleeping on guard, theft, false witness, throwing away weapons. **Documented for the Republic, Debated for 180.**
 - **Law closer to 180. Documented [P].** *Digest* 49.16, jurists of about 180-230. One, Tarruntenus Paternus, was Commodus' own prefect.
@@ -261,6 +282,13 @@ All checks here are **[S]**: search summaries read on 2026-12-25, pages not open
 - **Shield paint. Invented.** No painted British auxiliary board is known to this sheet. The wheel, moons and rays copy no known unit.
 
 **The cooking pot over the third fire.** Bronze cauldrons of about our date come from Blackburn Mill, Berwickshire (two, holding over 65 objects; late 1st or 2nd century, one rim punched for a strengthening strip) and Carlingwark Loch (one, holding about 100 pieces of metalwork): **Documented**, read in search summaries only `[S]`. https://canmore.org.uk/site/58728/blackburn-mill https://canmore.org.uk/site/64624/carlingwark-loch Both look like offerings, not kitchens. That one hung on a chain from three iron legs over a fort's cooking fire, and the patch on its side: **Invented** until a source is found.
+
+### Too close for the edge
+- Everything but biting and gouging was allowed in pankration, and Sparta allowed even those; strangling and the twisting of limbs were praised: **Documented**, Philostratus, by way of [TOTA](https://www.tota.world/article/3103/) and [olympics.com](https://olympics.com/ioc/ancient-olympic-games/pankration) [S].
+- At Mons Graupius the Batavians struck with shield bosses and stabbed at faces, and the Britons' long swords without points were no use in the press: **Documented**, Tacitus, *Agricola* 36, [Dickinson commentary](https://dcc.dickinson.edu/node/27102) [S].
+- Taking a sword by the blade, and striking with its hilt: shown only in manuals of the fourteenth to sixteenth centuries ([half-sword](https://www.wikipedia.org/wiki/Halfsword)) [S]. **Invented** here, as the master prompt asks for it.
+- A blow with a sword's pommel in this period: no source found. **Invented**.
+- The leap: no source sought. **Invented**, from the master prompt.
 
 ### Shooting and throwing
 Read in search results and summaries, 2026-12-25; the pages marked * were not opened in full. Check before quoting.

@@ -61,6 +61,11 @@ func run() -> void:
 				var f := v.split_floats(","); var g: Dictionary = main.place.plan.meta.gates[0]; main.sim.put_man(main.hero.id, Vector3(g.x + f[0], 0, g.z - 3.2 + f[1])); main.hero.yaw = atan2(-f[0], -f[1]); main.sim.advance(0.04, 1.0); main.hero.info = main.sim.man(main.hero.id); main.hero.look = main.hero.info.chest; main.hero.see(1.0)
 			"foe": # foe:1.1,kind  the other one stands that far in front of you and does nothing
 				var me: Dictionary = main.sim.man(main.hero.id); var o: int = main.men[1]; main.hero.foe = o; var f := Vector3(sin(main.hero.yaw), 0, cos(main.hero.yaw)); main.sim.bot_passive(o, a.size() < 3 or a[2] != "live"); main.sim.put_man(o, Vector3(me.pos) * Vector3(1, 0, 1) + f * float(v))
+			"turned": # the other one shows you his back
+				var o: int = main.hero.foe; main.sim.intent(o, {"yaw": main.hero.yaw}); main.sim.advance(1.0, 1.0)
+			"roll": main.set_process(true); main.hero.cam.make_current() # and on it goes, seen by the player
+			"beside": # beside:90,1.9,0.3  the camera, so many degrees round you, that far off and that much above your chest
+				var f := v.split_floats(","); var me: Dictionary = main.sim.man(main.hero.id); var g: float = deg_to_rad(f[0]) + float(main.hero.yaw); var at: Vector3 = Vector3(me.chest) + Vector3(sin(main.hero.yaw), 0, cos(main.hero.yaw)) * 0.3; main.tcam.make_current(); main.set_process(false); main.tcam.position = at + Vector3(sin(g) * f[1], f[2], cos(g) * f[1]); main.tcam.look_at(at + Vector3(0, 0.12, 0)); main.tcam.fov = 46; main.view.sync(0); main.view.settle(); main.moods.follow(main.tcam.position)
 			"key", "hold", "lift": # key:E  a tap; hold:E and lift:E  the real keyboard path, as if a finger did it
 				for on in ([true, false] if a[0] == "key" else [a[0] == "hold"]):
 					var e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(v); e.keycode = e.physical_keycode; e.pressed = on; Input.parse_input_event(e); await get_tree().process_frame; await get_tree().process_frame
