@@ -81,7 +81,7 @@ struct Fighter {
   int climb = 0, climbObj = -1, climbStep = 0; float climbT = 9, climbS = 0, climbY = 0, climbD = 0; Vec3 climbN{0, 0, 1}, climbP{0, 0, 0}; // 1 a wall, 2 a ladder, 3 going over the top
   float gnd = -99, flo = 0, flo0 = 0, gv = 0, air = 0, ladderT = -9, lastPush = -9, fell = -9; bool lame = false; Hold hold, lodge;
   int shot = -1, shots = 0, nocked = -1, changing = -1; float draw = 0, drawT = 0, loadT = 0, whirl = 0, spin = 0, hurl = 0, hurlT = 9, hurlP = 0, changeT = 0, farUp = 0, shaky = 0; Vec3 string{0, 0, 0}; /* shooting and throwing (missile.inl): what flies and how much of it is left, the one on the string, what he is reaching for; draw: 0 to 1; farUp: how far the arms have come up to it; string: where the fingers are */
-  int tipping = -1; float tipT = 0, scald = 0, scaldT = -9; int load = -1, puts[2] = {-1, -1}; float heldFor = 0, loadGoT = 0, putT = -1, crushT = -9, crushE = 0; bool loadUp = false, loadGo = false; Vec3 loadV{0, 0, 0}; /* a stone in both hands (heave.inl), and what he hung on himself to have them free */
+  int tipping = -1, winding = -1; float tipT = 0, scald = 0, scaldT = -9; int load = -1, puts[2] = {-1, -1}; float heldFor = 0, loadGoT = 0, putT = -1, crushT = -9, crushE = 0; bool loadUp = false, loadGo = false; Vec3 loadV{0, 0, 0}; /* a stone in both hands (heave.inl), and what he hung on himself to have them free */
   int taking = -1; float takeT = 0; int footDo = 0, heldBy = -1, heldHow = 0; float heldT = -9, fear = 0, lungs = 0, howlT = 9, shook = 0; /* footDo: 0 kick, 1 trip, 2 stomp; lungs: where in a breath he is, under half he is drawing it in; shook: how hard he is being dragged; gnd: the ground under the feet; lame: will not stand again tonight */ int pushedBy = -1;
 };
 struct Gate { std::string name; Vec3 at; int leaf[2] = {-1, -1}; int inward = -1; float bar = 0, barMax = 6500; bool barred = true; };
@@ -89,8 +89,9 @@ struct Haul { int obj = -1, n = 0; Vec3 grip[6]; int man[6] = {-1, -1, -1, -1, -
 struct Ride { int obj, onto, bone; Mat44 rel; bool worn; }; // something that goes where something else goes: a sword at a hip, an arrow in a shoulder
 struct Missile { int obj = -1, by = -1, passed = -1; Vec3 at{0, 0, 0}, v{0, 0, 0}, spin{0, 0, 0}; Quat q{0, 0, 0, 1}; float t = 0, drag = 0; bool point = true; }; // at: its point, or its middle if it tumbles
 struct Pot { int obj = -1, frame = -1, by = -1; Vec3 at{0, 0, 0}, out{0, 0, 1}; float litres = 0, full = 0, hot = 0, owe = 0, said = -9, byT = -9; bool lit = false; }; // pot.inl
+struct Trap { int obj = -1, frame = -1, by = -1; Vec3 at{0, 0, 0}, out{0, 0, 1}, sill{0, 0, 0}; bool set = false; float wind = 0, sprungT = -9; }; // snare.inl
 struct Water { Vec3 at, v; float litres, hot, t; int by; };
-struct Stats { int stones = 0, stoned = 0, scalded = 0; int cuts = 0, slaps = 0, armor = 0, shield = 0, clash = 0, severed = 0; double maxSpeed = 0; };
+struct Stats { int stones = 0, stoned = 0, scalded = 0, snared = 0; int cuts = 0, slaps = 0, armor = 0, shield = 0, clash = 0, severed = 0; double maxSpeed = 0; };
 
 class World {
 public:
@@ -111,6 +112,7 @@ public:
   int loose(const Fighter &f, float far, int what = 0) const; // the nearest weapon (1), shield (2) or either (0) that nobody holds, and that would be of use to these hands
   void drop(Fighter &f, bool weapon); bool take(int man, int obj);                // he bends for it; it is in his hand a moment later
   void remove(int obj); void clearAll(); int addPlace(std::unique_ptr<Model> m, Vec3 pos);
+  std::vector<Trap> traps; int setTrap(int logModel, int frameModel, Vec3 axle, float yaw); void spring(int trap, int by); bool wind(int man, int trap); void snares(); /* the log on a trip line */
   std::vector<Pot> pots; std::vector<Water> water; std::function<void(Vec3, float)> wetted; int hangPot(int potModel, int frameModel, Vec3 axle, float yaw, float litres, float hot); float potTilt(const Pot &p) const; bool tip(int man, int pot); void boil(); void scald(Fighter &f, int bone, float litres, float hot, int by); // boiling water
   int stoneNear(Vec3 p, float far) const; bool lift(int man, int obj); void heave(int man, Vec3 v); void unload(Fighter &f, Vec3 v); void loads(); Vec3 dropOn(Vec3 from, Vec3 at) const; void crush(Fighter &f, int bone, float E, Vec3 p, Vec3 d, Obj &o); // stones on the wall
   void letFall(int man, bool weapon) { drop(*men[man], weapon); }

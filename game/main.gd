@@ -135,7 +135,8 @@ func start_night(who: String) -> void: ## the whole of it: watch, alarm, walls, 
 	var me := sim.night_start(place.text, Assets.text("data/siege.json"), place.ground, rng.randi() & 0x7fffffff, set_, people, {"lantern": Assets.model(sim, place.models, "lantern"), "wall_stone": Assets.model(sim, place.models, "wall_stone")})
 	var lived: bool = not guests.is_empty(); sim.works_start(Assets.text("data/works.json"), not lived or week.scars.is_empty())
 	if lived: week.lay(sim, place)
-	elif not camp and rng.randf() < 0.6: sim.pots_hang("wall_n", Assets.model(sim, place.models, "wall_pot"), Assets.model(sim, place.models, "wall_fork"), 2) # this garrison had the time for it
+	if not lived and not camp and rng.randf() < 0.45: sim.trap_set("wall_n", Assets.model(sim, place.models, "wall_log"), Assets.model(sim, place.models, "wall_gallows"))
+	if not lived and not camp and rng.randf() < 0.6: sim.pots_hang("wall_n", Assets.model(sim, place.models, "wall_pot"), Assets.model(sim, place.models, "wall_fork"), 2) # this garrison had the time for it
 	for i in sim.men(): men.append(i)
 	view.sync(0); view.settle(); hero.take(me, -1); build.ready_for(0 if who == "roman" else 1); hero.active = true; hero.cam.make_current(); hero.see(1.0); state = FIGHT; ns = sim.night_state()
 	sim.set_gore([0.0, 0.45, 1.0][Settings.data.gore]); if DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

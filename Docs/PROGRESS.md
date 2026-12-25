@@ -14,6 +14,7 @@
 | **The Britons' home and day.** A hillfort and war camp from the same seed as the fort, with your band, the leaders and the clans at their work, talking like themselves | 20 seeds with every place of work reachable on foot; pictures; one run without a picture from home to the attack, home again, saved and reopened |
 | **A fort that falls is finished,** not stormed again: the woods are searched for the last of the garrison | 100 weeks: 26 hours from the fall to the end |
 | **One night at the fort,** from either side: watch, alarm, walls, gate, ladders, ram, fire, fear | Seeds 60 to 62: two held, one taken |
+| **What waits on the wall:** stones to lift and let fall, pots of boiling water to tip, a log on a trip line | Each measured alone, in about thirty whole nights, and in pictures. Not felt by a player |
 | **Building by hand and with a crew:** chalk, then timber, joints and loads | 22 checks, and pictures from chalk to barricade |
 | **Rome raids the Britons' camp, by hand, from either side.** Burn, steal, free or kill, through the gate or over the bank | 32 raids without a picture: burn 8 of 8, free 7 of 8, steal 5 of 8, kill about 2 of 8. In the game from both sides, with pictures of the start and the fight. The leader is hard to get at, which may be too hard |
 | **The country round about:** grown trees, moor, bog, ridged fields, snow | Pictures of three lands in five kinds of light, simple renderer. The full renderer has not been looked at |

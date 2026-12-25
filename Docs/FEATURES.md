@@ -218,7 +218,8 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 | Snapping that can be switched off | Working | Ends, thirds, middles, level, upright, on real timber or on chalk |
 | Real loads, creaking, chalk marks, optional clear view | Partial | Loads, breaking and strain strokes work. No creaking sound yet |
 | Moving parts: hinges, axles, pulleys, levers, counterweights, ropes, latches, trip lines | Not started | |
-| Traps, drop gates, drawbridges, cranes, lifts, channels, alarm lines | Not started | |
+| Traps, drop gates, drawbridges, cranes, lifts, channels, alarm lines | Partial | A log on a trip line and a turning pot hang on the wall as real hinged things. The rest not started, and the player cannot yet build moving parts by hand |
+| Stones and boiling water on the wall [6.1] | Works | Used by the garrison and by the player. Tested whole nights; pictures |
 | Test ideas on a straw man | Partial | A straw man stands in the yard and takes real cuts |
 | Fast enough for eight days; crews build with you | Partial | Four people raise a five-piece barricade in 50 to 75 seconds in most forts tested. One seed (62) leaves a piece unfinished. Roman side only so far |
 | Saved designs | Not started | |

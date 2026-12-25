@@ -302,6 +302,26 @@ def wall_fork():
     return t.build(dict(kind="prop", mass=22))
 
 
+def wall_log():
+    """a short oak log bound with iron on two arms, to swing under a crossbeam. Origin: the middle of the crossbeam. Invented (Docs/HISTORY.md)"""
+    t = Thing(.012); L = 1.2
+    t.add(rod("log", [(-.33, -L, 0), (.33, -L, 0)], .13, 22), WOOD, .03)
+    for x in (-.24, .24): t.add(rod("hoop", [(x - .022, -L, 0), (x + .022, -L, 0)], .139, 22), IRON, .02); t.add(box("arm", (.05, L - .05, .06), (x, -L / 2 + .01, 0)), WOOD, .03); t.add(box("eye", (.066, .13, .15), (x, 0, 0)), IRON, .02)
+    for x in (-.12, .02, .15): t.add(rod("stud", [(x, -L, .10), (x, -L, .165)], .018, 6), IRON, .02); t.add(rod("stud", [(x, -L, -.10), (x, -L, -.165)], .018, 6), IRON, .02)
+    return t.build(dict(kind="prop", mass=32))
+
+
+def wall_gallows():
+    """two posts and a crossbeam on the wall walk, with the cord that holds the log led down to the sill"""
+    t = Thing(.014); ROPE = ("rope", [150, 122, 82], "straw", 0., .2); H = 2.35
+    for s_ in (-1, 1):
+        x = s_ * .68; t.add(box("post", (.11, H + .10, .11), (x, -H / 2 + .05, 0)), WOOD, .03); t.add(box("foot", (.13, .08, .80), (x, -H + .04, -.16)), WOOD, .03); t.add(rod("prop", [(x, -H + .06, -.50), (x, -H + .95, -.03)], .036, 8), WOOD, .03)
+        t.add(rod("lash", [(x, -.10, 0), (x, .02, 0)], .072, 12), ROPE, .02)
+    t.add(rod("beam", [(-.84, 0, 0), (.84, 0, 0)], .046, 14), WOOD, .03)
+    t.add(rod("cord", [(-.62, -.02, .05), (-.60, -1.40, .16), (-.46, -1.80, .33), (.46, -1.80, .33), (.60, -1.86, .20)], .010, 6), ROPE, .02)
+    return t.build(dict(kind="prop", mass=60))
+
+
 def torch():
     t = Thing(.004); S = np.linspace(0, 1, 14); t.add(rod("stick", [(0, -.20 + .52 * k, .005 * math.sin(k * 6)) for k in S], .0145), ASH, .03, -.2, lambda Q, c, r, l, t: np.where((Q[:, 1] > .20) & (patch(Q, .02, 5) > .4), l, c)); C = ("charred", [74, 56, 42], "coal", 0., .4)
     t.add(lathe("head", [(.018, .285), (.030, .315), (.036, .36), (.033, .41), (.018, .445), (.004, .46)], 18), C, .012, 0, lambda Q, c, r, l, t: np.where((patch(Q * [1, 1.4, 1], .016, 9) + 1.6 * (Q[:, 1] - .37) > .66), t.pal.ramp("ember", [255, 112, 26], "ember", 1., .3)[(patch(Q, .010, 2) * 4).astype(int).clip(0, 3)], np.where(np.sin(Q[:, 1] * 330 + 60 * Q[:, 0]) > .7, l, c)))
@@ -411,7 +431,7 @@ def dummy():
     st = lambda Q, c, r, l, t: np.where(np.abs(np.sin(Q[:, 1] * 24)) < .13, t.pal.ramp(*ROPE)[1], np.where(patch(Q * [1, .22, 1], .012, 4) > .86, r[0], c)); t.add(lathe("torso", [(.13, .82), (.19, .9), (.21, 1.2), (.23, 1.42), (.12, 1.5)], 22), S, .012, 0, st); t.add(lathe("head", [(.05, 1.49), (.115, 1.56), (.13, 1.68), (.10, 1.79), (.03, 1.83)], 20), S, .012, .08, st); return t.build(dict(kind="prop", rooted=1, mass=40))
 
 
-ALL = dict(cauldron=cauldron, gladius=lambda: sword("gladius"), spatha=lambda: sword("spatha"), longsword=lambda: sword("longsword"), spear=lambda: spear(False), rattle_spear=lambda: spear(True), **{k: (lambda k=k: shield(k)) for k in SHIELDS}, axe=lambda: axe(False), axe_long=lambda: axe(True), knife=knife, javelin=javelin, club=club, hammer=hammer, falx=falx, bow=bow, arrow=arrow, sling=sling, sling_bullet=bullet, sling_stone=stone, wall_stone=wall_stone, wall_pot=wall_pot, wall_fork=wall_fork, torch=torch, carnyx=carnyx, horn=cowhorn, mask_wood=lambda: mask("wood"), mask_bark=lambda: mask("bark"), mask_bone=lambda: mask("bone"), barrel=barrel, crate=crate, pot=pot, stool=stool, brazier=brazier, lantern=lantern, dummy=dummy)
+ALL = dict(cauldron=cauldron, wall_log=wall_log, wall_gallows=wall_gallows, gladius=lambda: sword("gladius"), spatha=lambda: sword("spatha"), longsword=lambda: sword("longsword"), spear=lambda: spear(False), rattle_spear=lambda: spear(True), **{k: (lambda k=k: shield(k)) for k in SHIELDS}, axe=lambda: axe(False), axe_long=lambda: axe(True), knife=knife, javelin=javelin, club=club, hammer=hammer, falx=falx, bow=bow, arrow=arrow, sling=sling, sling_bullet=bullet, sling_stone=stone, wall_stone=wall_stone, wall_pot=wall_pot, wall_fork=wall_fork, torch=torch, carnyx=carnyx, horn=cowhorn, mask_wood=lambda: mask("wood"), mask_bark=lambda: mask("bark"), mask_bone=lambda: mask("bone"), barrel=barrel, crate=crate, pot=pot, stool=stool, brazier=brazier, lantern=lantern, dummy=dummy)
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(out, exist_ok=True); pv = os.environ.get("PREVIEW"); ims = []
     for n in sys.argv[2:] or ALL:

@@ -163,6 +163,7 @@ func lay(sim: LampWorld, place: Place) -> Dictionary: ## called when the ground 
 	return r
 
 const STOOD := ["inner", "stakes", "block", "braces"] ## the numbers of the week that are timber in the yard, in the order the week knows them by
+var traps := {} ## wall -> 1 where a log hangs on a trip line
 var pots := {} ## wall -> how many pots hang there now
 var _models: Dictionary
 var built := {} ## "build place" -> how many times over it stands on the ground as it is now
@@ -179,11 +180,13 @@ func _stand(sim: LampWorld, at: Dictionary) -> void: ## what was ordered on the 
 			for l in range(want, have): sim.works_standing(s, id, l, true)
 			built[key] = want
 			if want > 0 and w.info().dark and not b.stand.get("night", []).is_empty(): sim.works_stand(s, id, 0, 1, true)
-	pots = {}
+	pots = {}; traps = {}
 	for id: String in at: # boiling water, on the walls where it was ordered
 		if float(at[id].get("pots", 0.0)) >= 0.5: pots[id] = sim.pots_hang(id, Assets.model(sim, _models, "wall_pot"), Assets.model(sim, _models, "wall_fork"), 1 if float(at[id].pots) < 0.9 else 2)
+		if float(at[id].get("trap", 0.0)) >= 0.5: traps[id] = sim.trap_set(id, Assets.model(sim, _models, "wall_log"), Assets.model(sim, _models, "wall_gallows"))
 
 func _stood(sim: LampWorld, o: Dictionary, ids: Array) -> void: ## how much of it is left after a night
+	for id: String in traps: if int(traps[id]) > 0 and sim.trap_left(id) < 0.98: o.broke.append({"place": ids.find(id), "by": 5, "minute": 0, "what": "stood", "much": 0.0})
 	for id: String in pots: if int(pots[id]) > 0 and sim.pots_left(id) < 0.98: o.broke.append({"place": ids.find(id), "by": 4, "minute": 0, "what": "stood", "much": sim.pots_left(id)})
 	for b: Dictionary in _shapes():
 		var s := JSON.stringify(b.stand); var f: String = {"brace": "braces"}.get(b.stand.field, b.stand.field)
