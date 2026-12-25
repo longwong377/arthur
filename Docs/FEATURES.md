@@ -1,0 +1,400 @@
+# Features
+
+Every feature in the master prompt, with an honest status. Nothing leaves this list without the owner's approval.
+
+| Status | Meaning |
+|---|---|
+| **Working** | Runs in the game, and was tested or seen working |
+| **Partial** | Some of it works. The note says what is missing |
+| **Not started** | In scope, nothing playable yet |
+| **Postponed** | Approved to wait by the owner (Section 23.6). Only the owner can change these two |
+
+Numbers in brackets are master prompt sections. Last checked: session one.
+
+## Postponed
+
+| Feature | Status | What stays in the current game |
+|---|---|---|
+| Ranked duels [23.6] | **Postponed** | Unranked online and AI duels, practice, replay study, challenges during the siege. Aim and edge help will be off in ranked play |
+| Gladiatorial arena [16.3, 23.6]: pits, a crowd that rewards skill, style and brutality, traps, giant blades, beasts, out-of-history weapons | **Postponed** | Training yard, duels, endless horde last stands, creative mode, all siege combat |
+
+## The fight [8]
+
+| Feature | Status | Notes |
+|---|---|---|
+| Close third person showing footing, wounds, stance | Working | |
+| Complete first-person view | Partial | A first-person camera exists (V). Not tuned, body not checked from inside |
+| Held attack steers the whole swing: line, depth, rotation, redirection at a cost | Partial | "Steered blade" scheme. Feel needs the owner's hands |
+| Tap for a simple cut along your last motion | Working | |
+| Thrust on its own input, hold to aim, release to drive | Partial | Thrust works; hold-to-aim missing |
+| Spear: tapping attack also thrusts | Not started | Spear models exist, not in the cast yet |
+| Guard steers shield or off hand; last pressed is steered | Partial | Guard is steered; the "other hand keeps its place" rule is not checked |
+| Bows, slings, throws: hold to aim, release to loose | Not started | |
+| Separate inputs for grab, kick or shove, change edge or grip | Partial | Kick and shield bash only |
+| Soft focus, never a lock-on | Working | |
+| Three or more switchable control schemes | Working | Steered blade, Drawn strokes, Simple |
+| Help that reads intent, eases off as you improve, can be fixed at any level | Partial | The Simple scheme helps; nothing adapts yet |
+| Win a fight within ten minutes as a beginner | Partial | Bots suggest it is possible. Needs real players |
+| Response under 100 ms | Partial | Body starts moving on the next 120 Hz step. End-to-end screen delay not measured on real hardware |
+| Controller | Partial | Coded, never tried with a real pad |
+| Mouse and keyboard | Working | Remapping missing |
+| VR: whole game, hands move weapons, weight, two-handed grip, shield, bow, throw, grab, shove | Not started | The simulation takes hand targets, so the path is open. **Untested in VR** |
+| VR command view as a model you reach into | Not started | |
+| VR comfort options | Not started | |
+| Cuts, thrusts, parries, clashes | Working | Real contact between real shapes |
+| Feints, ripostes, binds | Partial | Swings can be broken off and answered. Binds are not a skill yet |
+| Edge matters: flat slaps, true edge cuts | Working | Automatic test, every build |
+| Half-swording, pommel strikes, murder strokes, rim strikes | Not started | Needs grip changes |
+| Shield punches | Working | R |
+| Stolen momentum: bounce powers the next strike | Not started | |
+| Real tells: hips, feet, shoulders, breath, eyes; no icons | Partial | Bodies wind up physically. Eyes and breath do not show yet |
+| Real feints sold by weight | Partial | |
+| No invincible dodges; skidding blades | Working | There is no dodge button. Blades glance off armour by angle |
+| Breath timing: strike breathing out, staggered breathing in | Partial | Breath runs out and slows you. Timing missing |
+| Use the crowd: enemies in each other's way and swings | Working | Everyone's blade hits everyone |
+| Impossible saves: bat a knife, catch a spear | Not started | |
+| The leap | Not started | |
+| Grips: limbs, hair, armour, straps, shields, ledges, weapons | Not started | |
+| Throws, trips, tackles, chokes, joint breaks, headbutt, bite, gouge, stomp | Not started | Kicks can topple people |
+| Kick people off walls, down stairs, into fires, onto spikes, through ice | Partial | Kicks move bodies; the yard has no drops, and fire does not burn people yet |
+| Finishers never canned | Partial | Nothing is canned. Finishing the fallen needs grabs |
+| One spear through two men | Not started | |
+| Rare slow motion with an off switch | Partial | T slows time by hand |
+| X-ray views in replays, training, wound care | Not started | |
+| Fighting on ground you changed (beams, doorways, missing stairs) | Not started | Needs building |
+| Impact pause matched to energy, restrained camera, wet crunch | Partial | In. Needs tuning by ear and hand |
+| Exhaustion slows swings, ruins balance, shakes hands | Partial | Slower and weaker. No visible shaking |
+| Silence after a kill | Partial | |
+| Hero moments: quiet, hesitation, stepping back [8.5] | Not started | |
+| Skill from teachers, sparring, masters' moves [8.6] | Not started | |
+| Body grows: strength, wind, reach, scars, lost fingers | Not started | |
+| Gear progression, and take what an enemy wears | Not started | |
+| Mixed fighting styles (8 Roman, 8 Briton) | Not started | |
+
+## Bodies, wounds, gore [9]
+
+| Feature | Status | Notes |
+|---|---|---|
+| Always-active ragdolls that balance, stumble, catch themselves, get up | Working | 1,000+ falls tested without an explosion. About 1 in 24 needs over five seconds to rise |
+| Layers: cloth, armour, skin, fat, muscle, bone, organs | Working | About 1 cm voxels inside, finer surface |
+| Tendons and vessels | Partial | Main arteries matter. Tendons missing |
+| Free cutting: the blade removes exactly what it passes through | Working | |
+| Weak swings stop partway | Working | |
+| Weapons lodge in bone until kicked free | Not started | Blades stop, then slide out |
+| Partial and full decapitation, hanging limbs, rolling heads | Partial | Severing works, pieces keep their armour. Hanging by a strip not checked |
+| Full disembowelment | Not started | Organs exist but are rigid |
+| Broken bones, through the skin, caved helmets, jaws, teeth | Not started | |
+| Impaling and pinning | Not started | |
+| Severed parts are real objects | Working | Kickable. Carrying and throwing need grabs |
+| Blood pulses, weakens, runs, pools, soaks, freezes, steams, slicks, trails, stays on you | Partial | Flow, spurts, stains on bodies and ground. No pooling, freezing, slicking, or washing |
+| Injuries change behaviour: dropped weapons, buckling, collapse | Partial | Wounded arms weaken, weapons drop, blood loss collapses |
+| Switch hands, crawl, clutch, beg, panic, play dead, berserk, last stab | Not started | |
+| You suffer all of it too | Working | Same body code |
+| Wound care: clean, stitch, burn, splint, amputate; infection | Not started | |
+| Permanent scars, missing eye, hook hand | Not started | |
+| Bodies pile, block doors, freeze, sink, are hidden, dragged, burned, buried, used as shields | Partial | They stay and block. The rest is missing |
+
+## Weapons, armour, objects [10]
+
+| Feature | Status | Notes |
+|---|---|---|
+| Real mass, balance, edges | Working | |
+| Stiffness: chip, bend, snap, and broken pieces that work | Not started | |
+| Weapon histories, notches, owners, reforging | Not started | |
+| Armour as separate layers, gaps, wear | Partial | Mail and banded armour block by material and have gaps. No dents, no loose straps |
+| Mail stops cuts but passes blunt force | Partial | |
+| Crushed helmets that blind | Not started | |
+| Shields splinter, trap weapons, grow heavy with javelins | Partial | They are cut and splinter. No trapping |
+| Cloth tears, soaks, freezes, burns, can be grabbed | Partial | Cuts and looks wet. No loose cloth physics |
+| Anything is a weapon | Not started | |
+| Roman gear: mail, banded, oval and curved shields, short and long swords | Partial | Modelled and in play |
+| Roman gear: scale, javelins, daggers, axes, tools, composite bows, slings, whistling shot, engines, Dacian blades, horses, face masks | Not started | |
+| Briton gear: long iron sword, northern shield, rattle spear | Partial | Rattle spear modelled, not carried yet |
+| Briton gear: javelins, slings, knives, axes, clubs, carnyx, drums, bullroarers, chariots, furs, torcs, tattoos, masks, antlers, limed hair, stolen kit | Partial | Torc, paint and hair only |
+| Every warrior has a unique outline, markings, sound | Partial | Four people so far, varied by seed |
+| Out-of-history weapons in creative mode | Not started | |
+
+## Who you fight [11]
+
+| Feature | Status | Notes |
+|---|---|---|
+| They read tells, fall for feints, make mistakes, have styles | Partial | They see late and only what is visible, and differ by skill. Styles are thin |
+| Groups flank, bait, protect, argue, lose nerve | Not started | Up to three can come at once |
+| They know only what they saw or were told, and learn | Partial | In a fight only |
+| Your old self fights with your habits | Not started | |
+| 8 kinds of Britons: spearmen, stalkers, shield-breakers, howlers, climbers, dog-handlers, giants, oath-men | Not started | |
+| 8 kinds of Romans: shield men, archers, veterans, banded legionaries, cavalry, hunters, engineers, centurions | Partial | A banded legionary and a mailed auxiliary exist |
+| Named champions with reasons, no hidden strength | Not started | |
+| Take a champion's weapon, move, mask, head | Not started | |
+| Become a champion; people copy you | Not started | |
+| Call out their best: the ring | Not started | |
+| Charge first and be followed | Not started | |
+| The spared repay, betray, or speak for you | Not started | |
+
+## The dark [12]
+
+| Feature | Status | Notes |
+|---|---|---|
+| Fear in the body, its causes and cures | Not started | |
+| Light pushes fear back; torches matter | Not started | Night is truly dark and lit by real fires |
+| Stealth: light, sound, scent, wind, breath, footprints, birds; surfaces sound different | Partial | Stone and mud footsteps differ |
+| Hide bodies, steal uniforms, passwords, mimicry, snuff torches, cut bells, lie under water | Not started | |
+| Learn and misuse enemy signals | Not started | |
+| Dogs track, warn, refuse | Not started | |
+| Terror: rattles in fog, horn from the wrong side, men as trees, masks, heads, stolen voices, empty barracks, still water | Not started | |
+| Britons make the terror on purpose | Not started | |
+| Being a Briton inside is just as frightening | Not started | |
+| Pacing: dread, relief, discovery, violence, silence | Not started | |
+
+## The eight days [3, 4]
+
+| Feature | Status | Notes |
+|---|---|---|
+| Either side is a complete game | Partial | Either side of a duel |
+| Eight days to hold or destroy the fort, sunrise relief | Not started | |
+| Seeded reason the fort is weak | Not started | |
+| Survivor or new arrival, for each side | Not started | |
+| Starting rank: fighter, leader of eight, in command | Not started | |
+| Nothing scheduled but the end; signs that can be misread | Not started | |
+| Sizes: Handful, Standard, Full garrison | Not started | |
+| Win and lose rules, holding one building counts, early fall plays on | Not started | |
+| Epilogue: what became of everyone | Not started | |
+| After day eight: leave, stay, or start again as a new arrival | Not started | |
+| The place goes on: four outcome paths | Not started | |
+| Fight your own legacy from the other side, as a separate save | Not started | |
+| Meet your old self, never staged | Not started | |
+| Difficulty: Recruit, Soldier, Veteran, Last Man; separate combat, survival, horror; harder rules | Partial | Opponent skill and number only |
+| Something new every hour | Not started | |
+| The first hour | Not started | |
+| Day of about 45 minutes: morning, day, dusk, night | Not started | |
+| Two clocks, the world slowing during a fight | Not started | |
+| Sleep through quiet hours, and be woken | Not started | |
+| Watch duty: post, partner, real sounds, decisions, costs, drowsiness, settling in, no relief, friend asleep | Not started | |
+| The rounds as your rank rises | Not started | |
+| Britons learn a fort by watching | Not started | |
+
+## The two sides [5]
+
+| Feature | Status | Notes |
+|---|---|---|
+| Roman home and its buildings | Partial | One yard with gate, tower and wall walk to look at |
+| Briton home that can grow into a war town | Not started | |
+| Romans follow orders; Britons follow people | Not started | |
+| People, food, materials, morale, visible in the world | Not started | |
+| Ranks, rising, refusing, falling, inheriting | Not started | |
+| Enemy speaks a foreign language you can learn; period languages option | Not started | |
+| The same care for home life on both sides | Not started | |
+
+## The siege [6]
+
+| Feature | Status | Notes |
+|---|---|---|
+| Six ways in and their answers: over, through, under, inside, hunger, nerve | Not started | |
+| Five or more workable approaches to every goal | Not started | |
+| Attack play: gather, scout, plan, prepare, surround, soften, assault, adapt | Not started | |
+| The war table by the fire, showing only what is known | Not started | |
+| Seven kinds of clans, with wants and rivalries | Not started | |
+| Defence play: read signs, plan, build, strike out, hold, fall back and retake | Not started | |
+| The headquarters table | Not started | |
+| Orders: shout and point, hold for more, signals, standing orders, trusted leaders, see why it failed | Not started | |
+| Signals the enemy can learn, copy, silence | Not started | |
+| Design your own engines from ordinary parts | Not started | |
+| Bolt-throwers and stone-throwers, crews, capture | Not started | |
+| Digging, tunnels, counter-mining, water bowl, cave-ins, smoke, flood | Not started | |
+| Land as a weapon: eight kinds of ground | Not started | |
+| Commanders who know, plan, learn, and can be fooled, taken, killed | Not started | |
+| The eleven nights people talk about, only when true | Not started | |
+| Ambush to major assault sizes | Not started | Four fighters at once is the most tried in the game |
+| Great battles: hundreds, growing to thousands | Not started | |
+| Chariots, physical and in every world | Not started | |
+| Mounted combat | Not started | |
+| Crowds that push with weight; collapsing lines | Partial | Bodies push each other |
+
+## Building, running, surviving [7]
+
+| Feature | Status | Notes |
+|---|---|---|
+| Free building from real parts: 13 materials, any length, any angle, real joints | Not started | Materials table and voxel solids are ready |
+| Snapping that can be switched off | Not started | |
+| Real loads, creaking, chalk marks, optional clear view | Not started | |
+| Moving parts: hinges, axles, pulleys, levers, counterweights, ropes, latches, trip lines | Not started | |
+| Traps, drop gates, drawbridges, cranes, lifts, channels, alarm lines | Not started | |
+| Test ideas on a straw man | Partial | A straw man stands in the yard and takes real cuts |
+| Fast enough for eight days; crews build with you | Not started | |
+| Saved designs | Not started | |
+| Salvage the fort to save it | Not started | |
+| Go big between runs | Not started | |
+| The enemy studies your work | Not started | |
+| Jobs, priorities, shifts, areas, standing orders, house rules | Not started | |
+| Authority by rank | Not started | |
+| The command view, slowing or pausing alone | Not started | |
+| Hand off what bores you | Not started | |
+| Making things: eight chains, workshops, visible quality | Not started | |
+| Hunger, thirst, cold, wet, sleep | Not started | |
+| Food: hunt, fish, forage, trade, steal, stretch, poison | Not started | |
+| Room warmth, damp, smoke, draft | Not started | |
+| Filth, sickness, isolation | Not started | |
+| Wounds treated part by part | Not started | Wounds are already tracked by body part |
+| Survive alone outside | Not started | |
+| Six strategies for each side, none always best | Not started | |
+| The place remembers burns, patches, stains | Partial | Within one fight |
+| Name places; trophies, graves, banners, heads | Not started | |
+| A place you'd miss; people move with the place | Not started | |
+| Time-lapse of the eight days, with causes | Not started | |
+| Havoc: everything can be wrecked, partial damage, chain reactions | Partial | Barrels, crates, stools, pots, the post. Not walls, gates or towers |
+| Fire, oil, flood, avalanche, stampede, smoke | Not started | Fire gives light only |
+
+## Your people [13]
+
+| Feature | Status | Notes |
+|---|---|---|
+| Everyone a named person with ties, debts, fears, memories | Partial | Names only |
+| Your own small group, met gradually | Not started | |
+| Leaders on both sides; killing one changes the battle | Not started | |
+| Body, skill, mind, bond and belief traits | Not started | |
+| Twelve skills that improve and show | Not started | |
+| Learning to fight together: cues, trust, loss | Not started | |
+| Moods, breaking in character, marks scratched on walls | Not started | |
+| Create yourself, man or woman, either side | Not started | One woman and three men modelled, all adults |
+| Create and name your people; recorded names and nicknames | Not started | |
+| Paint, engrave, sew, dye, mix gear, carve masks | Not started | |
+| Design banners, shields, colours, paint, horn calls, passwords | Not started | |
+| Lay out and name every building, wall, grave | Not started | |
+| Edit the world: seed, land, season, fort, clans, supplies, people, storyteller, difficulty | Not started | |
+| A dog to raise and train, with a death switch; horses with tempers | Not started | |
+| Love with any adult who could love you back, both sides, marriage, closed door | Not started | |
+| Losing them: habits, slow dying, absence, grief, burial, letters | Not started | |
+| Down, not dead; carry on as one of your own | Not started | |
+| Protected hero and One Life options | Not started | |
+| Captives: rope, carry, march, question, trade, recruit, free; be taken and escape | Not started | |
+| Executions from every side of them | Not started | |
+| Civilians: villages, the crowd at the gate, refugees, what they remember | Not started | |
+
+## The world [14]
+
+| Feature | Status | Notes |
+|---|---|---|
+| Seeds that make a whole shareable world | Not started | Fights already replay exactly from a seed |
+| Eight forts, eight Briton homes, eight lands | Not started | |
+| Places that look composed by hand | Partial | One hand-made yard |
+| Hundreds of seeds tested automatically | Not started | |
+| Seamless region of 3 to 4 km | Not started | Distant hills are scenery |
+| Weather that matters: rain, mist, wind, frost, snow | Partial | Rain, mist, frost and wind are seen and heard. They do not change the rules yet |
+| Any season; storms, aurora, eclipses | Partial | Four skies |
+| Animals living by their own needs | Not started | |
+| No magic inventory | Not started | |
+| Physical work: felling, forging | Not started | |
+| Honest matter: freeze, rot, rust, char | Not started | |
+| The reality test on any object | Partial | Things can be hit, cut, pushed and broken |
+| Thirteen simulations touching each other | Partial | Bodies only |
+| Explain any outcome step by step | Partial | Every death and blow in a fight can be read back |
+| Reasons to leave the walls: ten for each side | Not started | |
+| Dead forts, tombs, circles, caves, wrecks, mines, wolf country, old battlefields | Not started | |
+| The wider empire, tribes, travellers, religion, teases | Not started | |
+| The Chronicle | Not started | |
+
+## The storyteller [15]
+
+| Feature | Status | Notes |
+|---|---|---|
+| Luck, weather, trouble, good news; never plans, never spawns from nowhere | Not started | |
+| Four tempers: Rising, Cruel, Wild, Gentle | Not started | |
+| 200 small, 80 medium, 25 large events, rarely repeating | Not started | |
+| Events collide and depend on people | Not started | |
+| Longer mysteries with human answers | Not started | |
+| Everything remembered | Not started | |
+
+## Ways to play [16]
+
+| Feature | Status | Notes |
+|---|---|---|
+| Eight Days, with all its settings and oaths | Not started | |
+| Open Valley | Not started | |
+| Co-op for up to four, join any time, one clock | Not started | Simulation is separate from pictures and repeats exactly, which co-op needs |
+| Lucerna, with twelve written people | Not started | |
+| Quick Siege in under a minute | Not started | |
+| Battlefield | Not started | |
+| Break My Fort, replays, weekly lists | Not started | |
+| Duels against AI | Working | One to three opponents, three skill levels |
+| Duels online, unranked | Not started | |
+| Endless horde last stands | Not started | |
+| Training yard: lessons, slow practice, replay study | Partial | Slow practice and a straw man |
+| Shared week | Not started | |
+| Creative mode | Not started | |
+| Scenario builder, shared scenarios | Not started | |
+| Photo mode and replays | Not started | |
+| Mod tools and Steam Workshop | Not started | Everything is already data files |
+| No chores, paid advantages, grind, or fear of missing out | Working | A rule, and kept |
+
+## Sound, voice, music [17]
+
+| Feature | Status | Notes |
+|---|---|---|
+| Every place and weather has its own voice | Partial | Wind, rain, fire, birds |
+| Occlusion, distance, delay, rooms, helmets | Partial | Distance only |
+| Ringing ears after a heavy blow | Not started | |
+| Every pair of materials has its own sound | Partial | Steel, shield, armour, flesh, wood, stone, mud. All made by our own code |
+| Bodies and voices in a fight | Not started | Breath and heartbeat only |
+| Battle wall of noise | Not started | |
+| The carnyx as one of the great sounds in games | Partial | A first horn. **Placeholder** |
+| Drums, Roman orders, whistling shot, digging, known voices | Not started | A Roman horn, **placeholder** |
+| Everyone speaks: fully voiced, accents, states, one voice for life | Not started | |
+| Foreign speech and honest subtitles | Not started | |
+| Original soundtrack grown from the world, personal themes, silence | Partial | One title drone, **placeholder** |
+| The sound test | Not started | |
+
+## Art [18]
+
+| Feature | Status | Notes |
+|---|---|---|
+| Very fine voxels, never big blocks | Working | |
+| Bold stepped outlines that thin and fade with distance | Working | |
+| Clear bands of light over rich texture | Working | Strength is a setting |
+| Soft air, sharp things | Working | |
+| Realistic proportions and movement | Partial | Built from CC0 human shapes. Walking needs work |
+| One rendering style, always | Working | |
+| Owner's request: sky-image lighting, physical materials with normal and roughness maps, contact shadows, atmospheric depth, screen reflections, film tone mapping, bloom, temporal anti-aliasing, motion blur, on every object | Partial | All in on desktop. The mirror-ball reflection probe is off because of an open bug. Browser has a smaller set |
+| Twelve scene moods | Partial | Rainy night, frost at dawn, summer noon, ember dusk |
+| Night dark but readable | Working | |
+| One wind moves everything | Partial | Grass, trees, banners, smoke, rain. Cloaks and hair missing |
+| Snow deforms, mud builds up, cloth soaks, frost grows, breath hangs | Partial | Wet and frosted surfaces only |
+| Composition rules for made and generated places | Partial | |
+| Beauty test: twenty views, ten seeds | Partial | Four moods, fixed views, by script |
+| No shimmer, crawl or pop | Partial | Temporal smoothing in; not judged on a real screen |
+
+## Interface [19]
+
+| Feature | Status | Notes |
+|---|---|---|
+| Clean screen in your own body | Working | |
+| Body tells you: breath, posture, shaking, limping, dulled hearing | Partial | Breath, heartbeat, blood at the edge of sight |
+| Take stock with one button | Not started | |
+| Command view | Not started | |
+| Plans made on tables in the world | Not started | |
+| Building marks in the world | Not started | |
+| Find your way by the world itself | Not started | |
+| Goals on a tablet or in talk | Not started | |
+| Optional help: health, compass, objective, tells, subtitles, contrast, colour, remapping, one-handed, camera | Partial | Hints, text size, camera and shake settings |
+| Gore controls: separate settings, streamer mode | Partial | One setting with three levels |
+
+## Technology and release [21 to 23]
+
+| Feature | Status | Notes |
+|---|---|---|
+| Simulation separate from graphics | Working | Runs in tests with no picture |
+| Four levels of detail for people | Not started | Visual detail levels only |
+| Terrain and structures as voxels | Partial | The yard is voxels, but cannot be broken yet |
+| Blender scripts for every model, kept in the repo | Working | |
+| Fixed 120 Hz Jolt physics | Working | |
+| Saves with lasting identities and histories | Not started | Settings are saved |
+| Multiplayer | Not started | |
+| 60 frames a second on a mid-range PC; 90 in VR | Not started | Cannot be measured here. Four quality levels, and an automatic one |
+| Title screen, win, loss, restart | Working | |
+| Feedback key | Working | F8 saves a picture, the last seconds, and a note |
+| Automatic tests | Partial | Combat, falls, skill, repeatability. No saves, network, or run tests |
+| Fast fight model for long simulations | Not started | |
+| Balance, torture, fairness, exploit, place, side, squad and old-self tests | Not started | |
+| Languages, accessibility pass | Not started | |
+| Free demo, Early Access, updates, 1.0, consoles after | Not started | |
+| Steam survey, AI disclosure, licence log | Partial | `LICENCES.md` is kept |
+| Expert reviews and legal checks | Not started | Listed in `OWNER.md` |
