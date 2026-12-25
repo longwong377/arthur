@@ -275,6 +275,11 @@ def stone():
     t = Thing(.002); t.add(lathe("b", [(.001, -.020), (.011, -.016), (.0155, -.004), (.0150, .006), (.010, .016), (.001, .019)], 16), ("pebble", [118, 116, 110], "stone", .05, .3), .012, 0, lambda Q, c, r, l, t: np.where(patch(Q, .008, 3) > .66, l, c)); return t.build(dict(kind="prop", mass=.05, point=.45, width=.028, thick=.024, tip=.018, base=-.018))
 
 
+def wall_stone():
+    """a river boulder of nine kilograms, as much as a man can hold out over a wall (Docs/HISTORY.md: Vegetius 4.8)"""
+    t = Thing(.008); P = [(.012, -.088), (.055, -.078), (.088, -.045), (.106, -.004), (.100, .034), (.074, .066), (.040, .080), (.010, .084)]; t.add(lathe("b", P, 24), ("boulder", [122, 118, 108], "stone", .05, .3), .022, 0, lambda Q, c, r, l, t: np.where(patch(Q, .045, 3) > .70, t.pal.ramp("vein", [150, 146, 134], "stone", .05, .3)[2], np.where(patch(Q, .02, 7) > .72, l, c))); return t.build(dict(kind="prop", mass=9.2))
+
+
 def torch():
     t = Thing(.004); S = np.linspace(0, 1, 14); t.add(rod("stick", [(0, -.20 + .52 * k, .005 * math.sin(k * 6)) for k in S], .0145), ASH, .03, -.2, lambda Q, c, r, l, t: np.where((Q[:, 1] > .20) & (patch(Q, .02, 5) > .4), l, c)); C = ("charred", [74, 56, 42], "coal", 0., .4)
     t.add(lathe("head", [(.018, .285), (.030, .315), (.036, .36), (.033, .41), (.018, .445), (.004, .46)], 18), C, .012, 0, lambda Q, c, r, l, t: np.where((patch(Q * [1, 1.4, 1], .016, 9) + 1.6 * (Q[:, 1] - .37) > .66), t.pal.ramp("ember", [255, 112, 26], "ember", 1., .3)[(patch(Q, .010, 2) * 4).astype(int).clip(0, 3)], np.where(np.sin(Q[:, 1] * 330 + 60 * Q[:, 0]) > .7, l, c)))
@@ -384,7 +389,7 @@ def dummy():
     st = lambda Q, c, r, l, t: np.where(np.abs(np.sin(Q[:, 1] * 24)) < .13, t.pal.ramp(*ROPE)[1], np.where(patch(Q * [1, .22, 1], .012, 4) > .86, r[0], c)); t.add(lathe("torso", [(.13, .82), (.19, .9), (.21, 1.2), (.23, 1.42), (.12, 1.5)], 22), S, .012, 0, st); t.add(lathe("head", [(.05, 1.49), (.115, 1.56), (.13, 1.68), (.10, 1.79), (.03, 1.83)], 20), S, .012, .08, st); return t.build(dict(kind="prop", rooted=1, mass=40))
 
 
-ALL = dict(cauldron=cauldron, gladius=lambda: sword("gladius"), spatha=lambda: sword("spatha"), longsword=lambda: sword("longsword"), spear=lambda: spear(False), rattle_spear=lambda: spear(True), **{k: (lambda k=k: shield(k)) for k in SHIELDS}, axe=lambda: axe(False), axe_long=lambda: axe(True), knife=knife, javelin=javelin, club=club, hammer=hammer, falx=falx, bow=bow, arrow=arrow, sling=sling, sling_bullet=bullet, sling_stone=stone, torch=torch, carnyx=carnyx, horn=cowhorn, mask_wood=lambda: mask("wood"), mask_bark=lambda: mask("bark"), mask_bone=lambda: mask("bone"), barrel=barrel, crate=crate, pot=pot, stool=stool, brazier=brazier, lantern=lantern, dummy=dummy)
+ALL = dict(cauldron=cauldron, gladius=lambda: sword("gladius"), spatha=lambda: sword("spatha"), longsword=lambda: sword("longsword"), spear=lambda: spear(False), rattle_spear=lambda: spear(True), **{k: (lambda k=k: shield(k)) for k in SHIELDS}, axe=lambda: axe(False), axe_long=lambda: axe(True), knife=knife, javelin=javelin, club=club, hammer=hammer, falx=falx, bow=bow, arrow=arrow, sling=sling, sling_bullet=bullet, sling_stone=stone, wall_stone=wall_stone, torch=torch, carnyx=carnyx, horn=cowhorn, mask_wood=lambda: mask("wood"), mask_bark=lambda: mask("bark"), mask_bone=lambda: mask("bone"), barrel=barrel, crate=crate, pot=pot, stool=stool, brazier=brazier, lantern=lantern, dummy=dummy)
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(out, exist_ok=True); pv = os.environ.get("PREVIEW"); ims = []
     for n in sys.argv[2:] or ALL:

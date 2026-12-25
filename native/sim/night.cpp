@@ -134,7 +134,7 @@ void Night::toil(Mind &m) {
 void Night::muster(const Cast &c, const Hands &h) {
   const Json &M = plan["meta"];
   for (auto &g : M["gates"].a) w.addGate(h.thing("gate"), Vec3(g["x"].f(), 0, g["z"].f()), g["w"].f(), g["inward"].i(), g["name"].str());
-  Vec3 L = v3(M["lamp"]); lampObj = h.prop("lantern", L, true); /* an iron let into the walk: an elbow does not send it into the yard */
+  Vec3 L = v3(M["lamp"]); lampObj = h.prop("lantern", L, true); /* an iron let into the walk: an elbow does not send it into the yard */ if (!M.has("home")) heaps(h);
   const uint32_t draw = rng(); roll[0] = musterRoll(c.people, c.names, 0, c.romans, draw); roll[1] = musterRoll(c.people, c.names, 1, c.britons, draw); for (int k = 0; k < 2; ++k) if (c.guests[k].size()) roll[k] = guestRoll(c.people, c.guests[k], k); const int sentries = std::max(2, (int)roll[0].size() / 2); // half of them watch, half sleep
   const Json &posts = M["romans"]["posts"], &beds = M["romans"]["beds"], &start = M["britons"]["start"]; const int np = std::max<int>(1, posts.a.size()), nb = std::max<int>(1, beds.a.size()), ns = std::max<int>(1, start.a.size()); hands = h; baseSkill[0] = c.romanSkill; baseSkill[1] = c.britonSkill; mySide = c.side; for (int k = 0; k < 2; ++k) field[k] = c.field[k] > 0 ? c.field[k] : 1 << 20;
   if (c.day) { day = true; alarm = bell = false; for (size_t k = 0; k < w.gates.size(); ++k) if ((int)k == exit) w.unbar((int)k, false); return; } // by day each comes in where their work is: fetch()
@@ -225,6 +225,7 @@ void Night::flee(Mind &m) {
 #include "raid.inl"
 #include "around.inl"
 #include "stand.inl"
+#include "drop.inl"
 // ------------------------------------------------------------------ what each of them does next
 void Night::mind(Mind &m) {
   Fighter &f = *w.men[m.man]; if (f.dead || m.job == J_GONE || m.job == J_PLAYER) return; Vec3 p = pos(m.man); int s = f.side; if (f.down && m.job != J_SLEEP && m.job != J_WAKE) { f.in.climb = false; if (f.lame && !m.lame) { m.lame = true; ++lame[s]; shout(m.man, s ? "My leg! Help me!" : "I'm hurt! I can't stand!", 7); } return; }
@@ -244,7 +245,7 @@ void Night::mind(Mind &m) {
     int sure = -1; float kn = 0; for (auto &q : minds) if (w.men[q.man]->side == 1 && m.known[q.man] > kn) { kn = m.known[q.man]; sure = q.man; }
     if (m.awake && !alarm && (kn >= 1 || m.heard > .9f)) { alarm = true; alarmT = t; shout(m.man, sure >= 0 && w.men[sure]->climb ? "On the wall! They're on the wall!" : m.heard > .9f ? "The gate! They're at the gate!" : "Britons! To arms!", 15); }
     if (alarm && !bell && kn > .5f && (m.post == nav.find("w3") || r01() < .002f) && m.job != J_SLEEP) m.ringer = true;
-    int foe = foeFor(m, alarm ? 4.2f : 2.6f); if (foe >= 0 && (kn >= 1 || flat(pos(foe), p) < 1.8f)) { fight(m, foe); polite(m); return; } f.bot.target = -1; if (m.ringer && !bell) { if (follow(m, nav.find("w3"), true, false)) { m.useT += DT; if (m.useT > .7f) { ring(m.man); m.useT = 0; } } polite(m); return; }
+    if (stones(m)) { f.bot.target = -1; f.in.guard = false; return; } int foe = foeFor(m, alarm ? 4.2f : 2.6f); if (foe >= 0 && (kn >= 1 || flat(pos(foe), p) < 1.8f)) { fight(m, foe); polite(m); return; } f.bot.target = -1; if (m.ringer && !bell) { if (follow(m, nav.find("w3"), true, false)) { m.useT += DT; if (m.useT > .7f) { ring(m.man); m.useT = 0; } } polite(m); return; }
     if (m.awake && !alarm && kn > .5f && !m.warned) { m.warned = true; shout(m.man, r01() < .5f ? "Who's there?" : "What was that?", 5); } else if (kn < .15f) m.warned = false;
     if (!lamp && m.awake && m.job != J_FLEE && !lampBroken()) { int near_ = -1; float nd = 1e9; for (auto &o : minds) if (w.men[o.man]->side == 0 && up(o.man) && o.awake && o.job != J_FLEE && o.man != player) { float d = (pos(o.man) - fires.back().p).Length(); if (d < nd) { nd = d; near_ = o.man; } } if (near_ == m.man) { if (follow(m, nav.find("w3"), true, false)) { f.in.move = V2(); m.useT += DT; if (m.useT > 3) { use(m.man); m.useT = 0; shout(m.man, "The lamp! Get it lit!", 12); } } polite(m); return; } }
     if (!alarm || (m.job == J_POST && kn < .6f && !bell)) { // on watch: look out, look round, stretch the legs
@@ -343,12 +344,13 @@ std::string Night::canUse(int man) const {
   if (int h = holding(w, man); h >= 0) { Vec3 a, b; return w.objs[w.hauls[h].obj]->kind == 5 && wallAhead(man, a, b) ? "raise the ladder" : "let go"; } for (size_t k = 0; k < w.gates.size(); ++k) { const Gate &g = w.gates[k]; if (flat(p, g.at) < 2.3f && p.GetY() < 2 && (p.GetZ() - g.at.GetZ()) * g.inward > 0 && g.bar > 0) return g.barred ? "lift the bar" : w.gateOpen((int)k) < .12f ? "drop the bar" : "pull the gate shut"; }
   for (auto &h : w.hauls) { const Obj &o = *w.objs[h.obj]; if (h.mode || !o.alive || !o.body[0]) continue; Mat44 M = o.pose().m[0]; for (int i = 0; i < h.n; ++i) if (h.man[i] < 0 && (M * h.grip[i] - p).Length() < 1.5f) return o.kind == 5 ? "take hold of the ladder" : "take hold of the ram"; }
   if (home) { if (f.side == A) { Goal *g = const_cast<Night *>(this)->goalNow(); if (g && const_cast<Night *>(this)->errand(man, 0)) return raid.aim == R_BURN ? "set fire to it" : raid.aim == R_FREE ? "cut them loose" : "take what you can carry"; if (p.GetZ() > nav.n[nav.find("n0")].p.GetZ() - 2.2f && t > 20) return raid.done ? "slip away" : "leave it, and slip away"; } else { if (!alarm) return "wake them all"; for (auto &b : burn) if (flat(b.p, p) < 1.9f && b.heat > 0) return "beat out the fire"; } }
+  if (f.load >= 0) return below(man, 1.6f) >= 0 ? "let it fall on them" : "let go of the stone"; if (int s = w.stoneNear(p - Vec3(0, .8f, 0), 1.25f); s >= 0 && std::abs(w.objs[s]->centre.GetY() - p.GetY() + .85f) < .5f) return "lift the stone";
   if (home) { if (int o = w.loose(f, 1.35f); o >= 0) return "take up the " + calledIt(w.objs[o]->name); if (f.side != A) return ""; }
   if (!home && flat(p, fires.back().p) < (f.side ? 1.7f : 2.4f) && p.GetY() > G.h - .6f) { if (f.side == 0 && !lamp && !lampBroken()) return "light the lamp again"; if (f.side == A && lamp) return "put out the lamp"; }
   if (f.side == 0 && !home && !bell && (p - fires.back().p).Length() < 2.4f) return "ring the bell"; if (f.side == A) for (auto &c : thatch) if (flat(c.p, p) < 3.2f && c.p.GetY() < p.GetY() + 3.5f) { bool b = false; for (auto &q : burn) b |= q.chunk == c.chunk; if (!b) return "throw a brand on the thatch"; } if (int o = w.loose(f, 1.35f); o >= 0) return "take up the " + calledIt(w.objs[o]->name); return "";
 }
 std::string Night::use(int man) {
-  std::string c = canUse(man); Vec3 p = pos(man); if (c.empty()) return c; if (c.compare(0, 7, "take up") == 0) { w.take(man, w.loose(*w.men[man], 1.35f)); return c; }
+  std::string c = canUse(man); Vec3 p = pos(man); if (c.empty()) return c; if (c == "lift the stone") { w.lift(man, w.stoneNear(p - Vec3(0, .8f, 0), 1.25f)); return c; } if (c == "let it fall on them") { letOver(man, below(man, 1.6f)); return c; } if (c == "let go of the stone") { w.heave(man, Vec3(std::sin(w.men[man]->yaw), 0, std::cos(w.men[man]->yaw)) * .5f); return c; } if (c.compare(0, 7, "take up") == 0) { w.take(man, w.loose(*w.men[man], 1.35f)); return c; }
   if (home && (c == "set fire to it" || c == "cut them loose" || c == "take what you can carry")) { errand(man, 3.2f); return c; } if (home && c.find("slip away") != std::string::npos) { slipped = true; return c; } if (c == "wake them all") { alarm = true; alarmT = t; shout(man, "Romans! Up! Everybody up!", 24); return c; } if (c == "beat out the fire") { douse(p, 2.f); return c; }
   if (c == "let go" || c == "raise the ladder") { Haul &h = w.hauls[holding(w, man)]; if (c[0] == 'r') { wallAhead(man, h.foot, h.top); h.mode = 1; h.t = 0; } else for (int &q : h.man) if (q == man) q = -1; return c; }
   if (c.compare(0, 9, "take hold") == 0) { for (auto &h : w.hauls) { const Obj &o = *w.objs[h.obj]; if (h.mode || !o.alive) continue; Mat44 M = o.pose().m[0]; int b = -1; float bd = 1.5f; for (int i = 0; i < h.n; ++i) if (h.man[i] < 0) { float d = (M * h.grip[i] - p).Length(); if (d < bd) { bd = d; b = i; } } if (b >= 0) { h.man[b] = man; break; } } return c; }

@@ -2,7 +2,7 @@
 // What flies is a real object with its weight, its point and its speed. It goes where it was sent, falls as it goes, and what it
 // does on arrival comes from the same materials a sword meets. Nobody's arrow knows whom it is meant for.
 
-static int useOf(const Model &m) { const std::string k = m.meta["kind"].str(), &n = m.name; return k == "bow" ? USE_BOW : k == "sling" ? USE_SLING : k == "arrow" ? USE_SHOT : n == "javelin" ? USE_JAVELIN : k == "spear" ? USE_SPEAR : n == "sling_bullet" || n == "sling_stone" ? USE_SHOT : USE_HAND; }
+static int useOf(const Model &m) { const std::string k = m.meta["kind"].str(), &n = m.name; return n == "wall_stone" ? USE_STONE : k == "bow" ? USE_BOW : k == "sling" ? USE_SLING : k == "arrow" ? USE_SHOT : n == "javelin" ? USE_JAVELIN : k == "spear" ? USE_SPEAR : n == "sling_bullet" || n == "sling_stone" ? USE_SHOT : USE_HAND; }
 
 // ---- things that hang on people, and things stuck in them
 void World::ghost(Obj &o) { auto &bi = ps->GetBodyInterfaceNoLock(); BodyID b = o.body[0]->GetID(); bi.SetObjectLayer(b, L_GHOST); bi.SetMotionType(b, EMotionType::Kinematic, EActivation::Activate); bi.SetLinearAndAngularVelocity(b, Vec3::sZero(), Vec3::sZero()); o.havePrev = false; }

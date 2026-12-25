@@ -15,12 +15,13 @@ enum Ev { EV_SWING, EV_CLASH, EV_CUT, EV_SLAP, EV_ARMOR, EV_SHIELD, EV_STEP, EV_
 struct Event { int type; Vec3 p, d; float e; int a, b, mat, bone; float t; };
 struct V2 { float x = 0, y = 0; V2() {} V2(float a, float b) : x(a), y(b) {} V2 operator+(V2 o) const { return {x + o.x, y + o.y}; } V2 operator-(V2 o) const { return {x - o.x, y - o.y}; } V2 operator*(float s) const { return {x * s, y * s}; } float len() const { return std::sqrt(x * x + y * y); } V2 norm() const { float l = len(); return l > 1e-6f ? V2(x / l, y / l) : V2(0, -1); } };
 
-enum Use { USE_HAND, USE_BOW, USE_SLING, USE_JAVELIN, USE_SPEAR, USE_SHOT }; // what a thing is for: striking with, shooting, slinging, throwing, thrusting; or being shot
+enum Use { USE_HAND, USE_BOW, USE_SLING, USE_JAVELIN, USE_SPEAR, USE_SHOT, USE_STONE }; // what a thing is for: striking with, shooting, slinging, throwing, thrusting; or being shot
 constexpr float BOW = 52, SLING = 44;        // metres a second for an arrow from a full draw, and for a lead shot after a good swing
 struct Obj {                                // anything made of voxels
   int use = 0;
   int id = 0; Model *model = nullptr; const struct SweepIndex *index = nullptr; Volume vol; Body *body[16] = {}; Vec3 com[16]; int alias[16]; int nb = 1; std::string name;
   int fighter = -1, owner = -1;             // whose body it is; who is holding it
+  int from = -1; float fromT = -9; // who last threw it or let it fall, and when
   int kind = 0;                             // 0 prop, 1 person, 2 weapon, 3 shield or bow, 4 building, 5 ladder, 6 gate leaf, 7 ram, 8 timber (rooted: built into something), 9 arrow or shot
   int gate = -1; int who = -1, since = -1; // whose remains these are, by their number in the week; since: the hour it came to lie here
   bool alive = true, rooted = false; float radius = 1; Vec3 centre; int parentObj = -1;
@@ -80,13 +81,14 @@ struct Fighter {
   int climb = 0, climbObj = -1, climbStep = 0; float climbT = 9, climbS = 0, climbY = 0, climbD = 0; Vec3 climbN{0, 0, 1}, climbP{0, 0, 0}; // 1 a wall, 2 a ladder, 3 going over the top
   float gnd = -99, flo = 0, flo0 = 0, gv = 0, air = 0, ladderT = -9, lastPush = -9, fell = -9; bool lame = false; Hold hold, lodge;
   int shot = -1, shots = 0, nocked = -1, changing = -1; float draw = 0, drawT = 0, loadT = 0, whirl = 0, spin = 0, hurl = 0, hurlT = 9, hurlP = 0, changeT = 0, farUp = 0, shaky = 0; Vec3 string{0, 0, 0}; /* shooting and throwing (missile.inl): what flies and how much of it is left, the one on the string, what he is reaching for; draw: 0 to 1; farUp: how far the arms have come up to it; string: where the fingers are */
+  int load = -1, puts[2] = {-1, -1}; float heldFor = 0, loadGoT = 0, putT = -1, crushT = -9, crushE = 0; bool loadUp = false, loadGo = false; Vec3 loadV{0, 0, 0}; /* a stone in both hands (heave.inl), and what he hung on himself to have them free */
   int taking = -1; float takeT = 0; int footDo = 0, heldBy = -1, heldHow = 0; float heldT = -9, fear = 0, lungs = 0, howlT = 9, shook = 0; /* footDo: 0 kick, 1 trip, 2 stomp; lungs: where in a breath he is, under half he is drawing it in; shook: how hard he is being dragged; gnd: the ground under the feet; lame: will not stand again tonight */ int pushedBy = -1;
 };
 struct Gate { std::string name; Vec3 at; int leaf[2] = {-1, -1}; int inward = -1; float bar = 0, barMax = 6500; bool barred = true; };
 struct Haul { int obj = -1, n = 0; Vec3 grip[6]; int man[6] = {-1, -1, -1, -1, -1, -1}; int mode = 0; Vec3 foot, top; float t = 0; bool back = false; float still = 0; }; // 0 carried or lying, 1 being raised, 2 standing
 struct Ride { int obj, onto, bone; Mat44 rel; bool worn; }; // something that goes where something else goes: a sword at a hip, an arrow in a shoulder
 struct Missile { int obj = -1, by = -1, passed = -1; Vec3 at{0, 0, 0}, v{0, 0, 0}, spin{0, 0, 0}; Quat q{0, 0, 0, 1}; float t = 0, drag = 0; bool point = true; }; // at: its point, or its middle if it tumbles
-struct Stats { int cuts = 0, slaps = 0, armor = 0, shield = 0, clash = 0, severed = 0; double maxSpeed = 0; };
+struct Stats { int stones = 0, stoned = 0; int cuts = 0, slaps = 0, armor = 0, shield = 0, clash = 0, severed = 0; double maxSpeed = 0; };
 
 class World {
 public:
@@ -107,6 +109,7 @@ public:
   int loose(const Fighter &f, float far, int what = 0) const; // the nearest weapon (1), shield (2) or either (0) that nobody holds, and that would be of use to these hands
   void drop(Fighter &f, bool weapon); bool take(int man, int obj);                // he bends for it; it is in his hand a moment later
   void remove(int obj); void clearAll(); int addPlace(std::unique_ptr<Model> m, Vec3 pos);
+  int stoneNear(Vec3 p, float far) const; bool lift(int man, int obj); void heave(int man, Vec3 v); void unload(Fighter &f, Vec3 v); void loads(); Vec3 dropOn(Vec3 from, Vec3 at) const; void crush(Fighter &f, int bone, float E, Vec3 p, Vec3 d, Obj &o); // stones on the wall
   void letFall(int man, bool weapon) { drop(*men[man], weapon); }
   Vec3 bladeTip(const Obj &w) const; Vec3 bladeBase(const Obj &w) const; Vec3 bladeEdge(const Obj &w) const;
   // sieges

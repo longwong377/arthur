@@ -264,3 +264,10 @@ Section 9: "Muscles drive a physical skeleton that balances, stumbles, braces, a
 - "The four things that decide everything" (5.3) stand at the top: people, food, materials, morale.
 - "Rank decides how much of the place you run" (5.4). The view offers everything and the simulation refuses in plain words. Someone who is not in command speaks up for a plan, offers to go, or takes their own eight.
 - Own idea: the eight days are scratches on the slate, as "Romans scratch the days into the wall" (3.1), and the hours are lamplit or woad blue. It helps running the place and the night: you see how much light is left without reading.
+
+## Stones from the wall (sections 6.1, 6.7, 2.2, 2.3)
+
+- "Push ladders, cut ropes, stones, boiling water, spears in the gap" (6.1). "Drop stones, tip braziers" (6.7). Heaps of river boulders, 9 kg each, lie on the walk beside each ladder place and by the gate, in every fort.
+- "Everything is a real object with weight, material, and consequences" (2.2). A stone is bent for, lifted by arms with a limit, and tires whoever holds it. Sword and shield are hung on the body first and taken back after. What it does comes from mass and speed at the point of contact: from the wall it kills through a bare head, a helmet or a raised shield takes much of it, a man on a ladder loses his hold, and a metre to the side it does nothing.
+- "Everyone plays by the same rules" (2.3). The player (use key: lift, let fall; attack: throw it outward) and the garrison call the same functions. A defender with nobody in reach, who has seen or heard someone at the foot, goes for a stone. One who stands alone at an empty ladder kicks it away instead. Someone holding a stone when a Briton gets over throws it at him.
+- Own idea: by the next morning the stones are back on the wall, like the arrows. Somebody hauls them; it is not a chore on the slate yet. It serves the siege.

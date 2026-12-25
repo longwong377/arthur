@@ -132,7 +132,7 @@ func start_night(who: String) -> void: ## the whole of it: watch, alarm, walls, 
 	var set_ := {"side": 0 if who == "roman" else 1, "roman_skill": pal if who == "roman" else foe_skill, "briton_skill": foe_skill if who == "roman" else pal, "moon": m.get("moon", 0.1 if m.sky.has("moon") or "night" in mood else 0.95), "wet": m.wet}
 	if not guests.is_empty(): set_.merge({"romans": guests.names[0].size(), "britons": guests.names[1].size(), "roman_skill": guests.skill[0], "briton_skill": guests.skill[1], "field_romans": WeekRun.FIELD[0], "field_britons": WeekRun.FIELD[1], "brk": guests.brk, "length": 420.0 + 6.0 * guests.names[1].size()}, true)
 	if camp: set_.merge({"raid": guests.raid, "field_romans": 12, "field_britons": 15, "length": 300.0}, true)
-	var me := sim.night_start(place.text, Assets.text("data/siege.json"), place.ground, rng.randi() & 0x7fffffff, set_, people, {"lantern": Assets.model(sim, place.models, "lantern")})
+	var me := sim.night_start(place.text, Assets.text("data/siege.json"), place.ground, rng.randi() & 0x7fffffff, set_, people, {"lantern": Assets.model(sim, place.models, "lantern"), "wall_stone": Assets.model(sim, place.models, "wall_stone")})
 	var lived: bool = not guests.is_empty(); sim.works_start(Assets.text("data/works.json"), not lived or week.scars.is_empty())
 	if lived: week.lay(sim, place)
 	for i in sim.men(): men.append(i)

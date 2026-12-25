@@ -143,6 +143,14 @@ func run() -> void:
 			"up": main.to_slate()
 			"down": main._leave_week()
 			"walk": await main.walk_day() # down into the yard with the week's people
+			"until_stone": # on, unseen, until somebody has a stone out over the wall; then the camera looks at them. until_stone:dx,up,dz
+				var o := v.split_floats(","); var at := Vector3(o[0], o[1], o[2]) if o.size() == 3 else Vector3(2.2, 1.0, 2.6); var who := -1
+				for i in 27000:
+					main.clock += 1.0 / 60.0; main.sim.advance(1.0 / 60.0, 1.0); main.hear(main.sim.events()); if main.night: main._watch(1.0 / 60.0)
+					for k: int in main.sim.men(): if main.sim.man(k).get("over", false): who = k
+					if who >= 0 or main.state != main.FIGHT: break
+				if who >= 0: var c: Vector3 = main.sim.man(who).chest; main.tcam.make_current(); main.set_process(false); main.tcam.look_at_from_position(c + at, c + Vector3(0, -.2, .3)); main.tcam.fov = 50.0; main.view.sync(0); main.view.settle(); main.moods.follow(main.tcam.position)
+				print("   -- ms a stone over the wall: ", main.sim.man(who).name if who >= 0 else "nobody", " at ", main.clock)
 			"where": print("   -- ms night ", main.night, " day ", main.day != null, " slate ", main.slate != null, " state ", main.state, " people ", main.men.size(), " mood ", main.mood)
 			"meet": # meet:job  you walk up to somebody doing that, and speak
 				for id: int in main.day.man:
