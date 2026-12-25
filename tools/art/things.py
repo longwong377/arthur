@@ -192,12 +192,21 @@ def brazier():
     t.add(lathe("r", [(.235, .2), (.25, .225)], 26), IRON, .02, 0, lambda Q, c, r, l, t: np.where(np.hypot(Q[:, 0], Q[:, 2]) < .215, 0, c)); return t.build(dict(kind="prop", mass=24))
 
 
+def lantern():
+    # Bronze frame, panes of scraped horn, a timber stand. Small Roman ones are known (Suffolk, Caerleon). One this size is invented.
+    t = Thing(.012); BR = ("bronze", [158, 112, 58], "bronze", .6, .35); HORN = ("horn", [232, 176, 92], "horn", .3, .3); W_ = ("lwood", [96, 70, 46], "wood", 0., .3)
+    for k in range(3): a = k * 2.094 + .5; t.add(box("l", (.05, .84, .05), (.21 * math.cos(a), .40, .21 * math.sin(a)), (.22 * math.sin(a), 0, .22 * math.cos(a))), W_, .03)
+    t.add(lathe("shelf", [(.17, .76), (.20, .765), (.20, .80), (.17, .805)], 24), W_, .03); t.add(lathe("base", [(.15, .805), (.165, .81), (.165, .85), (.14, .855)], 24), BR, .02)
+    hollow = lambda Q, c, r, l, t: np.where(np.hypot(Q[:, 0], Q[:, 2]) < .118, 0, np.where(np.abs(np.sin(np.arctan2(Q[:, 0], Q[:, 2]) * 3)) > .985, t.pal.ramp(*BR)[1], c)); t.add(lathe("panes", [(.138, .85), (.142, 1.0), (.138, 1.15)], 28), HORN, .02, 0, hollow)
+    t.add(lathe("lid", [(.165, 1.15), (.168, 1.175), (.12, 1.225), (.05, 1.255), (.045, 1.29), (.02, 1.30)], 24), BR, .02); return t.build(dict(kind="prop", mass=26))
+
+
 def dummy():
     t = Thing(.012); S = ("straw", [204, 168, 92], "straw", 0., .26); ROPE = ("rope", [112, 78, 42], "straw", 0., .2); t.add(box("post", (.09, 1.75, .09), (0, .85, 0)), WOOD, .03); t.add(box("arm", (1.15, .06, .06), (0, 1.36, 0)), WOOD, .03)
     st = lambda Q, c, r, l, t: np.where(np.abs(np.sin(Q[:, 1] * 24)) < .13, t.pal.ramp(*ROPE)[1], np.where(patch(Q * [1, .22, 1], .012, 4) > .86, r[0], c)); t.add(lathe("torso", [(.13, .82), (.19, .9), (.21, 1.2), (.23, 1.42), (.12, 1.5)], 22), S, .012, 0, st); t.add(lathe("head", [(.05, 1.49), (.115, 1.56), (.13, 1.68), (.10, 1.79), (.03, 1.83)], 20), S, .012, .08, st); return t.build(dict(kind="prop", rooted=1, mass=40))
 
 
-ALL = dict(gladius=lambda: sword("gladius"), spatha=lambda: sword("spatha"), longsword=lambda: sword("longsword"), spear=lambda: spear(False), rattle_spear=lambda: spear(True), shield_oval=lambda: shield("oval"), shield_scutum=lambda: shield("scutum"), shield_north=lambda: shield("north"), barrel=barrel, crate=crate, pot=pot, stool=stool, brazier=brazier, dummy=dummy)
+ALL = dict(gladius=lambda: sword("gladius"), spatha=lambda: sword("spatha"), longsword=lambda: sword("longsword"), spear=lambda: spear(False), rattle_spear=lambda: spear(True), shield_oval=lambda: shield("oval"), shield_scutum=lambda: shield("scutum"), shield_north=lambda: shield("north"), barrel=barrel, crate=crate, pot=pot, stool=stool, brazier=brazier, lantern=lantern, dummy=dummy)
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(out, exist_ok=True); pv = os.environ.get("PREVIEW"); ims = []
     for n in sys.argv[2:] or ALL:

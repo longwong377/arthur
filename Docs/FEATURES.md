@@ -311,7 +311,7 @@ Numbers in brackets are master prompt sections. Last checked: session one.
 | Eight Days, with all its settings and oaths | Not started | |
 | Open Valley | Not started | |
 | Co-op for up to four, join any time, one clock | Not started | Simulation is separate from pictures and repeats exactly, which co-op needs |
-| Lucerna, with twelve written people | Not started | |
+| The hand-made first world, with its written cast [old 16.2] | **Removed by the owner, 2026-12-25** | Every world comes from a seed |
 | Quick Siege in under a minute | Not started | |
 | Battlefield | Not started | |
 | Break My Fort, replays, weekly lists | Not started | |

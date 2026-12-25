@@ -1,3 +1,4 @@
+#include "../sim/site.h"
 #include "lamp.h"
 #include <Jolt/Physics/Collision/RayCast.h>
 #include <Jolt/Physics/Collision/CastResult.h>
@@ -13,6 +14,7 @@ LampWorld::~LampWorld() {}
 void LampWorld::reset() { night.reset(); lamp::Materials m; if (w) m = w->mats; w = std::make_unique<lamp::World>(); w->mats = m; bits.b.clear(); bases.clear(); blockIds.clear(); evAt = evBits = 0; accum = 0; seen = 0; }
 void LampWorld::load_materials(const String &j) { w->mats.load(lamp::Json::parse(S(j))); }
 int LampWorld::add_model(const String &n, const PackedByteArray &b) { return w->addModel(S(n), b.ptr(), b.size()); }
+String LampWorld::make_site(int s, const String &k) { return String::utf8(lamp::makeSite((uint32_t)s, S(k)).c_str()); }
 int LampWorld::build_place(const String &j, const Vector3 &p) { int id = w->addPlace(lamp::buildPlace(lamp::Json::parse(S(j)), w->mats), J(p)); Obj &o = *w->objs[id]; for (size_t pi = 0; pi < o.vol.parts.size(); ++pi) { auto &P = o.vol.parts[pi]; for (int z = 0; z * BN < P.c[2] * 16; ++z) for (int y = 0; y * BN < P.c[1] * 16; ++y) for (int x = 0; x * BN < P.c[0] * 16; ++x) o.vol.dirty.push_back((uint64_t)pi << 48 | (uint64_t)x << 32 | (uint64_t)y << 16 | (uint64_t)z); } return id; }
 void LampWorld::clear_all() { night.reset(); w->clearAll(); evAt = evBits = 0; bits.b.clear(); }
 void LampWorld::touch_all(int id) { Obj &o = *w->objs[id]; for (size_t pi = 0; pi < o.vol.parts.size(); ++pi) { auto &P = o.vol.parts[pi]; for (int z = 0; z * BN < P.c[2] * 16; ++z) for (int y = 0; y * BN < P.c[1] * 16; ++y) for (int x = 0; x * BN < P.c[0] * 16; ++x) { uint64_t k = (uint64_t)pi << 48 | (uint64_t)x << 32 | (uint64_t)y << 16 | (uint64_t)z; if (std::find(o.vol.dirty.begin(), o.vol.dirty.end(), k) == o.vol.dirty.end()) o.vol.dirty.push_back(k); } } }
@@ -84,6 +86,6 @@ Dictionary LampWorld::stats() { Dictionary d; auto &s = w->stats; d["cuts"] = s.
 void LampWorld::_bind_methods() {
 #define B(n, ...) ClassDB::bind_method(D_METHOD(#n, ##__VA_ARGS__), &LampWorld::n)
   B(night_start, "place", "things", "place_obj", "seed", "opts", "people", "props"); B(night_state); B(night_use, "man"); B(night_order, "man", "kind"); B(night_next, "man"); B(night_take, "man"); B(night_stop); B(night_auto);
-  B(reset); B(load_materials, "json"); B(add_model, "name", "bytes"); B(build_place, "json", "pos"); B(ground, "half"); B(make_mesh, "json"); B(touch_all, "obj"); B(clear_all); B(probe, "obj", "pos"); B(spawn_man, "model", "side", "pos", "yaw", "weapon", "shield", "name"); B(spawn_prop, "model", "pos", "yaw", "rooted"); B(bot, "man", "skill", "aggression", "target"); B(bot_passive, "man", "passive"); B(bot_off, "man"); B(intent, "man", "intent"); B(advance, "dt", "speed"); B(step, "n"); B(man, "id"); B(men); B(new_objects); B(object, "id"); B(alive, "id"); B(base_mesh, "obj", "lod"); B(dirty, "obj", "max"); B(dirty_count, "obj"); B(xform, "obj"); B(bone, "obj", "bone"); B(bones, "obj", "origin"); B(events); B(bits_draw, "cap"); B(set_gore, "gore"); B(set_wind, "wind"); B(ember, "pos", "n"); B(smash, "obj", "pos", "dir", "energy"); B(remove, "obj"); B(floor_at, "pos"); B(ray, "from", "to"); B(stats);
+  B(reset); B(load_materials, "json"); B(add_model, "name", "bytes"); B(build_place, "json", "pos"); B(make_site, "seed", "kind"); B(ground, "half"); B(make_mesh, "json"); B(touch_all, "obj"); B(clear_all); B(probe, "obj", "pos"); B(spawn_man, "model", "side", "pos", "yaw", "weapon", "shield", "name"); B(spawn_prop, "model", "pos", "yaw", "rooted"); B(bot, "man", "skill", "aggression", "target"); B(bot_passive, "man", "passive"); B(bot_off, "man"); B(intent, "man", "intent"); B(advance, "dt", "speed"); B(step, "n"); B(man, "id"); B(men); B(new_objects); B(object, "id"); B(alive, "id"); B(base_mesh, "obj", "lod"); B(dirty, "obj", "max"); B(dirty_count, "obj"); B(xform, "obj"); B(bone, "obj", "bone"); B(bones, "obj", "origin"); B(events); B(bits_draw, "cap"); B(set_gore, "gore"); B(set_wind, "wind"); B(ember, "pos", "n"); B(smash, "obj", "pos", "dir", "energy"); B(remove, "obj"); B(floor_at, "pos"); B(ray, "from", "to"); B(stats);
 #undef B
 }

@@ -197,7 +197,7 @@ For Britons, the harder levels mean a stronger garrison, fewer clans, a smarter 
 
 ### 3.8 The first hour
 
-You arrive with the last few men before the road closes, or walk into a camp of clans who've just agreed to fight together. Somebody shows you where to sleep and who snores. A friend teaches you to swing. You eat with the people you'll live with. That night there's a small, frightening fight in the mud. Someone you ate with may not live through it. New tools and dangers are taught by people, in situations you can survive, before they matter. This opening belongs to the suggested first world. Others can start differently, including badly.
+You arrive with the last few men before the road closes, or walk into a camp of clans who've just agreed to fight together. Somebody shows you where to sleep and who snores. A friend teaches you to swing. You eat with the people you'll live with. That night there's a small, frightening fight in the mud. Someone you ate with may not live through it. New tools and dangers are taught by people, in situations you can survive, before they matter. This opening belongs to the seeded world suggested to new players. Others can start differently, including badly.
 
 ---
 
@@ -950,7 +950,7 @@ A seed is a word or number that creates a complete world, playable from either s
 - Generated places must look composed by hand, with landmarks, framing, and empty space
 - **Test hundreds automatically.** Each must be reachable, stable, winnable by either side in eight days, impossible to win by hiding, and distinct
 
-**The first world is made by hand.** See Section 16.2.
+**Every world comes from a seed.** None is made by hand.
 
 ### 14.2 Land, weather, and seasons
 
@@ -1080,29 +1080,9 @@ The main game: either side, any seed, alone or in co-op.
 
 **Co-op** is for up to four on the same side, joining at any time. Each player belongs to the same small group, with their own rank, bonds, and secrets. A joining player takes over someone who already lives there, and a player who dies carries on as another. One player may command while the others lead under them. Everyone shares one clock. It slows when anyone is in a fight, and sleeping through quiet hours needs everyone to agree. If one stands watch, the others can join in or do something else until morning. Carry, stitch, cover, bury, and betray each other.
 
-### 16.2 Lucerna, the first world
+### 16.2 Removed
 
-The hand-made world, and where new players are pointed first. It's a normal eight days with a written cast and scenes that adapt to who is alive. *Lucerna*, "the Lamp," is only the soldiers' nickname for the fort. It was built for five hundred, and about thirty are left. You create your own character, as a survivor or a new arrival.
-
-| Romans | |
-|---|---|
-| Marus, centurion | Asked for help, was refused, and hasn't told anyone |
-| Iarhai, archer | Best shot in the fort, slowly losing his sight |
-| Dacus, swordsman | Carries his grandfather's curved blade |
-| Vindex, Briton scout | His cousin fights for the other side |
-| Cornelia, brewer | Knows everyone's debts |
-| Philon, surgeon | Buried the body under the floor |
-
-| Britons | |
-|---|---|
-| Brica, war leader | Swore to burn the fort, and must hold the clans together to do it |
-| Cunomar, champion | Kind at home. The garrison knows him only by his mask |
-| Senna, mask-maker | Makes the war masks, and knows which ones work |
-| Taran, horn-player | Can imitate any voice he has heard |
-| Veda, cattle-trader | Sells to the fort and spies on it |
-| Old Mori, seer | May be lying about everything |
-
-Any of them can live or die because of you. Names are placeholders for a language consultant.
+The hand-made first world was removed by the owner on 2026-12-25. Every world comes from a seed (Section 14.1). The number stays so the other sections keep theirs.
 
 ### 16.3 Quick play
 
@@ -1385,7 +1365,7 @@ Test each in a small scene before committing.
 5. **Many runs in one world:** what happens after day eight, the time-lapse, fighting your own legacy from either side, seasons, difficulty levels, places to explore, things to do, champions, fighter types, getting stronger, tunnels, and building both homes
 6. **Variety:** more settings, styles, traits, moments, mysteries, havoc, animals, siege situations, and the Chronicle
 7. **Scale:** great battles, cavalry, chariots, soft organs, large worlds
-8. **Lucerna's** written people and scenes
+8. *Removed by the owner: the hand-made first world*
 9. **Quick Siege, Break My Fort, unranked duels, last stands, training yard, online battles, creative mode, mod tools**
 10. **The finish:** performance on screen and in VR, accessibility, languages, polish, release
 
@@ -1448,7 +1428,7 @@ This is the order things go on sale. It is not a build order or a set of phases.
 
 1. **Free demo:** one complete night, as either side
 2. **Early Access:** complete eight-day runs from seeds as either side, Quick Siege, unranked duels, last stands, the training yard, creative mode, and co-op if it's stable
-3. **Updates:** more settings, seasons, and enemies, Break My Fort, great battles, Lucerna's full story, and online battles
+3. **Updates:** more settings, seasons, and enemies, Break My Fort, great battles, and online battles
 4. **Version 1.0:** everything here, VR and romance included. Only the two items in Section 23.6 can wait
 
 - Stability before spectacle. Never replace combat people love without an option and a reason

@@ -13,6 +13,7 @@ class LampWorld : public godot::RefCounted { GDCLASS(LampWorld, godot::RefCounte
 protected: static void _bind_methods();
 public:
   LampWorld(); ~LampWorld();
+  godot::String make_site(int seed, const godot::String &kind);
   void reset(); void load_materials(const godot::String &json); int add_model(const godot::String &name, const godot::PackedByteArray &b); int build_place(const godot::String &json, const godot::Vector3 &pos); void ground(float half); void touch_all(int obj); void clear_all(); godot::Ref<godot::ArrayMesh> make_mesh(const godot::String &json); godot::String probe(int obj, const godot::Vector3 &p);
   int spawn_man(int model, int side, const godot::Vector3 &pos, float yaw, int weapon, int shield, const godot::String &name); int spawn_prop(int model, const godot::Vector3 &pos, float yaw, bool rooted);
   void bot(int man, float skill, float aggression, int target); void bot_passive(int man, bool p); void bot_off(int man);

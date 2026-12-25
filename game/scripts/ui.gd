@@ -81,10 +81,12 @@ func say(t: String, secs := 5.0) -> void: hint.text = t; hint_t = secs
 func title_page(o: Dictionary, keep := "") -> void:
 	clear("title")
 	var l := words("LAST LAMP\nNORTH", 92, BONE, title_font); l.add_theme_constant_override("line_spacing", -18); l.add_theme_constant_override("outline_size", 12)
-	words("The Wall, AD 180. Eight days.", 25, DIM); gap(26)
+	words("North of the Wall, AD 180. Eight days.", 25, DIM); gap(18)
+	words(o.place, 23, BONE); gap(12)
 	choice("The night: hold the fort", "night_roman", 33); choice("The night: take the fort", "night_briton", 33); gap(6)
-	choice("The yard: a fight, as a Roman", "roman", 25); choice("The yard: a fight, as a Briton", "briton", 25); gap(12)
-	choice("Sky:  " + o.mood, "mood", 25); choice("In the yard, against:  " + o.foes, "foes", 25); choice("They are:  " + o.skill, "skill", 25); choice("Controls:  " + o.scheme, "scheme", 25); gap(14)
+	choice("One fight at the gate, as a Roman", "roman", 25); choice("One fight at the gate, as a Briton", "briton", 25); gap(12)
+	choice("Another place", "site", 25)
+	choice("Sky:  " + o.mood, "mood", 25); choice("One fight, against:  " + o.foes, "foes", 25); choice("They are:  " + o.skill, "skill", 25); choice("Controls:  " + o.scheme, "scheme", 25); gap(14)
 	choice("Settings", "settings", 25); if not OS.has_feature("web"): choice("Leave", "quit", 25)
 	gap(10); words(o.how, 20, DIM); done(keep)
 

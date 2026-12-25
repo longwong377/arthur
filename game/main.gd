@@ -28,7 +28,9 @@ var tcam := Camera3D.new()
 var low := false
 var rng := RandomNumberGenerator.new()
 var dev: Node
-var night := false ## a whole night at the fort, not a fight in the yard
+var night := false ## a whole night at the fort, not a fight on the road
+var site := {}
+var worn := false # a night leaves holes: the next fight starts from the fort as it was built
 var ns := {}
 var heir := -1
 var gone_t := 0.0
@@ -43,7 +45,7 @@ func _ready() -> void:
 	if OS.get_environment("SEED") != "": rng.seed = int(OS.get_environment("SEED"))
 	if OS.get_environment("MOOD") != "": mood = OS.get_environment("MOOD")
 	look = Look.new(); add_child(look); cast = Assets.json("data/fighters.json"); sim.load_materials(Assets.text("data/materials.json"))
-	_raise("yard")
+	_new_site()
 	moods = Moods.new(low); add_child(moods); view = WorldView.new(sim); add_child(view)
 	hero = Hero.new(sim); add_child(hero); hero.asked.connect(_asked); add_child(sfx); add_child(ui); ui.picked.connect(_picked)
 	tcam.fov = 46; tcam.near = 0.06; tcam.far = 700; add_child(tcam); var q: MeshInstance3D = hero.cam.get_child(0).duplicate(); tcam.add_child(q)
@@ -51,9 +53,12 @@ func _ready() -> void:
 	look.wear(hero.cam); look.wear(tcam); tcam.make_current(); set_mood(mood); picture(); view.settle(); go_title()
 	if OS.get_environment("DEV") != "": dev = load("res://scripts/dev.gd").new(); dev.main = self; add_child(dev)
 
-func _raise(what: String) -> void: ## a fresh place in a fresh world
-	if place.name_id != "": sim.reset(); view.wipe(); remove_child(place); place.queue_free(); place = Place.new(); sim.load_materials(Assets.text("data/materials.json"))
-	add_child(place); place.build(sim, what, low)
+func _new_site(kind := "") -> void: ## a seed is a whole place: the ground, the fort and why it is weak
+	site = {"seed": int(OS.get_environment("SITE")) if OS.get_environment("SITE") != "" else rng.randi_range(1, 99999), "kind": kind if kind != "" else OS.get_environment("KIND")}; _raise()
+
+func _raise() -> void: ## a fresh place in a fresh world
+	if place.text != "": sim.reset(); view.wipe(); remove_child(place); place.queue_free(); place = Place.new(); sim.load_materials(Assets.text("data/materials.json"))
+	add_child(place); place.build(sim, site.seed, site.kind, low); worn = false
 
 func picture() -> void: ## quality and film settings reach everything from here
 	look.apply(look.pick(), moods, get_viewport()); place.quality(look.q); view.detail(look.q.get("near", 1.0)); moods.apply(mood, place); RenderingServer.global_shader_parameter_set("bands", Settings.data.bands); place.reflect()
@@ -71,22 +76,24 @@ func spawn(who: String, s: int, at: Vector3, yaw: float, i: int) -> int:
 
 func go_title(keep := "") -> void:
 	night = false; ns = {}; ui.prompt.text = ""
-	if place.name_id != "yard": _raise("yard"); picture()
+	if worn: _raise(); picture()
 	state = TITLE; paused = false; hero.active = false; hero.id = -1; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; tcam.make_current(); _spar()
 	_title(keep)
 
 func _title(keep := "") -> void:
-	ui.title_page({"mood": moods.now.title, "foes": ["one of them", "two of them", "three of them"][foes - 1], "skill": SKILL[Settings.data.skill][0], "scheme": hero.conf.schemes[Settings.data.scheme].title, "how": hero.conf.schemes[Settings.data.scheme].how + "\nWASD walk, Shift run, Ctrl low, E thrust, Q kick, R shield, V view, Esc pause."}, keep)
+	ui.title_page({"place": "%s.\n%s   Seed %d" % [place.plan.meta.title, place.plan.meta.story, site.seed], "mood": moods.now.title, "foes": ["one of them", "two of them", "three of them"][foes - 1], "skill": SKILL[Settings.data.skill][0], "scheme": hero.conf.schemes[Settings.data.scheme].title, "how": hero.conf.schemes[Settings.data.scheme].how + "\nWASD walk, Shift run, Ctrl low, E thrust, Q kick, R shield, V view, Esc pause."}, keep)
 
 func _spar() -> void: ## two strangers fight behind the title
 	place.dress(); men.clear(); over_t = -1; var k := rng.randi()
-	var a := spawn(["roman", "auxiliary"][k % 2], 0, Vector3(-1.2, 0, 1.6), PI * 0.5, k / 2 % 4); var b := spawn(["briton", "hillwoman"][k / 3 % 2], 1, Vector3(1.8, 0, 2.2), -PI * 0.5, k / 5 % 4)
+	var st: Array = place.plan.meta.start; var a := spawn(["roman", "auxiliary"][k % 2], 0, Vector3(st[1][0], 0, st[1][1]), 0.0, k / 2 % 4); var b := spawn(["briton", "hillwoman"][k / 3 % 2], 1, Vector3(st[0][0], 0, st[1][1] + 2.6), PI, k / 5 % 4)
 	sim.bot(a, 0.75, 0.7, b); sim.bot(b, 0.75, 0.7, a); view.settle()
 
 func start(who: String) -> void:
-	night = false; ns = {}; side = who; if place.name_id != "yard": _raise("yard"); picture()
+	night = false; ns = {}; side = who; if worn: _raise(); picture()
 	place.dress(); men.clear(); log_.clear(); trail.clear(); over_t = -1; clock = 0; speed = 1; paused = false; state = FIGHT
-	var st: Array = place.plan.meta.start; var me := spawn(who, 0 if who == "roman" else 1, Vector3(st[0][0], 0, st[0][1]), st[0][2], 0); var k := rng.randi()
+	var st: Array = place.plan.meta.start.duplicate(); if who == "roman": st = [[st[1][0], st[1][1], 0.0], [st[0][0], st[0][1], PI]]
+	else: st = [[st[0][0], st[0][1], PI], [st[1][0], st[1][1], 0.0]]
+	var me := spawn(who, 0 if who == "roman" else 1, Vector3(st[0][0], 0, st[0][1]), st[0][2], 0); var k := rng.randi()
 	for i in foes:
 		var kind: String = (["briton", "hillwoman"] if who == "roman" else ["roman", "auxiliary"])[(k + i) % 2]
 		var f := spawn(kind, 1 if who == "roman" else 0, Vector3(st[1][0] + (i - (foes - 1) * 0.5) * 1.9, 0, st[1][1] + (i % 2) * 0.7), st[1][2], 1 + i); sim.bot(f, clampf(SKILL[Settings.data.skill][1] + rng.randf_range(-0.08, 0.08), 0, 1), 0.45 + 0.2 * Settings.data.skill, me)
@@ -95,14 +102,15 @@ func start(who: String) -> void:
 
 func start_night(who: String) -> void: ## the whole of it: watch, alarm, walls, gate, fear, dawn
 	if busy: return
-	busy = true; ui.clear(""); ui.dark.modulate.a = 1.0; ui.say("The lamp is lit. Night comes down on the Wall." if who == "roman" else "Dark. No talking now.", 6.0); ui.hint.modulate.a = 1.0
+	busy = true; ui.clear(""); ui.dark.modulate.a = 1.0; ui.say(place.plan.meta.story if who == "roman" else "Dark. No talking now.", 6.0); ui.hint.modulate.a = 1.0
 	for i in 3: await get_tree().process_frame
 	if mood == "summer_noon" or mood == "frost_dawn": mood = "storm_night"
-	side = who; night = true; _raise("fort"); picture(); men.clear(); place.dress(); log_.clear(); trail.clear(); over_t = -1; clock = 0; speed = 1; paused = false; heir = -1; told = {}; gone_t = 0
+	side = who; night = true; if worn: _raise(); picture()
+	worn = true; men.clear(); place.dress(); log_.clear(); trail.clear(); over_t = -1; clock = 0; speed = 1; paused = false; heir = -1; told = {}; gone_t = 0
 	var people := {}
 	for k: String in ["roman", "auxiliary", "briton", "hillwoman"]: var c: Dictionary = cast[k]; people[k] = [Assets.model(sim, place.models, c.model), Assets.model(sim, place.models, c.weapon), Assets.model(sim, place.models, c.shield), cast.names["roman" if k in ["roman", "auxiliary"] else "briton"]]
 	var k: float = SKILL[Settings.data.skill][1]; var foe_skill := lerpf(0.3, 0.75, k); var pal := 0.55; var m: Dictionary = moods.now
-	var me := sim.night_start(Assets.text("data/places/fort.json"), Assets.text("data/siege.json"), place.ground, rng.randi() & 0x7fffffff, {"side": 0 if who == "roman" else 1, "roman_skill": pal if who == "roman" else foe_skill, "briton_skill": foe_skill if who == "roman" else pal, "moon": m.get("moon", 0.1), "wet": m.wet}, people, {"brazier": Assets.model(sim, place.models, "brazier")})
+	var me := sim.night_start(place.text, Assets.text("data/siege.json"), place.ground, rng.randi() & 0x7fffffff, {"side": 0 if who == "roman" else 1, "roman_skill": pal if who == "roman" else foe_skill, "briton_skill": foe_skill if who == "roman" else pal, "moon": m.get("moon", 0.1), "wet": m.wet}, people, {"lantern": Assets.model(sim, place.models, "lantern")})
 	for i in sim.men(): men.append(i)
 	view.sync(0); view.settle(); hero.take(me, -1); hero.active = true; hero.cam.make_current(); hero.see(1.0); state = FIGHT; ns = sim.night_state()
 	sim.set_gore([0.0, 0.45, 1.0][Settings.data.gore]); if DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -153,6 +161,7 @@ func _picked(w: String) -> void:
 			if ns.is_empty(): start(side)
 			else: start_night(side)
 		"title": go_title()
+		"site": _new_site(); picture(); go_title("Another")
 		"mood": var k: Array = moods.all.keys(); set_mood(k[(k.find(mood) + 1) % k.size()]); _title("Sky")
 		"foes": foes = foes % 3 + 1; _title("Against")
 		"skill": d.skill = (d.skill + 1) % 3; _title("They")
@@ -215,7 +224,7 @@ func _process(delta: float) -> void:
 	if not paused: _referee(delta); _remember(delta)
 
 func _drift(_delta: float) -> void:
-	var t := clock * 0.05; var c := Vector3(0.2, 1.0, 2.0); var a := PI + 0.25 + sin(t) * 0.5; tcam.position = c + Vector3(sin(a) * 5.4, 0.75 + sin(t * 1.7) * 0.25, cos(a) * 5.4); tcam.look_at(c - Vector3(cos(a) * 1.55, -0.25, -sin(a) * 1.55))
+	var t := clock * 0.05; var st: Array = place.plan.meta.start; var c := Vector3((st[0][0] + st[1][0]) * 0.5, 1.0, st[1][1] + 1.4); var a := 0.55 + sin(t) * 0.45; tcam.position = c + Vector3(sin(a) * 6.2, 0.95 + sin(t * 1.7) * 0.25, cos(a) * 6.2); tcam.look_at(c + Vector3(-cos(a) * 1.7, 0.75, sin(a) * 1.7))
 
 func hear(ev: Array) -> void:
 	sfx.hear(ev, moods.now.wet)

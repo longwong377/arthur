@@ -52,7 +52,7 @@ Roman frontier, northern Britain, about AD 180. Checks and expands Section 24 of
 - **Most northerly forts given up around 180. Documented in outline, Debated in detail [S].** The Dere Street forts up to Newstead seem to have been held until about 180 (ScARF 3.6; Holmes, *PSAS* 144, 2014, on coins). Whether High Rochester was held continuously is disputed.
 - **Antonine Wall abandoned about 162. Corrected: Debated [S].** Hodgson argues for a planned withdrawal starting about 158, when Hadrian's Wall was being repaired. Others prefer about 163-164.
 - **Which wall did Dio mean? Debated [S].** Most recent opinion favours Hadrian's Wall for the 180s; Richmond argued for the Antonine. Characters can simply say "the Wall".
-- **Lucerna. Invented.** Best fit: a Dere Street outpost north of Hadrian's Wall, one of the last still lit. A fort "for five hundred" fits a cohort of nominally 480 [U]. Thirty survivors is invented but a fair picture of a stripped post.
+- **Our forts. Invented.** One good fit: a Dere Street outpost north of Hadrian's Wall, one of the last still lit. A fort "for five hundred" fits a cohort of nominally 480 [U]. Thirty survivors is invented but a fair picture of a stripped post.
 
 ### 2.3 The people beyond
 - **Maeatae next to the wall, Caledonians beyond. Documented for about 197-211 [P]; using it for 180 is reasonable but Debated.** Dio 76.12: the Maeatae "live near the cross wall which cuts the island in two". Dio 75.5: about 197 the governor Lupus bought peace from them at a high price. Place names Dumyat and Myot Hill, near Stirling, probably preserve the name [S].
@@ -71,7 +71,7 @@ Roman frontier, northern Britain, about AD 180. Checks and expands Section 24 of
 - **Auxiliaries: mail, flat oval shields, spears, long swords, no single uniform. Documented [P for cavalry, S for finds].** Arrian, *Tactica* 4 (about AD 136), gives Roman cavalry a long broad *spatha* hung from the shoulder, long flat shields, iron helmets, mail, small greaves, spears for both throwing and thrusting, and for some a small spiked axe. "No uniform" is a fair modern inference.
 - **Syrian archers. Documented for the frontier, not proven for 180 [P].** The First Cohort of Hamian Archers was at Bar Hill (142-161) and at Carvoran (136-138 and 161-166), where its prefect honoured the **Syrian Goddess** (HD070954).
 - **Dacians. Documented, mostly 3rd century [P].** The First Aelian Cohort of Dacians left many altars at Birdoswald. Its presence in 180 is likely, not proven here.
-- **Britons serving Rome. Documented [P].** Nectovelius son of Vindex, a Brigantian, died aged 29 after nine years in a Thracian cohort at Mumrills on the Antonine Wall, 138-161 (HD071275). **Your scout's name, Vindex, is this man's father's name.** Keep it.
+- **Britons serving Rome. Documented [P].** Nectovelius son of Vindex, a Brigantian, died aged 29 after nine years in a Thracian cohort at Mumrills on the Antonine Wall, 138-161 (HD071275). **The name, Vindex, is this man's father's name.** Keep it.
 - **Missing from the brief: Sarmatians. Documented [P].** In 175 Rome took 8,000 Sarmatian (Iazyges) horsemen and sent **5,500 to Britain** (Dio 71.16). In 180 they are five years into exile. Strong addition.
 - **Polybius' night rounds. Documented for the 2nd century BC [P]; Debated for 180.** Details in Section 4.4.
 - **Marriage. Documented tradition, Debated detail [P/S].** Herodian 3.8.5 says Severus let soldiers "live with" wives (about AD 197). Recent work questions the date and even the ban. Women's and children's shoes come from inside barracks at Vindolanda in every period.
@@ -98,7 +98,7 @@ Roman frontier, northern Britain, about AD 180. Checks and expands Section 24 of
 | 175 | 5,500 Sarmatian cavalry sent to Britain | Documented [P] |
 | 177-180 | Marcus and Commodus rule together; Marcellus in Britain | Documented [P] |
 | March 180 | Marcus dies, Commodus alone | Documented [U] |
-| **About 180** | **Most northern outposts go dark; Lucerna's eight days** | Debated / **Invented** |
+| **About 180** | **Most northern outposts go dark; our eight days** | Debated / **Invented** |
 | 180-184 | Tribes cross the wall, general killed, Marcellus' campaigns | Documented [P], dates Debated |
 | 185 | Mutinous army, fall of Perennis; Pertinax restores order | Documented [P] |
 | About 197 | Maeatae bought off by Virius Lupus | Documented [P] |
@@ -134,7 +134,7 @@ Kit rules: weapons were personal property or on account, so repairs, names scrat
 - **High Rochester's *ballistarium*. Documented word, Debated meaning [P/S].** Built by the Vardulli in AD 220 (HD022218, RIB 1280), 40 years after our date. Once read as a stone-thrower platform; several scholars now doubt that.
 - **One-armed stone-thrower. Debated [S].** Such machines may exist by the 2nd century, but the name *onager*, "wild ass", is late: Ammianus 23.4 calls it the modern name [P]. **In-game word: "the scorpion" or "the thrower", never "onager".**
 - **Fair game version:** one or two old bolt-shooters left behind by a legionary detachment. **Invented**, plausible.
-- **Hot oil and sand.** Boiling oil was used by defenders at Jotapata (Josephus, BJ 3.7 [P]). Documented but rare, and oil is precious at Lucerna. Hot water, stones and quicklime are cheaper.
+- **Hot oil and sand.** Boiling oil was used by defenders at Jotapata (Josephus, BJ 3.7 [P]). Documented but rare, and oil is precious in a fort like this. Hot water, stones and quicklime are cheaper.
 
 ### 4.3 Life in the squad
 - **Contubernium. Documented institution [S/U].** Eight men sharing a pair of rooms: a front room for gear, a back room for sleeping and the hearth, very roughly 4 x 5 m. Modern books call them *arma* and *papilio*; soldiers' own words are uncertain. Chrauttius writes to Veldeius as "old messmate" (*contubernalis*, HD017607 [P]).
@@ -165,7 +165,7 @@ Kit rules: weapons were personal property or on account, so repairs, names scrat
 - **Grain. Documented [S].** About 850 g a day per man; eight men eat about one *modius* a day. Ground by hand in the squad's own mill, baked as flat bread or porridge.
 - **Vindolanda shopping. Documented [P/S].** Barley, wheat, beer, bacon, pork fat, wine, fish sauce, chickens, geese. Octavius begs for cash because he has bought about 5,000 *modii* of grain, and says the roads are too bad to risk the animals (HD017610).
 - **"My fellow soldiers have no beer. Please order some to be sent."** Masclus, cavalry decurion, to his commander Cerialis (HD050169, TV 628 [P]). Documented, and perfect.
-- **Brewer. Documented [P].** A *cervesarius* appears in accounts (HD050168). Cornelia's trade is right; a woman in it is Invented but easy to believe.
+- **Brewer. Documented [P].** A *cervesarius* appears in accounts (HD050168). The trade is right; a woman in it is Invented but easy to believe.
 - **Punishment ration.** Barley instead of wheat is in Polybius 6.38 [P].
 
 ### 4.6 The fort
@@ -203,13 +203,13 @@ Repairs in reused stone, blocked gates and leaking roofs are right: inscriptions
 | Faking illness from fear; betraying plans | Death | 49.16.6 |
 | Returned prisoner | Restored if he was truly captured | 49.16.3.12, 49.16.5 |
 
-- **Use:** nobody at Lucerna can spare a man, so what the law allows and what the centurion does should differ. That gap is the drama.
+- **Use:** nobody in a fort this short can spare a man, so what the law allows and what the centurion does should differ. That gap is the drama.
 - **Decimation:** Polybius describes it [P]. By 180 it is a story to frighten recruits [U].
 
 ### 4.8 Medicine
 - **Army doctors. Documented [P].** Anicius Ingenuus, *medicus ordinarius*, First Tungrians, Housesteads, died at 25 (HD070790); Marcus at Vindolanda; druggists (*seplasiarii*) at Vindolanda and Carlisle.
-- **Greek doctors in the army. Documented in general [U].** Philon is right.
-- **Skills. [U]** Probes, forceps, cautery, stitching, honey, wine, vinegar, poppy. No germs, no real anaesthetic. Eye trouble was common enough to have its own line in TV 154: useful for Iarhai's failing sight.
+- **Greek doctors in the army. Documented in general [U].**
+- **Skills. [U]** Probes, forceps, cautery, stitching, honey, wine, vinegar, poppy. No germs, no real anaesthetic. Eye trouble was common enough to have its own line in TV 154: useful for an archer losing his sight.
 
 ### 4.9 Gods and belief
 | Cult | Evidence | Status for 180 |
@@ -224,7 +224,7 @@ Repairs in reused stone, blocked gates and leaking roofs are right: inscriptions
 
 ### 4.10 What people looked like
 - **Dress. Documented type [U].** Wool tunic, cloak with brooch, trousers to the knee or ankle, socks, nailed boots. Carlisle: a man hunting for "ten military cloaks" (HD048934 [P]).
-- **Colour. Debated [U].** Undyed, white, brown, some red. No proof that every soldier wore red. If Lucerna has red cloaks, make them few, faded and old.
+- **Colour. Debated [U].** Undyed, white, brown, some red. No proof that every soldier wore red. If a fort has red cloaks, make them few, faded and old.
 - **Crests.** Parade and officers, rarely daily [U].
 - **Hair.** Bearded men are right for the age of Marcus and Commodus [U].
 - **Ethnic mix. Documented [P].** One fort could hold Tungrians, Gauls, Syrians, Thracians, Dacians, Africans and Britons.
@@ -259,7 +259,7 @@ Repairs in reused stone, blocked gates and leaking roofs are right: inscriptions
 - **Lake village (crannog). Documented [S].** Timber or stone platform, causeway, one or a few houses. Many date between 850 BC and AD 200. A whole lake **town** is Invented.
 - **Lowland broch. Documented [S].** Stone towers such as Leckie, near Stirling, with Roman goods, burnt or ended by about the 140s. A scorched ruin is right for 180.
 - **Souterrain. Documented [S].** Stone-lined underground passage, probably storage, north of the Forth. Some closed at about this time. Excellent level space.
-- **Roman goods. Documented [S].** Brooches, pots, glass, coins. Rome paid subsidies in silver a little later; earlier gifts are plausible. Veda's trade is right.
+- **Roman goods. Documented [S].** Brooches, pots, glass, coins. Rome paid subsidies in silver a little later; earlier gifts are plausible. A cattle-trader selling to the fort is right.
 
 ### 5.4 Food and work
 - **Documented [S/U].** Barley, some wheat, cattle, sheep, pigs, milk, cheese, hides, wool, hunting. Hand querns. Beer from barley. Little sea fish.
@@ -367,9 +367,9 @@ From *Celtic Personal Names of Roman Britain* (CPNRB) [P] unless noted. "North" 
 | Comindo | Carrawburgh (north) | attested | RIB 1561 | Senomara, Moricuna, Dubnovinda | Built from attested elements | constructed | needs a linguist |
 | Ressona | Brougham (north) | attested | RIB 784 |  |  |  |  |
 
-### 7.3 Notes on the Lucerna cast
+### 7.3 Notes on some of these names
 - **Veda is attested as a man's name** (Lossio Veda, a Caledonian). As a woman's name it is constructed. A male cattle-trader Veda would be exact.
-- **Brica, Senna, Vindex, Marus, Iarhai**: excellent. **Cornelia, Philon**: fine. **Dacus**: a barracks nickname; give him a real name too, such as Dida or Decibalus.
+- **Brica, Senna, Vindex, Marus, Iarhai**: excellent. **Cornelia, Philon**: fine. **Dacus**: a barracks nickname only; such a man needs a real name too, such as Dida or Decibalus.
 - **Cunomar, Taran, Old Mori**: sound right, but constructed. Morirex or Annamoris would be attested bases for Mori.
 
 ## 8. What we must not say or show
@@ -378,8 +378,8 @@ From *Celtic Personal Names of Roman Britain* (CPNRB) [P] unless noted. "North" 
 - "Picts", "Scots", "Celts" (ancient writers do not call Britons that [U]), "Scotland", "England", "Highlanders". Say Maeatae, Caledonians, clan names, "the north", "beyond the Wall"
 - "Onager" (late), "lorica segmentata" (modern), "Hadrian's Wall" in speech (say "the Wall")
 - "Hail Caesar" as a daily greeting, "strength and honour". Real letters say *salutem*, *vale*, *frater* ("brother") [P]
-- "The legion" for the whole garrison. Lucerna is mainly **auxiliaries**, with a few legionaries on detachment
-- "Druid". No evidence for them here in 180 [U]. Old Mori is a seer
+- "The legion" for the whole garrison. Our forts hold mainly **auxiliaries**, with a few legionaries on detachment
+- "Druid". No evidence for them here in 180 [U]. Ours are seers
 
 **Common Hollywood errors**
 
@@ -394,14 +394,14 @@ From *Celtic Personal Names of Roman Britain* (CPNRB) [P] unless noted. "North" 
 
 **Claims we must not make**
 
-- That Lucerna existed, or that any named real person died there
+- That any of our forts existed, or that any named real person died there
 - That the masks, antlers and rites are known northern customs, or that the Maeatae sacrificed prisoners. No source seen here shows it
 - That whistling bullets are certain, or that the Ninth Legion vanished here (its fate is unknown and a generation or more too early [U])
 - That head-taking or cruelty belonged to one side only
 - Rule 23.5: every casualty, prisoner and body is an **adult**. This covers the floor burial, cave bones and souterrains
 
 ## 9. Open questions for an expert reviewer
-1. Which outposts were still held in 180, by whom, and for how long? Is a Dere Street site north of High Rochester the best home for Lucerna?
+1. Which outposts were still held in 180, by whom, and for how long? Is a Dere Street site north of High Rochester the best model for our forts?
 2. Which wall do you read in Dio 72.8, and what year?
 3. Is it fair to use "Maeatae" in 180?
 4. How would soldiers' Latin, Batavian Germanic, Palmyrene Aramaic and northern Brittonic have sounded together? Who were the interpreters?

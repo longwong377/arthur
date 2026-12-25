@@ -24,7 +24,10 @@ class Night {
 public:
   World &w; Nav nav; Json plan; std::vector<Mind> minds; std::vector<Fire> fires; int place = -1; std::mt19937 rng{1};
   float t = 0, length = 420, moon = .10f, wet = .6f; bool alarm = false, bell = false; float alarmT = -1; bool lamp = true; int lampObj = -1; int result = 0; std::string why; // result: 1 the Romans held, 2 the Britons took it
-  int north = 0, south = 1; int leaderOf[2] = {-1, -1}; int player = -1; int began[2] = {0, 0}, dead[2] = {0, 0}, fled[2] = {0, 0}, lame[2] = {0, 0}; std::string planName; std::vector<std::pair<int, std::string>> said;
+  struct Ground { float w = 12, n = 10.2f, s = 12, t = 2.2f, h = 3.6f, gx = 0; Vec3 hq{0, 0, 0}; float hx = 2.7f, hz = 1.85f; std::vector<float> climbs; } G; // the shape of this fort, from its plan
+  bool inside(Vec3 p) const { return std::abs(p.GetX()) < G.w && (p.GetY() > G.h - .6f ? p.GetZ() < G.n - .1f && p.GetZ() > -G.s + .1f : p.GetZ() < G.n - 1.3f && p.GetZ() > -G.s + 1.3f); }
+  bool inHq(Vec3 p) const { return std::abs(p.GetX() - G.hq.GetX()) < G.hx && std::abs(p.GetZ() - G.hq.GetZ()) < G.hz; }
+  bool lastStand = false; int north = 0, south = 1; int leaderOf[2] = {-1, -1}; int player = -1; int began[2] = {0, 0}, dead[2] = {0, 0}, fled[2] = {0, 0}, lame[2] = {0, 0}; std::string planName; std::vector<std::pair<int, std::string>> said;
   Night(World &world, const Json &placePlan, int placeObj, uint32_t seed);
   ~Night();
   void addRoman(int man, float skill, float brave, int k, bool sentry); void addBriton(int man, float skill, float brave, int k, int group);
