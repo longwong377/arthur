@@ -69,7 +69,7 @@ def gear(out, names, size=(300, 560), cols=10, **kw):
     for i, n in enumerate(names):
         m, c, d = meta(n); flat = m["kind"] in ("shield", "mask"); yaw = 18 if flat else 65; x = i * 6.0; half = max(d[1] / 2, (max(d[0], .45 * d[2]) if flat else max(d[0], d[2])) / 2 * H / W) * 1.12 + .02; r = math.radians(yaw)
         things.append(dict(model=n, pos=[x - c[0], 3 - c[1], -c[2]], rot=[0, 0, 0])); shots.append(dict(name="g_" + n, cam=[x + 7 * math.sin(r), 3.0 + .5, 7 * math.cos(r)], at=[x, 3, 0], fov=math.degrees(2 * math.atan(half / 7.02))))
-    P = list(shoot(out, dict(size=list(size), things=things, shots=shots, **kw), "gear").values()); c = min(cols, len(P)); I = Image.new("RGB", (W * c, H * math.ceil(len(P) / c)))
+    P = list(shoot(out, dict(size=list(size), things=things, shots=shots, floor=False, **kw), "gear").values()); c = min(cols, len(P)); I = Image.new("RGB", (W * c, H * math.ceil(len(P) / c)))
     for i, im in enumerate(P): I.paste(im, (i % c * W, i // c * H))
     return I
 

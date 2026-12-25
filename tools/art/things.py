@@ -272,7 +272,7 @@ def bullet():
 
 def torch():
     t = Thing(.004); S = np.linspace(0, 1, 14); t.add(rod("stick", [(0, -.20 + .52 * k, .005 * math.sin(k * 6)) for k in S], .0145), ASH, .03, -.2, lambda Q, c, r, l, t: np.where((Q[:, 1] > .20) & (patch(Q, .02, 5) > .4), l, c)); C = ("charred", [74, 56, 42], "coal", 0., .4)
-    t.add(lathe("head", [(.018, .285), (.030, .315), (.036, .36), (.033, .41), (.018, .445), (.004, .46)], 18), C, .012, 0, lambda Q, c, r, l, t: np.where((patch(Q * [1, 1.4, 1], .016, 9) + 1.6 * (Q[:, 1] - .37) > .52), t.pal.ramp("ember", [255, 112, 26], "ember", 1., .3)[(patch(Q, .010, 2) * 4).astype(int).clip(0, 3)], np.where(np.sin(Q[:, 1] * 330 + 60 * Q[:, 0]) > .7, l, c)))
+    t.add(lathe("head", [(.018, .285), (.030, .315), (.036, .36), (.033, .41), (.018, .445), (.004, .46)], 18), C, .012, 0, lambda Q, c, r, l, t: np.where((patch(Q * [1, 1.4, 1], .016, 9) + 1.6 * (Q[:, 1] - .37) > .66), t.pal.ramp("ember", [255, 112, 26], "ember", 1., .3)[(patch(Q, .010, 2) * 4).astype(int).clip(0, 3)], np.where(np.sin(Q[:, 1] * 330 + 60 * Q[:, 0]) > .7, l, c)))
     for y in (.300, .345): t.add(lathe("wire", [(.034 if y > .32 else .026, y), (.035 if y > .32 else .028, y + .006)], 16), IRON, .01)
     return t.build(dict(kind="torch", bone="blade", base=.28, tip=.46, width=.07, thick=.030, edges=0, point=.1, flame=[0, .44, 0], mass=.8))
 

@@ -14,8 +14,9 @@ func _go() -> void:
 	var world := Node3D.new(); root.add_child(world)
 	var look := Look.new(); world.add_child(look); sim.load_materials(Assets.text("data/materials.json")); sim.ground(60)
 	var moods := Moods.new(false); world.add_child(moods); var view := WorldView.new(sim); world.add_child(view); var cam := Camera3D.new(); cam.near = 0.03; cam.far = 200; world.add_child(cam); cam.make_current()
+	view.thing_mat(0.0).set_shader_parameter("cell", 0.003)     # world_view.gd rounds 3 and 4 mm voxels to a cell of nought, and those things then draw grey in the game
 	var q := MeshInstance3D.new(); q.layers = 2; q.mesh = QuadMesh.new(); q.extra_cull_margin = 16384; var ink := ShaderMaterial.new(); ink.shader = load("res://shaders/ink.gdshader"); ink.render_priority = -100; ink.set_shader_parameter("cells", plan.get("cells", 300.0)); q.material_override = ink; q.position.z = -1; cam.add_child(q)
-	var fl := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(80, 80); fl.mesh = pm; var fm := StandardMaterial3D.new(); fm.albedo_color = Color(0.36, 0.37, 0.38); fm.roughness = 0.95; fl.material_override = fm; world.add_child(fl)
+	var fl := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(80, 80); fl.mesh = pm; var fm := StandardMaterial3D.new(); fm.albedo_color = Color(0.36, 0.37, 0.38); fm.roughness = 0.95; fl.material_override = fm; fl.visible = plan.get("floor", true); world.add_child(fl)
 	moods.apply(plan.get("mood", "summer_noon"), null); look.apply("high", moods, vp); view.near = 100.0
 	moods.env.background_mode = Environment.BG_COLOR; moods.env.background_color = Color(0.40, 0.44, 0.48); moods.env.background_energy_multiplier = 1.0; moods.env.volumetric_fog_enabled = false; moods.env.fog_enabled = false; moods.face.visible = false; moods.rain.visible = false; moods.snow.visible = false; look.lens.visible = false
 	for m in moods.mist: m.visible = false
