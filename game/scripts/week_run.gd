@@ -5,7 +5,7 @@ extends RefCounted
 
 const FILES := ["names", "traits", "places", "goods", "clans", "jobs", "builds", "plans", "week", "events"]
 const PATH := "user://eight_days.json"
-const SEATS := [10, 12] ## how many of each side the real yard holds for now; the rest of the battle is worked out around them
+const FIELD := [10, 12] ## how many of each side stand in the yard at once. Everyone else comes as others fall (21.1)
 var w := LampWeek.new()
 var side := 0
 var rank := 2
@@ -35,12 +35,12 @@ func to_night(f: Dictionary) -> Dictionary: ## who stands in the yard: you, then
 	fight = f; here = {}; var me: int = w.info().player; var mine := -1
 	for m: Dictionary in f.men: if int(m.id) == me: mine = int(m.band)
 	var storm := {}; for p: Dictionary in f.parties: for i: Variant in p.who: storm[int(i)] = true
-	var r := {"names": [[], []], "skill": [0.0, 0.0], "people": [[], []]}
+	var r := {"names": [[], []], "skill": [0.0, 0.0], "people": [[], []], "brk": f.get("brk", 0.45)}
 	for s in 2:
 		var l: Array = f.men.filter(func(m: Dictionary) -> bool: return int(m.side) == s and not m.get("civil", false) and (s == 0 or storm.has(int(m.id))))
 		var worth := func(m: Dictionary) -> float: return (100.0 if int(m.id) == me else 0.0) + (8.0 if m.get("officer", false) else 0.0) + (4.0 if int(m.band) == mine and s == side else 0.0) + float(m.skill)
 		l.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return worth.call(a) > worth.call(b))
-		for m: Dictionary in l.slice(0, SEATS[s]):
+		for m: Dictionary in l:
 			m = m.duplicate(); var n: String = m.name
 			while here.has(n): n += " the younger"
 			m.name = n
@@ -64,8 +64,9 @@ func from_night(sim: LampWorld, ns: Dictionary) -> Dictionary: ## the fates of t
 			if m.lame or not x.hurts.is_empty(): x.what = 1
 		by[id] = x
 	var seen := {}; for i: int in name_id: seen[int(name_id[i])] = true
-	for x: Dictionary in o.fates: # nobody far off was hurt by someone you were looking at
-		if not seen.has(int(x.id)) and seen.has(int(x.by)): by[int(x.id)] = {"id": x.id, "what": 0, "by": -1, "zone": x.zone, "minute": x.minute, "how": "", "hurts": [], "killed": [], "spent": x.spent}
+	var called := {}; for n: String in here: called[here[n]] = true
+	for x: Dictionary in o.fates: # those who never had to come are well, and nobody else was hurt by someone you were looking at
+		if not seen.has(int(x.id)) and (seen.has(int(x.by)) or called.has(int(x.by)) or called.has(int(x.id)) or int(ns.result) == 1): by[int(x.id)] = {"id": x.id, "what": 0, "by": -1, "zone": x.zone, "minute": x.minute, "how": "", "hurts": [], "killed": [], "spent": x.spent}
 	for i: int in bodies: if bodies[i].dead and String(bodies[i].cause) != "ran" and name_id.get(int(bodies[i].killer), -1) >= 0 and by.has(name_id[int(bodies[i].killer)]): by[name_id[int(bodies[i].killer)]].killed.append(name_id[i])
 	o.fates = by.values(); o.alarm = ns.alarm; o.took = int(ns.result) == 2 and not fight.get("raid", false); o.done = int(ns.result) == 2; o.end = "taken" if o.took else "it was done" if o.done else "beaten off"; var held := []
 	for z: Dictionary in fight.zones: held.append(1 if o.took and int(z.kind) != 0 else z.held)
