@@ -14,7 +14,7 @@ enum Job { J_POST, J_SLEEP, J_WAKE, J_DEFEND, J_HUNT, J_CREEP, J_LADDER, J_RAM, 
 struct Chore { Vec3 at{0, 0, 0}; float yaw = 0, low = 0; int task = 0; bool lie = false, out = false, there = false; Vec3 face{0, 0, 0}; bool facing = false; float room = 0; }; // by day: where someone's work is, which way they face at it, what their hands do. out: through the gate and away
 struct Mind {
   int man = -1; Job job = J_POST; int post = -1, goal = -1, haul = -1, slot = 0, group = 0; std::vector<int> path; size_t at = 0; Vec3 aim{0, 0, 0}; bool toAim = false, leader = false, awake = true;
-  float nerve = .75f, brave = .75f, skill = .5f, wait = 0, think = 0, stuck = 0, look = 0, useT = 0; Vec3 last{0, 0, 0}; std::vector<float> known; /* by man */ Vec3 goQ{1e6f, 0, 0}; float goBest = 1e9f, goT = 0, navT = -1; bool warned = false, saidFlee = false, torch = false, ringer = false, lame = false;
+  float nerve = .75f, brave = .75f, skill = .5f, wait = 0, think = 0, stuck = 0, look = 0, useT = 0; Vec3 last{0, 0, 0}; std::vector<float> known; /* by man */ Vec3 goQ{1e6f, 0, 0}; int round = 0; float roundT = -1; float goBest = 1e9f, goT = 0, navT = -1; bool warned = false, saidFlee = false, torch = false, ringer = false, lame = false;
   Chore ch; float dodge = 1, dodgeT = 0, cornered = 0, heard = 0, orderT = 0; int order = -1, need = -1, obj = -1;
 };
 struct Fire { Vec3 p; float heat = 1; bool roof = false; };
@@ -43,7 +43,7 @@ public:
   void step();                                // called by the world between thinking and moving
   void order(int byMan, int kind); std::string use(int man); std::string canUse(int man) const; bool take(int man); void leave(); int next(int man) const; // take: carry on as this man
   float watched(int man) const;            // how sure the other side is that you are there, 0 to 1
-  float light(Vec3 p) const; float nerveOf(int man) const; int mindOf(int man) const;
+  float light(Vec3 p) const; float nerveOf(int man) const; int mindOf(int man) const; int nearest(Vec3 p) const;
   void walkTo(Mind &m, Vec3 p, bool run, bool low); bool follow(Mind &m, int goal, bool run, bool low); void polite(Mind &m);
 private:
   struct HaulPlan { int haul = -1, group = 0; Vec3 foot, top, c, dir{0, 0, -1}; bool ram = false; }; std::vector<HaulPlan> gear; int tick = 0; float assaultT = 60, groupT[4] = {0, 0, 0, 0}; struct Burn { int part, chunk; float fuel, heat; Vec3 p; }; std::vector<Burn> burn, thatch; bool looked = false; float gateT = -99, lampT = 0; bool wallAhead(int man, Vec3 &foot, Vec3 &top) const;

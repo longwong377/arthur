@@ -324,8 +324,8 @@ void World::fall(Fighter &f, const char *why) { if (f.down) return; (void)why;
 #ifdef LAMP_TESTS
   if (getenv("DBG")) printf("    man %d falls: %s, hips %.2f over the floor, balance %.2f, tilt %.2f, speed %.1f\n", f.id, why, f.body->centre.GetY() - f.gnd, f.balance, (f.body->body[CHEST] ? (f.body->body[CHEST]->GetRotation() * Vec3(0, 1, 0)).GetY() : 0), f.vel.Length());
 #endif
-  if (f.climb) { f.climb = 0; f.climbT = 0; stow(f, false); } f.down = true; f.downT = 0; f.balance = 0; if (f.body->body[PELVIS]) ev(EV_FALL, Vec3(f.body->body[PELVIS]->GetCenterOfMassPosition()), f.vel, 1, f.id); }
-void World::kill(Fighter &f, const std::string &why, int by) { if (f.dead) return; if (f.climb) { f.climb = 0; stow(f, false); } release(f); freeBlade(f); f.dead = true; f.down = true; f.cause = why; f.killer = by; ev(EV_DEATH, f.body->centre, Vec3::sZero(), 1, f.id, by); if (rng() % 3) drop(f, true); }
+  if (f.climb || f.slung) { f.climb = 0; f.climbT = 0; stow(f, false); } f.down = true; f.downT = 0; f.balance = 0; if (f.body->body[PELVIS]) ev(EV_FALL, Vec3(f.body->body[PELVIS]->GetCenterOfMassPosition()), f.vel, 1, f.id); }
+void World::kill(Fighter &f, const std::string &why, int by) { if (f.dead) return; if (f.climb || f.slung) { f.climb = 0; stow(f, false); } release(f); freeBlade(f); f.dead = true; f.down = true; f.cause = why; f.killer = by; ev(EV_DEATH, f.body->centre, Vec3::sZero(), 1, f.id, by); if (rng() % 3) drop(f, true); }
 void World::drop(Fighter &f, bool weapon) { Obj *&w = weapon ? f.weapon : f.shield; auto &g = weapon ? f.gripR : f.gripL; letGo(f, weapon); if (weapon) freeBlade(f); if (!w) return; if (g) ps->RemoveConstraint(g); g = nullptr; if (w->body[0]) { ps->GetBodyInterfaceNoLock().SetObjectLayer(w->body[0]->GetID(), L_DEBRIS); w->body[0]->SetAllowSleeping(true); w->body[0]->SetCollisionGroup(CollisionGroup()); } w->owner = -1; ev(EV_DROP, w->centre, Vec3::sZero(), 1, f.id); w = nullptr; }
 
 // ------------------------------------------------------------------ steel meets the world

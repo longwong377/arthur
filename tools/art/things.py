@@ -371,7 +371,7 @@ def lantern():
     for k in range(3): a = k * 2.094 + .5; t.add(box("l", (.05, .84, .05), (.21 * math.cos(a), .40, .21 * math.sin(a)), (.22 * math.sin(a), 0, .22 * math.cos(a))), W_, .03)
     t.add(lathe("shelf", [(.17, .76), (.20, .765), (.20, .80), (.17, .805)], 24), W_, .03); t.add(lathe("base", [(.15, .805), (.165, .81), (.165, .85), (.14, .855)], 24), BR, .02)
     hollow = lambda Q, c, r, l, t: np.where(np.hypot(Q[:, 0], Q[:, 2]) < .118, 0, np.where(np.abs(np.sin(np.arctan2(Q[:, 0], Q[:, 2]) * 3)) > .985, t.pal.ramp(*BR)[1], c)); t.add(lathe("panes", [(.138, .85), (.142, 1.0), (.138, 1.15)], 28), HORN, .02, 0, hollow)
-    t.add(lathe("lid", [(.165, 1.15), (.168, 1.175), (.12, 1.225), (.05, 1.255), (.045, 1.29), (.02, 1.30)], 24), BR, .02); return t.build(dict(kind="prop", mass=26))
+    t.add(lathe("lid", [(.165, 1.15), (.168, 1.175), (.12, 1.225), (.05, 1.255), (.045, 1.29), (.02, 1.30)], 24), BR, .02); return t.build(dict(kind="prop", mass=12))
 
 
 def dummy():

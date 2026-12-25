@@ -23,6 +23,7 @@ void World::stow(Fighter &f, bool away) {                 // hands are for holdi
   if (f.weapon && f.weapon->body[0]) bi.SetObjectLayer(f.weapon->body[0]->GetID(), away ? L_GHOST : L_BLADE);
   if (f.shield && f.shield->body[0]) bi.SetObjectLayer(f.shield->body[0]->GetID(), away ? L_GHOST : L_SHIELD);
   if (f.weapon) f.weapon->havePrev = false;
+  f.slung = false;
 }
 
 void World::letGoWall(Fighter &f, bool lost) {

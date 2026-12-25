@@ -9,7 +9,7 @@ struct Joinery { int other = -1; Vec3 at, n{0, 1, 0}; bool ground = false; }; //
 struct Aim { bool hit = false; Vec3 at, n; int timber = -1; float s = 0; }; // what the eye rests on; s runs along a timber from 0 to 1
 struct Task {                                // one timber somebody wants somewhere
   int id = 0, kind = 0, tie = 0, side = 0; Vec3 a, b; Quat rot = Quat::sIdentity(); int obj = -1, timber = -1; std::vector<int> men; int phase = 0; // 0 needs a timber, 1 being fetched, 2 lifted into place, 3 being fixed, 4 done, 5 cannot be done
-  bool undo = false; int told = 0, last = -1; float work = 0, need = 0, t = 0, made = 1; std::string why; float len() const { return (b - a).Length(); } };
+  bool undo = false; int again = 0 /* times it came down and went up once more */, told = 0, last = -1; int jam = 0; float near = 1e9f, nearT = 0; /* how close it has been carried, and since when no closer */ float work = 0, need = 0, t = 0, made = 1; std::string why; float len() const { return (b - a).Length(); } };
 class Works {
 public:
   World &w; Shop shop; Frame frame; std::vector<Task> tasks; int parted = 0, snapped = 0, fallen = 0; float msSolve = 0; std::vector<std::string> said;
@@ -23,7 +23,7 @@ public:
   Vec3 snap(Vec3 p, float reach, int *timber = nullptr) const;        // ends, thirds and the middle of what stands near
   Aim aim(Vec3 from, Vec3 to) const;
   // people
-  int plan(int kind, Vec3 a, Vec3 b, float roll, int tie, int side); int unpick(int timber, int side); /* take it down again, with care */ const Task *waits(const Task &q) const; void drop(int task); bool join(int task, int man); void leave(int man); int taskOf(int man) const; int hands(int kind, float len) const; // how many people it takes
+  int plan(int kind, Vec3 a, Vec3 b, float roll, int tie, int side); int unpick(int timber, int side); /* take it down again, with care */ const Task *waits(const Task &q) const; bool meets(const Task &p, const Task &q) const; void mend(); void drop(int task); bool join(int task, int man); void leave(int man); int taskOf(int man) const; int hands(int kind, float len) const; // how many people it takes
   std::function<bool(int man, Vec3 p)> go;                            // how a person walks there; true when they are close
   int player = -1;                                                    // moves by himself
   std::function<float(int man)> skill;                                // 0 to 1, building
