@@ -68,9 +68,10 @@ bool World::climb(Fighter &f) {
   Vec3 F = -f.climbN, R = Vec3(-F.GetZ(), 0, F.GetX()); // R: to the climber's right
   V2 mv = f.in.move; float up = clampf(mv.x * F.GetX() + mv.y * F.GetZ(), -1, 1), side = clampf(mv.x * R.GetX() + mv.y * R.GetZ(), -1, 1);
   float strong = f.muscle * (.55f + .45f * f.breath) * hold; Vec3 want = pp, vwant = Vec3::sZero(); Body *lb = nullptr; Vec3 lp = pp;
-  auto crest = [&] { // a floor to stand on just over the top
-    if (ray(pp + U * .45f, F * 1.0f) <= 1) return false; float y = floorAt(pp + F * .72f + U * .45f, 0); if (y > pp.GetY() + .3f || y < pp.GetY() - 1.35f) return false;
-    f.climb = 3; f.climbT = 0; f.climbS = 0; f.climbP = pp; f.climbY = std::max(y + .62f, pp.GetY() + .05f); return true; };
+  if (f.climb == 1 && up > .3f && std::abs(side) < .3f) { bool l = ray(pp + U * .45f - R * .27f, F * .95f) > 1, r = ray(pp + U * .45f + R * .27f, F * .95f) > 1; if (l != r) side = r ? .7f : -.7f; } // one shoulder against a merlon, the other in the gap: he feels his way across
+  auto crest = [&] { // clear over the top, and a floor beyond it. The hips have to pass whatever stands highest in the way, not only the floor behind it
+    if (ray(pp + U * .45f, F * 1.0f) <= 1) return false; float y = floorAt(pp + F * .72f + U * .45f, 0), top = y; for (float d : {.40f, .55f, .72f, .90f}) for (float s : {-.2f, 0.f, .2f}) top = std::max(top, floorAt(pp + F * d + R * s + U * .45f, 0)); if (top > pp.GetY() + .3f || y < pp.GetY() - 1.35f) return false;
+    f.climb = 3; f.climbT = 0; f.climbS = 0; f.climbP = pp; f.climbY = std::max(top + .62f, pp.GetY() + .05f); return true; };
   if (f.climb == 2) {
     f.ladderT = time; Obj &l = *objs[f.climbObj]; Vec3 a, b; if (!ends(l, a, b)) { letGoWall(f, true); return true; }
     Vec3 ax = b - a; float len = ax.Length(); ax /= len; lb = l.body[0]; if (ax.GetY() < .55f) { letGoWall(f, true); return true; } // it is going over, and so are you
@@ -85,7 +86,7 @@ bool World::climb(Fighter &f) {
   }
   if (f.climb == 3) { // over the top
     if (f.climbT > 3.f) { letGoWall(f, true); return true; }
-    bool high = pp.GetY() > f.climbY - .14f; if (high || f.climbS > .3f) f.climbS += 1.35f * strong * DT; float gone = std::min(f.climbS, 1.16f); want = f.climbP + F * gone; float down = floorAt(want + U * .3f, 0) + f.stand; want.SetY(gone < .8f ? f.climbY : std::max(down, pp.GetY() - .25f)); vwant = f.climbS < 1.16f && f.climbS > 0 ? F * (1.2f * strong) : Vec3::sZero(); f.breath -= DT * .05f;
+    bool high = pp.GetY() > f.climbY - .14f; if (high || f.climbS > .3f) f.climbS += 1.35f * strong * DT; float gone = std::min(f.climbS, 1.16f); want = f.climbP + F * gone; float down = floorAt(want + U * .3f, 0) + f.stand; want.SetY(gone < .8f ? std::min(f.climbY, pp.GetY() + .35f) : std::max(down, pp.GetY() - .25f)); /* hauled up hand over hand, not thrown up */ vwant = f.climbS < 1.16f && f.climbS > 0 ? F * (1.2f * strong) : Vec3::sZero(); f.breath -= DT * .05f;
     if (f.climbS > 1.3f) { letGoWall(f, false); f.upT = .8f; return false; } }
   // ---- the pull of two arms and two legs, and its price to whatever is being climbed
   float M = f.mass; for (int i = 0; i < 16; ++i) if (o.body[i]) o.body[i]->AddForce(U * (9.81f / o.body[i]->GetMotionProperties()->GetInverseMass()));
