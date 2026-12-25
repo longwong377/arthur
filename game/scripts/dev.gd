@@ -85,6 +85,14 @@ func run() -> void:
 				if main.slate: main.slate.refresh()
 			"walk": await main.walk_day() # down into the yard with the week's people
 			"hour": if main.day: main.day.hour()
+			"day": # day:n  live n hours on your feet, a few seconds each, and say what became of it
+				for i in int(v):
+					if not main.day: print("   -- ms out of the day after ", i, " hours; night ", main.night, " slate ", main.slate != null); break
+					main.day.hour(); if not main.day: continue
+					for k in 240: await main.get_tree().physics_frame
+					if not main.day: continue
+					var c3 := [0, 0, 0]; for id: int in main.day.man: var o3: Dictionary = main.sim.day_of(main.day.man[id]); c3[0 if o3.get("there") else 1] += 1; if main.sim.man(main.day.man[id]).down and str(main.day.known.get(id, {}).get("state")) == "awake": c3[2] += 1
+					print("   -- ms ", main.week.w.info().clock, ":00 ", main.mood, " at work ", c3[0], " walking ", c3[1], " fallen ", c3[2])
 			"crowd": # who is where, and whether they got there
 				var c2 := {}; for id: int in main.day.man: var b: int = main.day.man[id]; var q: Dictionary = main.sim.man(b); var o2: Dictionary = main.sim.day_of(b); var k2: Dictionary = main.day.known.get(id, {}); print("   -- ms ", q.name, " ", k2.get("job", ""), " at ", k2.get("placeId", ""), " ", Vector3(q.pos).snapped(Vector3.ONE * 0.1), " there ", o2.get("there"), " down ", q.down, " cause ", q.cause); c2[o2.get("there")] = c2.get(o2.get("there"), 0) + 1
 				print("   -- ms there ", c2, " of the fort ", main.day.known.size())

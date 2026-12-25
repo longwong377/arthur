@@ -28,6 +28,7 @@ var was := {} ## person -> the last errand they were sent on
 var left := HOUR
 var told := 0
 var said := {} ## person -> what they have already told you today
+var lately: Array = [] ## what anyone has said to you in the last while
 var talk := {}
 var spots := {}
 var quick := 0.0 ## settled in: the hours go faster until something happens
@@ -58,11 +59,15 @@ func _errand(p: Dictionary) -> Dictionary: ## what the week says this person is 
 		for i in beds.size(): if not n & (1 << i): return {"at": Vector3(beds[i][0], beds[i][2] + 0.05, beds[i][1]), "lie": 1, "task": EASE, "bed": i}
 	var s: Array = spots[pl]; var d: Array = DO.get(job, [TALK, 0.0, "", false]); var e := {"task": d[0], "low": d[1], "tool": d[2]}
 	if pl.begins_with("wall"): # along the wall, looking out
-		var a: Vector3 = s[int(p.id) % s.size()]; e.at = a; e.room = 0.8; e.face = a + (Vector3(0, 0, 9) if pl == "wall_n" else Vector3(0, 0, -9) if pl == "wall_s" else Vector3(9, 0, 0) if pl == "wall_e" else Vector3(-9, 0, 0))
+		var a: Vector3 = s[int(p.id) % s.size()]; e.at = a; e.room = 1.6 if job == "guard" else 3.0; e.face = a + (Vector3(0, 0, 9) if pl == "wall_n" else Vector3(0, 0, -9) if pl == "wall_s" else Vector3(9, 0, 0) if pl == "wall_e" else Vector3(-9, 0, 0))
 	else:
 		e.at = s[0]; e.room = s[1]; if d[3] and s[2] != null: e.face = s[2]
 		if job == "guard" and pl.begins_with("gate") and s[2] != null: e.face = s[2]
 	if lie: e.lie = 1
+	if job == "build" and not lie: # some carry, some kneel to the low work, most hammer
+		var k := int(p.id) % 5; if k == 0: e.task = CARRY; e.tool = ""
+		elif k == 1: e.low = 0.8
+		elif k == 2: e.task = DIG; e.tool = ""
 	if job == "rest" and int(p.id) % 3: e.task = [TALK, MEND][int(p.id) % 3 - 1]; e.low = [0.0, 0.9][int(p.id) % 3 - 1]
 	return e
 
@@ -91,7 +96,7 @@ func _look_round(first := false) -> void: ## everyone goes where the week has th
 		if not roll.has(id): continue
 		var p: Dictionary = known[id]; var e := _errand(p); var key := "%s %s %s" % [p.placeId, p.job, e.has("out")]
 		if man.has(id) and was.has(id) and was[id].key == key: continue
-		if e.has("out") and not man.has(id): was[id] = {"key": key}; continue
+		if e.has("out") and not man.has(id) and id != mine: was[id] = {"key": key}; continue
 		if id == mine:
 			if man.has(id): was[id] = {"key": key}; continue
 			if e.has("out"): e = {"at": spots.yard[0], "room": 2.0, "task": EASE}
@@ -128,13 +133,17 @@ func hour() -> void: ## one hour of the week
 	if week.w.waiting(): _alarm(); return
 	week.w.step(); if week.w.waiting(): _alarm(); return
 	week.save(); _look_round(); var heavy := _news()
-	if int(known.get(me(), {}).get("fit", 1)) == 0 or known.get(me(), {}).get("state", "") in ["dead", "gone"]: stop(); slate.emit(); return
+	if _done_for(): stop(); slate.emit(); return
 	if asleep or quick > 0:
 		if heavy: quick = 0; wake("Somebody is shaking you.")
 		elif asleep and not week.w.info().dark and int(week.w.info().clock) >= 6 and int(week.w.info().clock) < 18: wake("Morning.")
 	main.set_day()
 
-func _alarm() -> void: var f: Dictionary = week.w.due(); stop(); fight.emit(f)
+func _alarm() -> void: ## a fight. Here, it is yours; far off, you hear how it went
+	var f: Dictionary = week.w.due(); if week.at_fort(f): stop(); fight.emit(f); return
+	week.w.settle_fast(); _look_round(); _news(); main.set_day(); if _done_for(): stop(); slate.emit()
+
+func _done_for() -> bool: var p: Dictionary = known.get(me(), {}); return p.is_empty() or p.get("state", "") in ["dead", "gone", "held"]
 
 func wake(t: String) -> void: if asleep: asleep = false; main.ui.say(t, 3.0)
 
@@ -210,7 +219,7 @@ func say_for(id: int) -> String: ## something true, not said already today, the 
 	if p.food < 0.45: add.call("hungry", 5.0)
 	if p.warm < 0.4 or p.wet > 0.6: add.call("cold", 5.0)
 	add.call("low" if p.mood < 0.38 else "good" if p.mood > 0.62 else "steady", 2.5)
-	for t: String in talk.jobs.get(p.job, []): l.append([4.0, t, {}])
+	for t: String in talk.jobs.get(p.job, []): l.append([3.3, t, {}])
 	if str(p.loves) == str(p.jobSay): add.call("loves_job", 4.0)
 	if str(p.hates) == str(p.jobSay): add.call("hates_job", 4.5)
 	for c: Dictionary in p.close:
@@ -222,20 +231,12 @@ func say_for(id: int) -> String: ## something true, not said already today, the 
 	add.call("thing_feared", 2.0, {"thing": p.afraidOf}); for t: String in talk.days.get(str(int(week.w.info().day)), []): l.append([2.8, t, {}])
 	var had: Array = said.get(id, []); var best: Array = []; var bs := -1.0
 	for x: Array in l:
-		var s: float = x[0] * rng.randf_range(0.6, 1.4) * (0.03 if x[1] in had else 1.0); if s > bs: bs = s; best = x
+		var s: float = x[0] * rng.randf_range(0.6, 1.4) * (0.03 if x[1] in had else 0.45 if x[1] in lately else 1.0); if s > bs: bs = s; best = x
 	had.append(best[1]); if had.size() > 14: had.pop_front()
+	lately.append(best[1]); if lately.size() > 16: lately.pop_front()
 	said[id] = had; var t: String = best[1]; var fill: Dictionary = best[2].duplicate(); fill.me = str(known.get(me(), {}).get("name", "friend")); if fill.has("thing"): fill.Thing = str(fill.thing).left(1).to_upper() + str(fill.thing).substr(1)
 	return t.format(fill)
 
 func _one(l: Array, id: int) -> String: return l[id % l.size()]
 
-func mood() -> String: ## the hour, the season and the weather, as one of the skies we have
-	var i: Dictionary = week.w.info(); var h: int = i.clock; var wet: float = i.rain; var cold: bool = float(i.temp) < 2.0
-	if i.dark: return "storm_night" if wet > 0.25 or float(i.fog) > 0.5 else "moon_night"
-	if float(i.snow) > 0.25: return "snow_day"
-	if wet > 0.25: return "rain_day"
-	if h < 9: return "frost_dawn" if cold else "mist_morning"
-	if h >= 17 or (int(i.season) == 0 and h >= 15): return "gold_evening" if float(i.wind) < 0.6 else "ember_dusk"
-	if float(i.fog) > 0.35: return "mist_morning"
-	if cold: return "winter_noon"
-	return "summer_noon" if int(i.season) == 2 or (h * 7 + int(i.day) * 3) % 5 < 2 else "grey_day"
+func mood() -> String: return week.mood()

@@ -115,7 +115,7 @@ func start_night(who: String) -> void: ## the whole of it: watch, alarm, walls, 
 	var people := {"roster": Assets.text("data/fighters.json"), "names": Assets.text("data/names.json"), "styles": Assets.text("data/styles.json"), "model": func(n: String) -> int: return Assets.model(sim, place.models, n)} # the seed picks who is here
 	if not guests.is_empty(): people["guests"] = JSON.stringify({"roman": guests.people[0], "briton": guests.people[1]}) # or the week does: its own people, by name
 	var k: float = SKILL[Settings.data.skill][1]; var foe_skill := lerpf(0.3, 0.75, k); var pal := 0.55; var m: Dictionary = moods.now
-	var set_ := {"side": 0 if who == "roman" else 1, "roman_skill": pal if who == "roman" else foe_skill, "briton_skill": foe_skill if who == "roman" else pal, "moon": m.get("moon", 0.1), "wet": m.wet}
+	var set_ := {"side": 0 if who == "roman" else 1, "roman_skill": pal if who == "roman" else foe_skill, "briton_skill": foe_skill if who == "roman" else pal, "moon": m.get("moon", 0.1 if m.sky.has("moon") or "night" in mood else 0.95), "wet": m.wet}
 	if not guests.is_empty(): set_.merge({"romans": guests.names[0].size(), "britons": guests.names[1].size(), "roman_skill": guests.skill[0], "briton_skill": guests.skill[1], "field_romans": WeekRun.FIELD[0], "field_britons": WeekRun.FIELD[1], "brk": guests.brk, "length": 420.0 + 6.0 * guests.names[1].size()}, true)
 	var me := sim.night_start(place.text, Assets.text("data/siege.json"), place.ground, rng.randi() & 0x7fffffff, set_, people, {"lantern": Assets.model(sim, place.models, "lantern")})
 	sim.works_start(Assets.text("data/works.json"))
@@ -217,7 +217,7 @@ func _week_night(f: Dictionary) -> void: ## a fight has come to you. In the yard
 		elif walking: command_view(); slate.back("It is over. Read what happened.")
 		return
 	if slate: slate.queue_free(); slate = null
-	set_mood("storm_night" if float(f.get("rain", 0)) > .25 or float(f.get("fog", 0)) > .4 else "moon_night"); start_night("roman" if week.side == 0 else "briton")
+	set_mood(week.mood()); start_night("roman" if week.side == 0 else "briton")
 
 func _on_with_week() -> void: ## what happened to these bodies happened
 	var bad := week.finish(sim, ns); if bad != "": ui.say(bad, 5.0); week.w.settle_fast()

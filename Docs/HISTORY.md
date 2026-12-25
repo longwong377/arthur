@@ -255,6 +255,8 @@ All checks here are **[S]**: search summaries read on 2026-12-25, pages not open
 - **Face-mask helmet worn by the trooper. Documented as display** (Section 2.4), so in a fight it is a choice, not a uniform.
 - **Shield paint. Invented.** No painted British auxiliary board is known to this sheet. The wheel, moons and rays copy no known unit.
 
+**The cooking pot over the third fire.** Bronze cauldrons of about our date come from Blackburn Mill, Berwickshire (two, holding over 65 objects; late 1st or 2nd century, one rim punched for a strengthening strip) and Carlingwark Loch (one, holding about 100 pieces of metalwork): **Documented**, read in search summaries only `[S]`. https://canmore.org.uk/site/58728/blackburn-mill https://canmore.org.uk/site/64624/carlingwark-loch Both look like offerings, not kitchens. That one hung on a chain from three iron legs over a fort's cooking fire, and the patch on its side: **Invented** until a source is found.
+
 ## 5. Briton practicalities
 ### 5.1 Weapons and noise
 | Item | Working figures | Status, check, notes |

@@ -80,3 +80,14 @@ func from_night(sim: LampWorld, ns: Dictionary) -> Dictionary: ## the fates of t
 
 func finish(sim: LampWorld, ns: Dictionary) -> String:
 	var r := w.settle(JSON.stringify(from_night(sim, ns))); fight = {}; return r
+
+func mood() -> String: ## the hour, the season and the weather, as one of the skies we have
+	var i: Dictionary = w.info(); var h: int = i.clock; var wet: float = i.rain; var cold: bool = float(i.temp) < 2.0
+	if i.dark: return "storm_night" if wet > 0.25 or float(i.fog) > 0.5 else "moon_night"
+	if float(i.snow) > 0.25: return "snow_day"
+	if wet > 0.25: return "rain_day"
+	if h < 9: return "frost_dawn" if cold else "mist_morning"
+	if h >= 17 or (int(i.season) == 0 and h >= 15): return "gold_evening" if float(i.wind) < 0.6 else "ember_dusk"
+	if float(i.fog) > 0.35: return "mist_morning"
+	if cold: return "winter_noon"
+	return "summer_noon" if int(i.season) == 2 or (h * 7 + int(i.day) * 3) % 5 < 2 else "grey_day"

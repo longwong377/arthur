@@ -349,6 +349,15 @@ def stool():
     return t.build(dict(kind="prop", mass=4))
 
 
+def cauldron():
+    # sheet bronze, patched, on a chain from three iron legs: stands over a cooking fire
+    t = Thing(.010); B = ("bronze", [132, 98, 52], "bronze", .5, .4); SOOT = ("soot", [44, 38, 36], "iron", .1, .5); r = lambda y: float(np.interp(y, [.44, .47, .53, .62, .70, .75, .78], [.03, .11, .175, .205, .19, .165, .18]))
+    t.add(lathe("p", [(r(y), y) for y in np.linspace(.44, .78, 16)], 30), B, .02, 0, lambda Q, c, rr, l, tt: np.where((np.hypot(Q[:, 0], Q[:, 2]) < np.array([r(y) for y in Q[:, 1]]) - .02) & (Q[:, 1] > .72), 0, np.where((np.hypot(Q[:, 0], Q[:, 2]) < np.array([r(y) for y in Q[:, 1]]) - .02) & (Q[:, 1] > .70), t.pal.ramp("stew", [150, 118, 62], "cloth", 0., .3)[(patch(Q, .02, 3) * 4).astype(int).clip(0, 3)], np.where(Q[:, 1] + .05 * patch(Q, .03, 6) < .60, t.pal.ramp(*SOOT)[(patch(Q, .02, 5) * 4).astype(int).clip(0, 3)], np.where((np.abs(np.arctan2(Q[:, 0], Q[:, 2]) - .6) < .22) & (np.abs(Q[:, 1] - .67) < .035), rr[3], c)))))
+    for k in range(3): a = k * 2.094 + .5; t.add(rod("l", [(.47 * math.cos(a), 0, .47 * math.sin(a)), (0.012 * math.cos(a), 1.24, .012 * math.sin(a))], .013, 8), IRON, .02)
+    for k in range(6): t.add(rod("ch", [(0, 1.20 - k * .045, 0), (0, 1.168 - k * .045, 0)], .010 if k % 2 else .014, 6), IRON, .02)
+    H = [(.18 * math.cos(u), .76 + .19 * math.sin(u), 0) for u in np.linspace(0, math.pi, 14)]; t.add(rod("h", H, .008, 6), IRON, .02); return t.build(dict(kind="prop", mass=16))
+
+
 def brazier():
     t = Thing(.012); C = ("coal", [52, 38, 34], "coal", 0., .4); t.add(lathe("b", [(.13, .55), (.26, .62), (.31, .80), (.33, .86)], 26), IRON, .02, 0, lambda Q, c, r, l, t: np.where((np.hypot(Q[:, 0], Q[:, 2]) < np.interp(Q[:, 1], [.55, .62, .8, .86], [.10, .235, .28, .30])) & (Q[:, 1] > .58) | ((np.sin(np.arctan2(Q[:, 0], Q[:, 2]) * 12) > .35) & (Q[:, 1] > .67) & (Q[:, 1] < .82)), 0, c))
     t.add(lathe("c", [(.20, .62), (.265, .72), (.2, .80), (.05, .84)], 20), C, .035, 0, lambda Q, c, r, l, t: np.where(patch(Q, .045, 9) > .55, t.pal.ramp("ember", [255, 112, 26], "ember", 1., .3)[np.clip((patch(Q, .024, 2) * 4).astype(int), 0, 3)], c))
@@ -370,7 +379,7 @@ def dummy():
     st = lambda Q, c, r, l, t: np.where(np.abs(np.sin(Q[:, 1] * 24)) < .13, t.pal.ramp(*ROPE)[1], np.where(patch(Q * [1, .22, 1], .012, 4) > .86, r[0], c)); t.add(lathe("torso", [(.13, .82), (.19, .9), (.21, 1.2), (.23, 1.42), (.12, 1.5)], 22), S, .012, 0, st); t.add(lathe("head", [(.05, 1.49), (.115, 1.56), (.13, 1.68), (.10, 1.79), (.03, 1.83)], 20), S, .012, .08, st); return t.build(dict(kind="prop", rooted=1, mass=40))
 
 
-ALL = dict(gladius=lambda: sword("gladius"), spatha=lambda: sword("spatha"), longsword=lambda: sword("longsword"), spear=lambda: spear(False), rattle_spear=lambda: spear(True), **{k: (lambda k=k: shield(k)) for k in SHIELDS}, axe=lambda: axe(False), axe_long=lambda: axe(True), knife=knife, javelin=javelin, club=club, hammer=hammer, falx=falx, bow=bow, arrow=arrow, sling=sling, sling_bullet=bullet, torch=torch, carnyx=carnyx, horn=cowhorn, mask_wood=lambda: mask("wood"), mask_bark=lambda: mask("bark"), mask_bone=lambda: mask("bone"), barrel=barrel, crate=crate, pot=pot, stool=stool, brazier=brazier, lantern=lantern, dummy=dummy)
+ALL = dict(cauldron=cauldron, gladius=lambda: sword("gladius"), spatha=lambda: sword("spatha"), longsword=lambda: sword("longsword"), spear=lambda: spear(False), rattle_spear=lambda: spear(True), **{k: (lambda k=k: shield(k)) for k in SHIELDS}, axe=lambda: axe(False), axe_long=lambda: axe(True), knife=knife, javelin=javelin, club=club, hammer=hammer, falx=falx, bow=bow, arrow=arrow, sling=sling, sling_bullet=bullet, torch=torch, carnyx=carnyx, horn=cowhorn, mask_wood=lambda: mask("wood"), mask_bark=lambda: mask("bark"), mask_bone=lambda: mask("bone"), barrel=barrel, crate=crate, pot=pot, stool=stool, brazier=brazier, lantern=lantern, dummy=dummy)
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(out, exist_ok=True); pv = os.environ.get("PREVIEW"); ims = []
     for n in sys.argv[2:] or ALL:
