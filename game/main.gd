@@ -68,7 +68,7 @@ func _title(keep := "") -> void:
 func _spar() -> void: ## two strangers fight behind the title
 	place.dress(); men.clear(); over_t = -1; var k := rng.randi()
 	var a := spawn(["roman", "auxiliary"][k % 2], 0, Vector3(-1.2, 0, 1.6), PI * 0.5, k / 2 % 4); var b := spawn(["briton", "hillwoman"][k / 3 % 2], 1, Vector3(1.8, 0, 2.2), -PI * 0.5, k / 5 % 4)
-	sim.bot(a, 0.75, 0.7, b); sim.bot(b, 0.75, 0.7, a)
+	sim.bot(a, 0.75, 0.7, b); sim.bot(b, 0.75, 0.7, a); view.settle()
 
 func start(who: String) -> void:
 	side = who; place.dress(); men.clear(); log_.clear(); trail.clear(); over_t = -1; clock = 0; speed = 1; paused = false; state = FIGHT

@@ -1,0 +1,90 @@
+# Technology
+
+## Shape of the code
+
+| Folder | What it is |
+|---|---|
+| `native/sim` | The simulation, in C++. Voxels, bodies, blades, wounds, computer fighters, breakage. Knows nothing about Godot |
+| `native/ext` | A thin layer that lets Godot run the simulation and read its shapes |
+| `native/tests` | Tests of the simulation, with no picture |
+| `game` | The Godot 4.8 project: picture, sound, controls, menus |
+| `game/data` | Everything tunable: materials, fighters, controls, moods, places, picture levels |
+| `tools` | Scripts that make every model, sound, sky and surface, set up the machine, test, and pack builds |
+
+**One step of the world,** 120 times a second: read each person's intent → drive the joints → move Jolt → sweep every blade between its old and new place → pass through shield, cloth, armour and tissue in order, spending energy → remove voxels → see what is still connected → make pieces → bleed, stagger, fall, die → write events for sound, picture and the log.
+
+**Repeatable:** the same seed and inputs give exactly the same fight. A test checks this on every run, on Linux. The Windows and browser builds have not been compared with it yet. Co-op will need that.
+
+## Commands
+
+```bash
+tools/setup.sh
+```
+```bash
+tools/test.sh
+```
+```bash
+tools/pack.sh
+```
+
+The first installs every tool on a fresh Ubuntu 24.04 machine. The second runs the test suite. The third builds all three versions into `build/`.
+
+Models: `/opt/bpy/bin/python tools/art/things.py game/assets/things` and `tools/art/build_people.sh`. Skies: `python3 tools/sky/make_skies.py 3072`. Surfaces: `tools/art/make_surfaces.py`. Sounds: `tools/audio/make_sounds.py`.
+
+## Versions
+
+Godot 4.8-stable, Jolt 5.5.0, godot-cpp at commit `7d69bf2`, Emscripten 6.0.12, mingw-w64, Blender as a Python library (bpy 5.3.1).
+
+Jolt is compiled into our library with its cross-platform repeatable mode. Godot's own physics is not used by the game.
+
+## Which renderers work in the cloud
+
+There is no graphics card. Pictures are drawn by the processor.
+
+| Renderer | Works here | Used for |
+|---|---|---|
+| Forward+ (Vulkan, through llvmpipe) | Yes, about 5 to 12 seconds a picture | The desktop game. Every desktop screenshot |
+| Compatibility (OpenGL, through llvmpipe) | Yes, about 1 second a picture | The browser version's look |
+| WebGL 2 in Chromium | Yes | Testing the real browser build |
+| Windows build with a picture | No. Wine has no graphics driver here | Only its simulation and scripts can be tested. The owner has to look |
+
+Speeds measured here say nothing about a player's computer, so they are never reported as such.
+
+## The picture
+
+| Part | Desktop | Browser |
+|---|---|---|
+| Sky-image light and reflections | Yes | Yes, smaller |
+| Physical materials with normal and roughness maps | Yes | Yes, smaller |
+| Sun shadows | 4 ranges, soft | 1 range |
+| Contact shadows | Yes | No |
+| Corner shading, bounce from the screen | Yes, High and up for bounce | No |
+| Screen reflections | Yes | No |
+| Full global light | Ultra only | No |
+| Fog with depth in it | High and up | Painted fog layers |
+| Film tone curve, bloom | Yes | Yes |
+| Temporal anti-aliasing | Medium and up | Ordinary anti-aliasing |
+| Motion blur from real movement | Medium and up | No |
+| Outlines, light bands, voxels | Yes | Yes |
+
+Levels live in `game/data/quality.json`. **Automatic** starts at High, and steps down if the computer cannot keep up.
+
+At High the yard draws about 6.9 million triangles in about 2,000 draw calls. That is heavy, and is the first thing to cut if a real computer struggles.
+
+## Targets
+
+| Target | Value | State |
+|---|---|---|
+| Physics step | 120 Hz, fixed | Met |
+| Mid-range PC | 60 frames a second | Not measured |
+| VR | 90 frames a second | Not started |
+| From input to movement on screen | Under 100 ms | Movement starts within one physics step. Screen delay not measured |
+| Fighters in full detail | 12 | 4 tried |
+
+## Traps we have met
+
+- **Reflection probes run away to white** in the noon and frost scenes on this renderer. Cause unknown. Switched off in `quality.json`. A clean test scene does not show it.
+- **Engine auto-exposure** latches onto one bad pixel and blacks out the screen. Not used.
+- **`TIME` in a sky shader** makes Godot rebuild all reflections on every frame. We pass our own clock.
+- **Leather is soft in the connection test,** so a full ring of it splits a model into separate pieces. Use straw or wood for bindings that must hold.
+- **A `//` comment inside a one-line block** swallows the closing brace.

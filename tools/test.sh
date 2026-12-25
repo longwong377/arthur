@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# The whole automatic test suite, about four minutes on four cores. Usage: tools/test.sh [quick]
+cd "$(dirname "$0")/.."; T="${LAMP_BUILD_DIR:-/opt/lamp-build}/tests/lamp_tests"; O=$(mktemp -d); trap 'rm -rf $O' EXIT
+native/build.sh tests > $O/build.log 2>&1 || { grep -A3 error $O/build.log; exit 1; }
+four() { local i=0; for a in "$@"; do $T game $a > $O/$i.txt 2>&1 & i=$((i+1)); done; wait; cat $O/[0-9].txt; rm -f $O/[0-9].txt; }
+{ four "swing stand edge" "props same" crowd:0-4 crowd:10-14; [ "$1" = quick ] || { four falls:250-0 falls:250-1 falls:250-2 falls:250-3; four skill:40-49 skill:49-58 skill:58-67 skill:67-76; four skill:100-109 skill:109-118 skill:118-127 skill:127-136; }; } 2>/dev/null | tee $O/all.txt | grep -vE "^(SKILL|CROWD|skill:|crowd:)"
+awk '/^SKILL/{w+=$2;n+=$3;d+=$4} /^CROWD/{c+=$2;m+=$3} /  FAIL/{f++} /  PASS/{p++}
+ END{ if(n){r=100*w/(n-d); printf "  %s good beats clumsy %d of %d decided (%.0f%%), %d undecided\n", r>=90?"PASS":"FAIL",w,n-d,r,d; if(r<90)f++; else p++}
+ printf "  %s two clumsy beat a good one standing still %d of %d\n", c*2>m?"PASS":"FAIL",c,m; if(c*2<=m)f++; else p++; printf "\n%d passed, %d failed\n",p,f; exit f>0 }' $O/all.txt
