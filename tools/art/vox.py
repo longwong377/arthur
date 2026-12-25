@@ -69,6 +69,8 @@ class Palette:
         if name not in self.i:
             assert rgb is not None, name
             assert len(self.e) < 256
+            if mat == "bronze":                                       # the game draws bare metal at one brightness, which makes its colour stronger than it was mixed: so it goes in paler
+                q = [(x / 255) ** 2.2 for x in rgb]; l = .2126 * q[0] + .7152 * q[1] + .0722 * q[2]; rgb = [255 * (x + (l - x) * .36) ** (1 / 2.2) for x in q]
             self.i[name] = len(self.e); self.e.append(dict(n=name, c=[int(x) for x in rgb], m=mat, g=gloss))
         return self.i[name]
 

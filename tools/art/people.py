@@ -105,9 +105,11 @@ class Body:
         hd_ = {}
         for s in ("_l", "_r"): a, b = sk["farm" + s]; q = (b - a) / np.linalg.norm(b - a); hd_[s] = (b - q * .012, q)
 
+        self.hw = .24 if spec.get("hairstyle") in ("mane", "loose", "long", "half") else .192     # half the width of the head's box: big hair needs room
+
         def which(P):
             c = (np.floor(P / VC) + .5) * VC                      # decided per coarse cell, so both grids agree
-            r = np.zeros(len(P), np.int8); r[(c[:, 1] > self.ycut) & (np.abs(c[:, 0]) < .19)] = 1
+            r = np.zeros(len(P), np.int8); r[(c[:, 1] > self.ycut) & (np.abs(c[:, 0]) < self.hw)] = 1
             for k, s in ((2, "_l"), (3, "_r")): q = c - hd_[s][0]; r[(q @ hd_[s][1] > 0) & (np.linalg.norm(q, axis=1) < .2)] = k
             return r
         self.which = which; lo, hi = self.sp.min(0) - .16, self.sp.max(0) + .16; lo[1] = -.012; wide = .14 if any(g["k"] in ("cloak", "hood", "pelt") for g in spec.get("gear", [])) else .1; tall = spec.get("tall", .12); hips = self.sk["pelvis"][0][1]
@@ -116,7 +118,7 @@ class Body:
             Y = (np.arange(g.n[1]) + g.o[1]) * g.v; X = np.abs((np.arange(g.n[0]) + g.o[0]) * g.v); return (sd < .05) | (sd < wide) & ((Y > hips * .28) & (Y < self.neck[1] + .1))[None, :, None] & (X < .42)[:, None, None]
 
         def near_head(sd, g): Y = (np.arange(g.n[1]) + g.o[1]) * g.v; return (sd < .1) | ((Y > self.top - .02) & (Y < self.top + tall))[None, :, None]
-        G = [("body", lambda: Grid(lo, hi, VC), near_body), ("head", lambda: Grid([-.19, self.ycut - .012, self.hc[2] - .25], [.19, self.top + max(.13, tall), self.nosez + .09], VF), near_head)]
+        G = [("body", lambda: Grid(lo, hi, VC), near_body), ("head", lambda: Grid([-self.hw, self.ycut - .012, self.hc[2] - .25], [self.hw, self.top + max(.13, tall), self.nosez + .09], VF), near_head)]
         for s in ("_l", "_r"): c = (sk["hand" + s][0] + sk["hand" + s][1]) / 2; G.append(("hand" + s, lambda c=c: Grid(c - .15, c + .15, VF), lambda sd, g: sd < .025))
         self.F = [Field(self, g(), lambda P, k=k: which(P) == k, nr, n) for k, (n, g, nr) in enumerate(G) if only in (None, n)]; self.by = {f.name: f for f in self.F}
         for f in self.F: self._trunk(f)
@@ -323,8 +325,19 @@ class Body:
         from gear import Gear
         g = Gear(self); g.head_hair(); [g.wear(dict(k)) for k in self.spec.get("gear", [])]; g.last(); self.gear = g
 
+    def sweep(self, small=60):
+        """drop small pieces that touch nothing, in their own part or in the next one: lock ends and tufts left hanging in the air"""
+        from scipy.spatial import cKDTree
+        full = [np.nonzero(f.pal > 0)[0] for f in self.F]
+        for f, I in zip(self.F, full):
+            g = np.zeros(f.g.n, bool); g[tuple(f.i[I].T)] = True; lab, k = ndi.label(g, np.ones((3, 3, 3)))
+            if k < 2: continue
+            l = lab[tuple(f.i[I].T)]; c = np.bincount(l); bad = I[c[l] < small]
+            if not len(bad): continue
+            P = np.concatenate([h.P[J] for h, J in zip(self.F, full) if h is not f and len(J)] or [np.full((1, 3), 9.)]); near = cKDTree(P).query(f.P[bad], distance_upper_bound=VC * 1.3)[0] < 9; lb = lab[tuple(f.i[bad].T)]; f.pal[bad[~np.isin(lb, lb[near])]] = 0
+
     def build(self, out):
-        self.flesh(); self.dress(); self.finish(); parts = []
+        self.flesh(); self.dress(); self.finish(); self.sweep(); parts = []
         for f in self.F:
             m = f.pal > 0; W = f.W[m]; o = np.argpartition(-W, 1, axis=1)[:, :2]; w = np.take_along_axis(W, o, 1); sw = w[:, 1] > w[:, 0]; o[sw] = o[sw][:, ::-1]; w[sw] = w[sw][:, ::-1]; st = np.where(f.d[m] < -3 * f.v, 16, 4); w1 = np.minimum(np.round(127 * w[:, 1] / (w.sum(1) + 1e-9) / st) * st, 127).astype(np.uint8)
             A = [np.zeros(f.g.n, np.uint8) for _ in range(3)]; i = f.i[m]; b1 = np.where(w1 > 2, o[:, 1], o[:, 0]); w1 = np.where(w1 > 2, w1, 0)

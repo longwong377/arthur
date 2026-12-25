@@ -84,7 +84,7 @@ class Thing:
 
 
 STEEL = ("steel", [168, 176, 188], "steel", .9, .2); WOOD = ("wood", [128, 88, 52], "wood", 0., .24); LEA = ("leather", [84, 52, 32], "leather", .1, .22)
-BRASS = ("brass", [190, 150, 68], "bronze", .8, .24); BONEG = ("horn", [206, 190, 152], "horn", .2, .16); IRON = ("iron", [104, 106, 112], "iron", .5, .24)
+BRASS = ("brass", [160, 132, 84], "bronze", .7, .26); BONEG = ("horn", [206, 190, 152], "horn", .2, .16); IRON = ("iron", [104, 106, 112], "iron", .5, .24)
 
 
 def wrap(Q, c, r, line, t): c = c.copy(); c[(np.sin(Q[:, 1] * 520 + Q[:, 0] * 120) > .72)] = line; return c
@@ -234,7 +234,7 @@ def hammer():
 
 def falx():
     """the forward-curving blade of the Dacians: the edge is on the inside of the curve"""
-    t = Thing(.004); t.add(lathe("grip", [(.0165, -.30), (.0145, -.27), (.013, -.10), (.0135, .05), (.0150, .11)]), ASH, .03, -.05, bound(-.26, .07, LEA, 330)); S = []; bend = lambda q: .175 * q ** 2.3
+    t = Thing(.003); t.add(lathe("grip", [(.0165, -.30), (.0145, -.27), (.013, -.10), (.0135, .05), (.0150, .11)]), ASH, .03, -.05, bound(-.26, .07, LEA, 330)); S = []; bend = lambda q: .175 * q ** 2.3
     for k in range(34): q = k / 33; y = .09 + .52 * q - .03 * q ** 3; w = (.021 + .010 * math.sin(q * 2.6)) * (1 - max(0, (q - .80) / .20) ** 1.5) + .001; S.append(((0, y, bend(q)), [(.0050, -w * .9), (.0042, 0), (.0005, w), (-.0005, w), (-.0042, 0), (-.0050, -w * .9)]))
     t.add(loft("blade", S), DARK, .02, .08, lambda Q, c, r, l, t: (lambda z: np.where(z > .006, t.pal.ramp(*GROUND)[(patch(Q, .01, 3) * 4).astype(int).clip(0, 3)], np.where(np.abs(z + .010) < .002, r[0], c)))(Q[:, 2] - .175 * np.clip((Q[:, 1] - .09) / .50, 0, 1) ** 2.3)); t.add(lathe("collar", [(.0175, .078), (.0175, .100)]), IRON, .01)
     return t.build(dict(kind="sword", bone="blade", base=.12, tip=.58, width=.09, thick=.010, edges=1, point=.7, hands=2, curve=.175, mass=1.8))
