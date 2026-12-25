@@ -461,7 +461,7 @@ void World::smash(int id, Vec3 p, Vec3 dir, float E) {
 }
 
 void World::step() {
-  double t0 = now(); time += DT; for (auto &o : objs) if (o->alive && o->kind != 4) { for (int i = 0; i < 16; ++i) if (o->body[i]) { o->pp[i] = Vec3(o->body[i]->GetCenterOfMassPosition()); o->pq[i] = o->body[i]->GetRotation(); } o->hasPrev = true; }
+  double t0 = now(); time += DT; ++tickN; if (evFrom > events.size()) evFrom = events.size(); for (auto &o : objs) if (o->alive && o->kind != 4) { for (int i = 0; i < 16; ++i) if (o->body[i]) { o->pp[i] = Vec3(o->body[i]->GetCenterOfMassPosition()); o->pq[i] = o->body[i]->GetRotation(); } o->hasPrev = true; }
   for (auto &f : men) think(*f); if (minds) minds(); if (labour) labour();
   for (auto &q : men) if (q->taking >= 0) { Fighter &f = *q; Obj &o = *objs[f.taking]; f.takeT += DT; f.in.crouch = true; f.in.attack = 0; if (f.dead || f.down || f.climb || !o.alive || o.owner >= 0) { f.taking = -1; continue; } if (f.takeT < .45f) continue; f.taking = -1; const bool right = o.kind == 2; if ((Vec3(o.body[0]->GetCenterOfMassPosition()) - f.body->centre).Length() > 2.f) continue; if (o.kind == 9) { ++f.shots; remove(o.id); ev(EV_DROP, f.body->centre, Vec3::sZero(), .2f, f.id); continue; } if (right && f.weapon && o.use == USE_JAVELIN) { wear(f, o); ev(EV_DROP, o.centre, Vec3::sZero(), .4f, f.id); continue; } if (right ? f.weapon : f.shield) drop(f, right); Obj *h = grip(f, -1, right, &o); if (!h) continue; (right ? f.weapon : f.shield) = h; if (!right) f.mass += h->mass; ev(EV_DROP, h->centre, Vec3::sZero(), .4f, f.id); } /* picking something up takes a bent back and half a second */
   for (auto &o : objs) if (o->alive && (o->kind == 0 || o->kind == 8) && !o->rooted && o->body[0] && !o->body[0]->IsStatic()) o->ran = o->body[0]->IsActive() ? o->body[0]->GetLinearVelocity().Length() : 0; /* how fast it was going before anything met it */
@@ -477,9 +477,10 @@ void World::step() {
       if (A && A->kind == 7 && Bb && Bb->kind == 6 && t.v > .9f) hurtGate(Bb->id, .5f * A->mass * t.v * t.v, t.p);
       if (A && A->kind == 0 && t.v > 3.4f && A->parentObj < 0 && A->body[0] && !A->rooted) { float mm = std::min(A->mass, 40.f), hard = A->joints.empty() ? .12f : .02f; /* made to be swung, and bound with iron */ smash(A->id, t.p, t.n * sg, hard * mm * t.v * t.v); } if (A && A->kind == 0 && t.v > 1.2f) ev(EV_THUMP, t.p, t.n, t.v * std::min(4.f, A->mass), -1, -1 - A->id, A->model->pal.size() > 1 ? A->model->pal[1].mat : 0);
       std::swap(oa, ob); std::swap(ba, bb); } }
-  for (auto &f : men) health(*f); for (auto &o : objs) if (o->alive && o->kind != 4 && o->fighter < 0) { Body *b = o->body[o->alias[0]]; if (b) o->centre = Vec3(b->GetCenterOfMassPosition()); }
-  if (events.size() > 4096) events.erase(events.begin(), events.begin() + 2048); msStep += now() - t0;
+  poise(); for (auto &f : men) health(*f); for (auto &o : objs) if (o->alive && o->kind != 4 && o->fighter < 0) { Body *b = o->body[o->alias[0]]; if (b) o->centre = Vec3(b->GetCenterOfMassPosition()); }
+  if (events.size() > 4096) { events.erase(events.begin(), events.begin() + 2048); evFrom = events.size(); } msStep += now() - t0;
 }
+#include "nerve.inl"
 #include "mind.inl"
 #ifdef LAMP_TESTS
 #include "old_mind.inl"

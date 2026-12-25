@@ -108,7 +108,7 @@ void World::think(Fighter &f) {
   if (!f.weapon) { if (int o = loose(f, 5.f, 1); o >= 0 && f.taking < 0) { Vec3 d = objs[o]->centre - f.body->centre; V2 v(d.GetX(), d.GetZ()); in.guard = f.shield != nullptr; if (v.len() < 1.05f) { take(f.id, o); in.move = V2(); } else { in.move = v.norm(); in.sprint = true; } return; } /* empty hands look for something to put in them */ in.move = F * -1.f; in.guard = f.shield != nullptr; return; } if (f.down) { b.go = 0; b.play = 0; return; }
   const float L = f.weapon->tip, hisL = s.armed ? (s.tip - s.grip).Length() : 0; const float reachT = .74f + L * .92f, reachC = .64f + L * .80f, reach = L > 1 ? reachT : reachC + (reachT - reachC) * y.thrust, hisReach = s.armed ? .80f + hisL * .92f : .6f;
   bool faces = fwd(s.yaw).Dot(Vec3(-F.x, 0, -F.y)) > .4f, wind = s.phase == 1 || s.phase == 4, threat = s.armed && !s.down && faces && (wind || s.phase == 2) && dist < hisReach + .35f, felt = time - b.felt > .05f + .14f * sl && time - b.felt < .40f; bool open = s.down || s.reel || (s.phase == 3 && s.s < .2f) || (felt && !wind); bool spent = f.breath < .25f || f.balance < .4f;
-  const float shy = clampf(2 - 2 * y.press, 0, 1); /* some come on whatever is swung at them */ const float heart = b.aggression * (1 - .55f * f.fear); b.rushT -= DT; b.noiseT -= DT; b.handT -= DT; b.quiet = s.phase || s.guard || s.vel.Length() > .8f ? 0 : b.quiet + DT; const bool meek = b.quiet > 2.f && !s.down; // he only stands there: anyone grows bold
+  const float shy = clampf(2 - 2 * y.press, 0, 1); /* some come on whatever is swung at them */ const float awe = b.target == f.aweOf && !s.down ? f.awe : f.awe * .4f; /* what this one has just been seen to do (8.5) */ const float heart = b.aggression * (1 - .55f * f.fear) * (1 - .6f * awe); b.rushT -= DT; b.noiseT -= DT; b.handT -= DT; b.quiet = s.phase || s.guard || s.vel.Length() > .8f ? 0 : b.quiet + DT; const bool meek = b.quiet > 2.f && !s.down; // he only stands there: anyone grows bold
  
   bool ready = !f.sw.phase || (f.sw.phase == 3 && f.sw.t > .11f && rnd() < .3f + .7f * skill);
 
@@ -127,12 +127,13 @@ void World::think(Fighter &f) {
   const bool outreached = hisL > L + .25f && !s.down, inside = outreached && dist < .40f + hisL * .75f; // against a long weapon: past the point there is little he can do, so go in behind his thrust and stay in
   if (outreached && disc > .3f && !spent) { if (inside) { want = reach - .22f; b.next = std::min(b.next, .12f); } else if (open && b.go <= 0) { b.go = .8f; b.play = PLAY_STRIKE; b.playT = .8f; } }
   if (s.down) { Vec3 x = s.part[T_CHEST]; V2 e(x.GetX() - me.GetX(), x.GetZ() - me.GetZ()); dist = e.len(); F = e.norm(); in.yaw = std::atan2(e.x, e.y); want = .30f + L * .45f; in.crouch = dist < want + .35f && disc > .3f; } else in.crouch = false;
+  if (awe > .25f && !open) { b.press = false; if (b.go > 0 && f.sw.phase == 0 && !b.back && rnd() < awe * .05f) { b.go = 0; b.next = std::max(b.next, .5f); } if (b.target == f.aweOf) { want = std::max(want, hisReach + .10f + .5f * awe); if (awe > .55f) { want = std::max(want, hisReach + .4f + 2.6f * (awe - .55f)); b.go = 0; } } } /* first they falter, then they give ground */
   float push = clampf((dist - want) * 3.f, -1, 1); in.move = F * push + R * (b.circle * y.circle * (.3f + skill) * (dist < reach + 1.2f && !s.down ? 1 : 0)); if (dist > hisReach + 2.5f) in.sprint = b.aggression > .4f;
   if (outreached && b.go > 0 && dist > reach && !threat) in.sprint = true; if (threat && b.read && !inside) in.move = in.move + F * (b.back ? -2.f : -.5f * disc * shy); if (disc > .5f && f.sw.phase == 3 && !open && !inside && dist < hisReach) in.move = in.move + F * -1.2f; // out again, before he answers
   if (threat && !b.back && b.go > 0 && f.sw.phase != 2 && b.read && shy > .3f) b.go = 0;
 
   // ---- in at a run, and when one goes the others see it and go too
-  if (y.rush > 0 && !s.down) { bool others = false; for (auto &m : men) if (m->id != f.id && m->side == f.side && !m->dead && m->bot.target == b.target && (m->body->centre - f.body->centre).Length() < 5 && m->vel.GetX() * F.x + m->vel.GetZ() * F.y > 2.5f && rnd() < .10f * skill) others = true;
+  if (y.rush > 0 && !s.down && awe < .3f) { bool others = false; for (auto &m : men) if (m->id != f.id && m->side == f.side && !m->dead && m->bot.target == b.target && (m->body->centre - f.body->centre).Length() < 5 && m->vel.GetX() * F.x + m->vel.GetZ() * F.y > 2.5f && rnd() < .10f * skill) others = true;
     if ((b.rushT <= 0 || others) && !spent && f.breath > .55f && dist < 6 && !threat) { b.rushT = (2.5f + 3 * rnd()) / y.rush; b.go = 1.3f; b.play = PLAY_STRIKE; b.playT = 1.3f; b.press = true; } if (b.go > 0 && dist > reach + .25f) { in.sprint = true; in.move = F; } }
   if (b.noiseT <= 0 && !f.sw.phase && !threat && dist > hisReach && dist < 9) { if (y.howl > 0 && f.breath > .5f) { in.howl = true; b.noiseT = (3.6f + 3 * rnd()) / y.howl; b.rushT = std::min(b.rushT, .7f); } else if (y.rattle > 0 && L > 1) { in.rattle = true; b.noiseT = (.95f + .8f * rnd()) / y.rattle; } }
 
@@ -157,7 +158,7 @@ void World::think(Fighter &f) {
   if (disc < .5f) { // the untrained: near enough, and he swings
     float eager = heart * (open || meek ? 9.f : 2.6f) * (.45f + .8f * skill) * (spent ? .3f : 1) * y.tempo; if (!(dist < reach + .18f) || (!pairing && rnd() > eager * DT)) return; }
   else if (!open && b.play == PLAY_NONE) { // the trained: wait for a mistake, and now and then ask for one
-    if (b.go <= 0) { if (b.next > 0 || spent || f.breath < .5f) return; b.next = (.5f + 1.4f * rnd()) / (y.tempo * (.4f + heart)); b.go = 1.f; float q = rnd() * (1 + y.feint + y.kick + y.bash); b.play = q < 1 ? PLAY_STRIKE : q < 1 + y.feint ? PLAY_FEINT : q < 1 + y.feint + y.kick ? PLAY_KICK : PLAY_BASH; b.playT = 1.2f; } else return; }
+    if (b.go <= 0) { if (b.next > 0 || spent || f.breath < .5f) return; b.next = (.5f + 1.4f * rnd()) * (1 + 1.6f * awe) / (y.tempo * (.4f + heart)); if (awe > .3f && rnd() < awe * .8f) return; b.go = 1.f; float q = rnd() * (1 + y.feint + y.kick + y.bash); b.play = q < 1 ? PLAY_STRIKE : q < 1 + y.feint ? PLAY_FEINT : q < 1 + y.feint + y.kick ? PLAY_KICK : PLAY_BASH; b.playT = 1.2f; } else return; }
   if (b.playT <= 0 && b.play) { b.play = 0; if (!open) return; }
   if (open && disc >= .5f) b.play = PLAY_STRIKE, b.playT = .3f;
   if (b.play == PLAY_KICK) { if (dist > 1.02f) return; in.kick = true; b.play = PLAY_NONE; b.wait = .22f; b.go = .8f; return; }

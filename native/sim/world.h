@@ -82,7 +82,7 @@ struct Fighter {
   float gnd = -99, flo = 0, flo0 = 0, gv = 0, air = 0, ladderT = -9, lastPush = -9, fell = -9; bool lame = false; Hold hold, lodge;
   int shot = -1, shots = 0, nocked = -1, changing = -1; float draw = 0, drawT = 0, loadT = 0, whirl = 0, spin = 0, hurl = 0, hurlT = 9, hurlP = 0, changeT = 0, farUp = 0, shaky = 0; Vec3 string{0, 0, 0}; /* shooting and throwing (missile.inl): what flies and how much of it is left, the one on the string, what he is reaching for; draw: 0 to 1; farUp: how far the arms have come up to it; string: where the fingers are */
   int tipping = -1, winding = -1; float tipT = 0, scald = 0, scaldT = -9; int load = -1, puts[2] = {-1, -1}; float heldFor = 0, loadGoT = 0, putT = -1, crushT = -9, crushE = 0; bool loadUp = false, loadGo = false; Vec3 loadV{0, 0, 0}; /* a stone in both hands (heave.inl), and what he hung on himself to have them free */
-  int taking = -1; float takeT = 0; int footDo = 0, heldBy = -1, heldHow = 0; float heldT = -9, fear = 0, lungs = 0, howlT = 9, shook = 0; /* footDo: 0 kick, 1 trip, 2 stomp; lungs: where in a breath he is, under half he is drawing it in; shook: how hard he is being dragged; gnd: the ground under the feet; lame: will not stand again tonight */ int pushedBy = -1;
+  int taking = -1; float takeT = 0; int footDo = 0, heldBy = -1, heldHow = 0; float flow = 0, peril = 0, awe = 0, fame = 0, goodT = -9, steady = -9, dogged = 0; int aweOf = -1, wasPhase = 0; /* nerve.inl: how cleanly it has gone, in how much danger, for this one; how far this one is cowed, and by whom; what is told of them, 0 to 1; until when nothing cows them; and how little they care anyway */ float heldT = -9, fear = 0, lungs = 0, howlT = 9, shook = 0; /* footDo: 0 kick, 1 trip, 2 stomp; lungs: where in a breath he is, under half he is drawing it in; shook: how hard he is being dragged; gnd: the ground under the feet; lame: will not stand again tonight */ int pushedBy = -1;
 };
 struct Gate { std::string name; Vec3 at; int leaf[2] = {-1, -1}; int inward = -1; float bar = 0, barMax = 6500; bool barred = true; };
 struct Haul { int obj = -1, n = 0; Vec3 grip[6]; int man[6] = {-1, -1, -1, -1, -1, -1}; int mode = 0; Vec3 foot, top; float t = 0; bool back = false; float still = 0; }; // 0 carried or lying, 1 being raised, 2 standing
@@ -103,7 +103,7 @@ public:
   int spawnProp(int model, Vec3 pos, Quat rot, bool rooted);
   int spawnBuilding(int model, Vec3 pos);   // static voxels
   void ground(float half);
-  void step();
+  void step(); void poise(); size_t evFrom = 0; long tickN = 0;
   float floorAt(Vec3 p, float up = 1.f);
   void bot(int man, float skill, float aggression, int target);
   void smash(int obj, Vec3 p, Vec3 dir, float energy);

@@ -6,6 +6,8 @@ var pool: Array[AudioStreamPlayer3D] = []
 var next := 0
 var bank := {}
 var loops := {}
+var hush := 0.0 # 0 to 1: how far the world has gone quiet around whoever is fighting well (8.5)
+var here := Vector3.ZERO ## where the ears are
 var heart := AudioStreamPlayer.new()
 var breath := AudioStreamPlayer.new()
 var flat := AudioStreamPlayer.new()
@@ -25,7 +27,7 @@ func _ready() -> void:
 	heart.stream = bank.heart; breath.stream = bank.breath
 
 func at(n: String, p: Vector3, db := 0.0, pitch := 1.0) -> void:
-	var a := pool[next]; next = (next + 1) % pool.size(); a.stream = bank[n]; a.position = p; a.volume_db = db; a.pitch_scale = pitch * randf_range(0.94, 1.06); a.play()
+	var a := pool[next]; next = (next + 1) % pool.size(); a.stream = bank[n]; a.position = p; a.volume_db = db + (lerpf(0.0, 4.0, hush) if p.distance_to(here) < 4.5 else lerpf(0.0, -20.0, hush)); a.pitch_scale = pitch * randf_range(0.94, 1.06); a.play()
 
 func ui(n: String, db := -6.0) -> void: flat.stream = bank[n]; flat.volume_db = db; flat.play()
 func any(n: String, k: int) -> String: return n + str(randi() % k)
@@ -66,11 +68,13 @@ var camp := false # the Britons have a horn where the fort has a bell
 func tick(delta: float, who: Dictionary, title: float) -> void:
 	bell_t -= delta; bell_n -= delta
 	if bell_t > 0 and bell_n < 0: bell_n = 5.5 if camp else 0.62; at("horn_north" if camp else "bell", bell_at, 6.0)
+	hush = move_toward(hush, clampf((float(who.get("flow", 0.0)) - 0.42) / 0.3, 0.0, 1.0) if not who.is_empty() and not who.dead else 0.0, delta * (0.55 if hush < 0.99 and float(who.get("flow", 0.0)) > 0.4 else 3.0)); here = who.get("head", here) # it comes on slowly, and goes in an instant
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.0001, Settings.data.volume)))
 	for n: String in loops:
-		var g: float = mood_mix.get(n, 0.0); loops[n].volume_db = lerpf(loops[n].volume_db, linear_to_db(maxf(0.0001, g * 0.42)), 1.0 - pow(0.05, delta))
+		var g: float = mood_mix.get(n, 0.0); loops[n].volume_db = lerpf(loops[n].volume_db, linear_to_db(maxf(0.0001, g * 0.42 * (1.0 - 0.88 * hush))), 1.0 - pow(0.05, delta))
 	music.volume_db = lerpf(music.volume_db, linear_to_db(maxf(0.0001, title * 0.55)), 1.0 - pow(0.12, delta))
 	if who.is_empty() or who.dead: return
 	var hurt: float = clampf((1.0 - who.blood) * 1.8 + who.pain * 0.4, 0.0, 1.0)
 	if hurt > 0.18 and not heart.playing: heart.volume_db = lerpf(-22, -2, hurt); heart.pitch_scale = 0.9 + hurt * 0.5; heart.play()
+	if hush > 0.3 and who.breath >= 0.45 and not breath.playing: breath.volume_db = lerpf(-26, -13, hush); breath.pitch_scale = 0.82; breath.play() # his own breath, and the step behind his back
 	if who.breath < 0.45 and not breath.playing: breath.volume_db = lerpf(-8, -24, who.breath / 0.45); breath.pitch_scale = 1.35 - who.breath * 0.7; breath.play()
