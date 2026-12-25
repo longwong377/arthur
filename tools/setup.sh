@@ -5,6 +5,7 @@ set -e
 GODOT=4.8-stable; JOLT=v5.5.0; GODOT_CPP=7d69bf214ce5f4bd2a75ce9047f606bdd536e679; EMSDK=6.0.12
 git -C "$(dirname "$0")/.." config core.hooksPath tools/hooks # commits must name the part of the master prompt they serve
 want() { [ -z "$ALL" ] && [[ " $W " != *" $1 "* ]] && return 1; echo "== $1"; }
+apt-get update -qq >/dev/null 2>&1 || true # a fresh machine can hold a stale package list
 W="$*"; [ -z "$W" ] && ALL=1
 if want engine; then # the engine, its export templates, and software drawing for screenshots
   apt-get install -y -qq unzip xvfb mesa-vulkan-drivers libgl1-mesa-dri imagemagick >/dev/null
