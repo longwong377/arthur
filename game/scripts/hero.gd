@@ -33,6 +33,7 @@ var touch_move := Vector2.ZERO
 var last := {}
 var climbing := false
 var climb_t := 0.0
+var building := false ## chalk in hand: no blows, no guard
 
 func _init(w: LampWorld) -> void:
 	sim = w; conf = Assets.json("data/controls.json")
@@ -119,12 +120,14 @@ func intent(delta: float) -> Dictionary:
 	var f := Vector2(sin(yaw), cos(yaw)); var r := Vector2(-cos(yaw), sin(yaw))
 	var d := {"move": f * mv.y + r * mv.x, "yaw": yaw, "sprint": down("sprint"), "crouch": down("crouch")}
 	var s: String = Settings.data.scheme
+	if building: holding = false; queue = {}
 	if holding: held += delta
 	flick *= pow(0.02, delta)
 	if holding and s == "simple" and held < 0.05: cut(Vector2(-1.0 if mv.x < -0.2 else 1.0 if mv.x > 0.2 else -side, -0.55)); side = -side; holding = false
 	if holding and s == "steered" and held >= 0.17: d["attack"] = 3; d["steer"] = steer; d["centre"] = Vector2(0, height())
-	if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT): d["guard"] = true; d["guard_at"] = guard_at
+	if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and not building: d["guard"] = true; d["guard_at"] = guard_at
 	_pad(d, delta, r)
+	if building: for k: String in ["attack", "guard", "kick", "bash"]: d.erase(k)
 	if climbing: # hold on until the hands are free again, or nothing was there to hold
 		climb_t += delta; d["climb"] = true; if climb_t > 0.7 and not info.get("climb", false): climbing = false
 	d.merge(queue, true); queue = {}

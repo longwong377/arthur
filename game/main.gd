@@ -7,6 +7,7 @@ var place := Place.new()
 var moods: Moods
 var view: WorldView
 var hero: Hero
+var build: Builder
 var ui := Ui.new()
 var sfx := Sfx.new()
 var look: Look
@@ -47,7 +48,7 @@ func _ready() -> void:
 	look = Look.new(); add_child(look); cast = Assets.json("data/fighters.json"); sim.load_materials(Assets.text("data/materials.json"))
 	_new_site()
 	moods = Moods.new(low); add_child(moods); view = WorldView.new(sim); add_child(view)
-	hero = Hero.new(sim); add_child(hero); hero.asked.connect(_asked); add_child(sfx); add_child(ui); ui.picked.connect(_picked)
+	hero = Hero.new(sim); add_child(hero); hero.asked.connect(_asked); build = Builder.new(sim, hero); add_child(build); add_child(sfx); add_child(ui); ui.picked.connect(_picked)
 	tcam.fov = 46; tcam.near = 0.06; tcam.far = 700; add_child(tcam); var q: MeshInstance3D = hero.cam.get_child(0).duplicate(); tcam.add_child(q)
 	look.changed.connect(func() -> void: place.quality(look.q))
 	look.wear(hero.cam); look.wear(tcam); tcam.make_current(); set_mood(mood); picture(); view.settle(); go_title()
@@ -111,11 +112,12 @@ func start_night(who: String) -> void: ## the whole of it: watch, alarm, walls, 
 	for k: String in ["roman", "auxiliary", "briton", "hillwoman"]: var c: Dictionary = cast[k]; people[k] = [Assets.model(sim, place.models, c.model), Assets.model(sim, place.models, c.weapon), Assets.model(sim, place.models, c.shield), cast.names["roman" if k in ["roman", "auxiliary"] else "briton"]]
 	var k: float = SKILL[Settings.data.skill][1]; var foe_skill := lerpf(0.3, 0.75, k); var pal := 0.55; var m: Dictionary = moods.now
 	var me := sim.night_start(place.text, Assets.text("data/siege.json"), place.ground, rng.randi() & 0x7fffffff, {"side": 0 if who == "roman" else 1, "roman_skill": pal if who == "roman" else foe_skill, "briton_skill": foe_skill if who == "roman" else pal, "moon": m.get("moon", 0.1), "wet": m.wet}, people, {"lantern": Assets.model(sim, place.models, "lantern")})
+	sim.works_start(Assets.text("data/works.json"))
 	for i in sim.men(): men.append(i)
-	view.sync(0); view.settle(); hero.take(me, -1); hero.active = true; hero.cam.make_current(); hero.see(1.0); state = FIGHT; ns = sim.night_state()
+	view.sync(0); view.settle(); hero.take(me, -1); build.ready_for(0 if who == "roman" else 1); hero.active = true; hero.cam.make_current(); hero.see(1.0); state = FIGHT; ns = sim.night_state()
 	sim.set_gore([0.0, 0.45, 1.0][Settings.data.gore]); if DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	sfx.ui("horn_roman" if who == "roman" else "horn_north", -16); busy = false
-	ui.say("You command six. Two are asleep. Keep the lamp burning until dawn.\n1 with me   2 at them   3 hold   4 fall back      F use   Space climb" if who == "roman" else "You lead eight. Two ladders, a ram, and the dark. Stay low: the watch has eyes.\n1 with me   2 attack now   3 wait   4 fall back      F take hold, use   Space climb   Ctrl low", 12.0)
+	ui.say("You command six. Two are asleep. Keep the lamp burning until dawn.\n1 with me   2 at them   3 hold   4 fall back      F use   B build   Space climb" if who == "roman" else "You lead eight. Two ladders, a ram, and the dark. Stay low: the watch has eyes.\n1 with me   2 attack now   3 wait   4 fall back      F take hold, use   Space climb   Ctrl low", 12.0)
 
 func _asked(what: String) -> void:
 	if not night or paused or state != FIGHT: return
@@ -212,7 +214,8 @@ func _process(delta: float) -> void:
 	if not paused:
 		if state == FIGHT and hero.active and hero.id >= 0: sim.intent(hero.id, hero.intent(delta))
 		sim.advance(delta, speed); hear(sim.events())
-	if night and state != TITLE and not paused: _watch(delta)
+	if night and state != TITLE and not paused: _watch(delta); build.tick(); if build.on: ui.prompt.text = build.words()
+	elif not night and not build.parts.is_empty(): build.clear()
 	if not busy: ui.dark.modulate.a = move_toward(ui.dark.modulate.a, 0.0, delta * 0.8)
 	view.sync(delta); place.tick(delta, moods.now.fire)
 	var me := {}

@@ -87,6 +87,35 @@ The first fort copied the reference pictures. The owner stopped it. This is the 
 
 **Own ideas, kept because they serve the siege:** the wall's height decides which way in is worth trying; rows of stakes leave three lanes, so defenders know where to look and attackers know where they will be expected.
 
+## Building: what the master prompt says, and what was built from it
+
+Section 7.1, in `native/sim/frame.*` (the loads), `works.*` (timbers in the world, the crew) and `game/scripts/builder.gd` (the player's hands).
+
+| Master prompt 7.1 | Built |
+|---|---|
+| "Cut them to any length, set them at any angle, and join them with pegs, notches, nails, rope, or mortar. Each joint has real strength" | Posts, beams, poles, planks and stakes, at any length and angle. Pegs, nails, rope, notches, a post dug into the earth, or simply laid on top. Each joint can be pulled, sheared or turned apart. **Missing:** mortar, stone, turf, clay, hides, woven branches, thatch, doors and wheels as parts |
+| "Weight travels down to the ground" | Every timber is a beam in a frame solved for bending, push and pull. People standing on it, leaning on it and hitting it are loads. The worst joint or timber breaks first, then the rest is worked out again |
+| "Good framing stands for years, and bad work creaks, sags, and falls" | A long beam pegged at one end comes down. A shorter one with a brace stays. **Missing:** the sound of creaking, sagging you can see |
+| "Chalk marks and creaking show what's under strain, with a clearer optional view" | In build mode, strokes appear across any timber above 40% of what it can bear: bone, then ochre, then red |
+| "Helpful snapping makes clean work easy. Turn it off to place anything anywhere" | Ends, thirds and middles of timbers, level, upright, 5 cm lengths. One key turns it all off |
+| "Placing a beam takes seconds" | Two clicks: one end, the other end |
+| "Your people build with you. Do the clever part, show them the rest, and they carry, dig, and finish it" | Chalk is the order. Whoever is "with me" fetches the nearest timber long enough, saws it, carries it with a mate if it is heavy, raises it and fixes it. They wait for what must stand first, and say so when it will not hold |
+| "Their skill, tiredness, and mood show in the result" | Skill sets how fast and how strong the joint is, breath sets the speed. **Missing:** mood |
+| "Tear the fort apart to save it" | Any timber somebody raised can be taken down again. **Missing:** the fort's own buildings |
+| "Moving parts" | **Not built yet** |
+
+**Decisions**
+
+- **Plans are orders, not magic.** Nothing appears. If nobody brings the timber, the chalk stays chalk.
+- **You can lend a hand** like anybody else: take one end, and your people follow you.
+- **Struck while drawing, you are back in the fight at once.** The chalk is dropped.
+- **A post in the ground gives before it goes.** Hard blows loosen it first. Own idea, marked Invented: it keeps one stray knock from ending a barricade, and lets a ram win by patience.
+- **Joint and timber strengths are our estimates** for green oak, ash and alder worked by hand. They need an expert's eye: see `OWNER.md`.
+
+## People on their feet
+
+Section 9: "Muscles drive a physical skeleton that balances, stumbles, braces, and catches itself." It balanced well enough in a duel and badly on an errand. Three tests now guard it: `turns` (80 turns on flat ground), `stroll` (six people walk a fort for a minute) and `walls:6` (down the stairs). A person still trips now and then in the ruin's broken corners, which is fair at night.
+
 ## Open questions to settle by playing
 
 - Which control scheme should be the first one a new player meets?

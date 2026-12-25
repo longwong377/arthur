@@ -25,5 +25,5 @@ public:
   godot::Ref<godot::ArrayMesh> base_mesh(int obj, int lod); godot::Array dirty(int obj, int max); int dirty_count(int obj);
   godot::Transform3D xform(int obj); godot::PackedVector4Array bones(int obj, const godot::Vector3 &origin); godot::Transform3D bone(int obj, int b);
   godot::Array events(); godot::Dictionary bits_draw(int cap); void set_gore(float g); void set_wind(const godot::Vector3 &v); void ember(const godot::Vector3 &p, int n);
-  void smash(int obj, const godot::Vector3 &p, const godot::Vector3 &d, float e); void remove(int obj); float floor_at(const godot::Vector3 &p); godot::Dictionary stats(); float ray(const godot::Vector3 &from, const godot::Vector3 &to);
+  void smash(int obj, const godot::Vector3 &p, const godot::Vector3 &d, float e); void remove(int obj); void put_man(int man, const godot::Vector3 &p); float floor_at(const godot::Vector3 &p); godot::Dictionary stats(); float ray(const godot::Vector3 &from, const godot::Vector3 &to);
 };

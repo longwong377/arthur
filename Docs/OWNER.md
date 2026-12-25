@@ -17,6 +17,7 @@ Nothing here stops the work. Top of the list matters most.
 
 - **Archaeologist of the northern frontier:** see the corrections and open questions in `HISTORY.md`.
 - **Brittonic and Latin specialist:** the lists of names the seeds draw from, in `HISTORY.md`.
+- **Timber framer or siege reenactor:** how much a pegged, nailed, lashed or notched joint in green wood really holds, and how long two people need to raise one. Ours are estimates.
 - **Reenactors and sword teachers:** weight, reach, guard and shield work.
 
 ## Later

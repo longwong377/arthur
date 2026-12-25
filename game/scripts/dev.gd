@@ -10,7 +10,7 @@ func run() -> void:
 		match a[0]:
 			"wait":
 				for i in int(float(v) * 24): main.sim.advance(0.0417, main.speed); main.hear(main.sim.events()); main._referee(0.0417)
-				if main.night: main._watch(0.0)
+				if main.night: main._watch(0.0); main.build.tick()
 				for i in 6: main.view.sync(0.0)
 				main.place.tick(0.05, main.moods.now.fire)
 			"watch": var m: Dictionary = main.sim.man(int(v)); main.hero.id = int(v); main.hero.yaw = m.yaw; main.hero.info = m; main.hero.look = m.pos; print("   -- ms ", v, " ", m.name, " at ", m.pos, " climb ", m.climb, " t ", main.ns.get("t", 0))
@@ -51,9 +51,33 @@ func run() -> void:
 			"sky": main.moods.sky_mat.set_shader_parameter(v.split("=")[0], str_to_var(v.split("=")[1]))
 			"look": # look:x,y,z,tx,ty,tz  a free camera
 				var f := v.split_floats(","); main.tcam.global_position = Vector3(f[0], f[1], f[2]); main.tcam.look_at(Vector3(f[3], f[4], f[5])); main.tcam.make_current(); main.set_process(false); main.moods.follow(main.tcam.global_position)
+			"yard": # yard:dx,h,dz  a free camera in the yard, looking at what is being built behind the north gate
+				var f := v.split_floats(","); var g: Dictionary = main.place.plan.meta.gates[0]; main.tcam.global_position = Vector3(g.x + f[0], f[1], g.z - 3.2 + f[2]); main.tcam.look_at(Vector3(g.x, .9, g.z - 3.2)); main.tcam.make_current(); main.set_process(false); main.moods.follow(main.tcam.global_position); main.view.sync(0); main.view.settle(); print("   -- ms gate ", g.x, " ", g.z)
+			"stand": # stand:dx,dz  put the player in the yard, that far from where the barricade goes, facing it
+				var f := v.split_floats(","); var g: Dictionary = main.place.plan.meta.gates[0]; main.sim.put_man(main.hero.id, Vector3(g.x + f[0], 0, g.z - 3.2 + f[1])); main.hero.yaw = atan2(-f[0], -f[1]); main.sim.advance(0.04, 1.0); main.hero.info = main.sim.man(main.hero.id); main.hero.look = main.hero.info.chest; main.hero.see(1.0)
+			"ghost":
+				for i in 2: main.hero.see(1.0)
+				main.build.tick(); var q: Dictionary = main.build.ghost; print("   -- ms ", main.build.words()); print("   -- ms   from ", q.get("a"), " to ", q.get("b"), " joints ", q.get("joints", []).size(), " have ", q.get("have"), " | aimed ", main.build.aimed.get("obj"), " at ", main.build.aimed.get("at"))
+			"aim": # aim:dx,y,dz  look exactly at a point, measured from where the barricade goes
+				var f := v.split_floats(","); var g: Dictionary = main.place.plan.meta.gates[0]; var to := Vector3(g.x + f[0], f[1], g.z - 3.2 + f[2])
+				for i in 24:
+					main.hero.see(1.0); var h: Vector3 = main.hero.cam.global_transform.affine_inverse() * to; main.hero.yaw -= atan2(h.x, -h.z) * .7; main.hero.pitch = clampf(main.hero.pitch + atan2(h.y, -h.z) * .7, -1.2, 1.2)
+				main.hero.see(1.0); main.build.tick(); print("   -- ms aims ", (main.hero.cam.global_transform.affine_inverse() * to).normalized(), " ", main.build.words())
+			"gaze": var f := v.split_floats(","); main.hero.yaw += deg_to_rad(f[0]); main.hero.pitch = deg_to_rad(f[1])
 			"unprobe": main.place.probe.queue_free()
 			"probe": main.place.reflect()
 			"pick": main._picked(v)
+			"build": main.build.act(v if v else "build"); main.build.tick(); print("   -- ms build ", main.build.words())
+			"barricade": # two posts, a beam and planks behind the north gate, drawn in chalk; "with me" makes the crew raise them
+				var g: Dictionary = main.place.plan.meta.gates[0]; var c := Vector3(g.x, 0, g.z - 3.2); var js: Array = main.build.joints; var at := func(x: float, y: float, z: float) -> Vector3: return c + Vector3(x, y, z)
+				var add := func(n: String, a2: Vector3, b2: Vector3, j: String, r2: float) -> void: for i in main.build.parts.size(): if main.build.parts[i].name == n: main.sim.works_plan(i, a2, b2, r2, js.find(j), main.build.side)
+				add.call("post", at.call(-1.2, -.45, 0), at.call(-1.2, 1.5, 0), "earth", 0.0); add.call("post", at.call(1.2, -.45, 0), at.call(1.2, 1.5, 0), "earth", 0.0); add.call("beam", at.call(-1.4, 1.61, 0), at.call(1.4, 1.61, 0), "peg", 0.0)
+				for h: float in [.45, 1.0]: add.call("plank", at.call(-1.35, h, .11), at.call(1.35, h, .11), "nails", PI / 2)
+				main.sim.night_order(main.hero.id, 1)
+			"order": main.sim.night_order(main.hero.id, int(v))
+			"tasks": for t: Dictionary in main.sim.works_tasks(): print("   -- ms task ", t.id, " phase ", t.phase, " men ", t.men, " ", t.why)
+			"eyes": # eyes:x,y,z,tx,ty,tz  stand the player there and look at that
+				var f := v.split_floats(","); var d := Vector3(f[3], f[4], f[5]) - Vector3(f[0], f[1], f[2]); main.hero.yaw = atan2(d.x, d.z); main.hero.pitch = atan2(d.y, Vector2(d.x, d.z).length())
 			"mood": main.set_mood(v)
 			"foes": main.foes = int(v)
 			"auto" when main.night: main.hero.active = false; main.sim.night_auto()

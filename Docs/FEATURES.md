@@ -61,7 +61,7 @@ Numbers in brackets are master prompt sections. Last checked: session one.
 | One spear through two men | Not started | |
 | Rare slow motion with an off switch | Partial | T slows time by hand |
 | X-ray views in replays, training, wound care | Not started | |
-| Fighting on ground you changed (beams, doorways, missing stairs) | Not started | Needs building |
+| Fighting on ground you changed (beams, doorways, missing stairs) | Partial | Barricades stand in the way and break under blows. No missing stairs yet |
 | Impact pause matched to energy, restrained camera, wet crunch | Partial | In. Needs tuning by ear and hand |
 | Exhaustion slows swings, ruins balance, shakes hands | Partial | Slower and weaker. No visible shaking |
 | Silence after a kill | Partial | |
@@ -214,15 +214,15 @@ Numbers in brackets are master prompt sections. Last checked: session one.
 
 | Feature | Status | Notes |
 |---|---|---|
-| Free building from real parts: 13 materials, any length, any angle, real joints | Not started | Materials table and voxel solids are ready |
-| Snapping that can be switched off | Not started | |
-| Real loads, creaking, chalk marks, optional clear view | Not started | |
+| Free building from real parts: 13 materials, any length, any angle, real joints | Partial | Post, beam, pole, plank and stake; pegs, nails, rope, notches, dug in or laid. Tested by itself and drawn from the player's eyes. Missing: stone, turf, clay, hides, woven branches, thatch, mortar, doors, wheels |
+| Snapping that can be switched off | Working | Ends, thirds, middles, level, upright, on real timber or on chalk |
+| Real loads, creaking, chalk marks, optional clear view | Partial | Loads, breaking and strain strokes work. No creaking sound yet |
 | Moving parts: hinges, axles, pulleys, levers, counterweights, ropes, latches, trip lines | Not started | |
 | Traps, drop gates, drawbridges, cranes, lifts, channels, alarm lines | Not started | |
 | Test ideas on a straw man | Partial | A straw man stands in the yard and takes real cuts |
-| Fast enough for eight days; crews build with you | Not started | |
+| Fast enough for eight days; crews build with you | Partial | Four people raise a five-piece barricade in 50 to 75 seconds in most forts tested. One seed (62) leaves a piece unfinished. Roman side only so far |
 | Saved designs | Not started | |
-| Salvage the fort to save it | Not started | |
+| Salvage the fort to save it | Partial | Timber somebody raised can be taken down again. Not yet the fort's own buildings |
 | Go big between runs | Not started | |
 | The enemy studies your work | Not started | |
 | Jobs, priorities, shifts, areas, standing orders, house rules | Not started | |
@@ -371,7 +371,7 @@ Numbers in brackets are master prompt sections. Last checked: session one.
 | Take stock with one button | Not started | |
 | Command view | Not started | |
 | Plans made on tables in the world | Not started | |
-| Building marks in the world | Not started | |
+| Building marks in the world | Partial | Chalk outlines, joint crosses and strain strokes, seen in pictures. Your crew does not speak about weak spots yet |
 | Find your way by the world itself | Not started | |
 | Goals on a tablet or in talk | Not started | |
 | Optional help: health, compass, objective, tells, subtitles, contrast, colour, remapping, one-handed, camera | Partial | Hints, text size, camera and shake settings |
