@@ -59,7 +59,7 @@ struct Bot {
   bool on = false; float skill = .5f, aggression = .5f; int target = -1; float wait = 0, circle = 1, guardT = 0; bool passive = false, press = true, led = false; /* led: someone else chooses who to fight */ std::mt19937 rng{1};
   struct Seen { Vec3 at, vel, part[NT], board, boardN, boardU, grip, tip; float yaw = 0, boardW = 0, boardH = 0, eyes = 0, s = 0; V2 blade; int phase = 0, type = 0, has = 0; bool down = false, reel = false, armed = false, guard = false; };
   static constexpr int MEM = 40; Seen mem[MEM]; int seen = 0; // what the eyes brought, a moment ago
-  int style = 0, brain = 0, plan = 0, play = 0; float next = 0, go = 0, felt = -9, stepT = 0, thinkT = 0, rushT = 2, playT = 0, noiseT = 1, handT = 0, quiet = 0; bool read = false, back = false, masks = false; V2 slip, held; Stroke st; bool cuesHidden = false; int with = -1; float withT = -9; float lastCue[NCUE] = {-9, -9, -9, -9}; int cueFrom[NCUE] = {-1, -1, -1, -1}; Vec3 boardWas{0, 0, 0}; // brain 1: the old one, in tests only
+  int style = 0, brain = 0, plan = 0, play = 0; float next = 0, go = 0, felt = -9, stepT = 0, thinkT = 0, rushT = 2, playT = 0, noiseT = 1, handT = 0, quiet = 0; bool read = false, back = false, masks = false; V2 slip, held; Stroke st; bool cuesHidden = false; int with = -1; float withT = -9; Vec3 boardWas{0, 0, 0}; // brain 1: the old one, in tests only
 };
 
 struct Fighter {
@@ -110,7 +110,7 @@ private:
   struct Impl; std::unique_ptr<Impl> im; std::mt19937 rng{180};
   Body *makeBody(const JPH::Shape *s, Vec3 p, Quat q, int layer, float mass, int group, const JPH::MassProperties *mp = nullptr);
   Ref<JPH::Constraint> joint(Obj &o, int c, Body *a, Vec3 ca, Body *b, Vec3 cb, bool limp);
-  void drive(Fighter &f); void think(Fighter &f); void thinkOld(Fighter &f); void see(Fighter &f, const Fighter &t); bool together(Fighter &f, int &foe, int &answer); Stroke choose(Fighter &f, const Bot::Seen &s, float care, bool now); const float *cover(const Obj &o); void parry(Fighter &f, const Bot::Seen &s); void arms(Fighter &f, float str); void legs(Fighter &f); void swing(Fighter &f); void health(Fighter &f);
+  void drive(Fighter &f); void think(Fighter &f); void thinkOld(Fighter &f); void see(Fighter &f, const Fighter &t); bool together(Fighter &f, int &foe, int &answer); int facing(const Fighter &p) const; Stroke choose(Fighter &f, const Bot::Seen &s, float care, bool now); const float *cover(const Obj &o); void parry(Fighter &f, const Bot::Seen &s); void arms(Fighter &f, float str); void legs(Fighter &f); void swing(Fighter &f); void health(Fighter &f);
   void blades(); void strike(Obj &w, const Sweep &s, bool thrust); void clash(Obj &a, Obj &b);
   void wound(Fighter &f, Obj &o, const std::vector<Hit> &h, size_t n, Vec3 dir, int by, float energy); void blunt(Fighter &f, int bone, float energy, Vec3 p, Vec3 dir, int by);
   void apart(Obj &o, Vec3 dir, int by); int detach(Obj &o, const Split &s, int comp, Vec3 dir); void kill(Fighter &f, const std::string &why, int by); void fall(Fighter &f, const char *why); void drop(Fighter &f, bool weapon);

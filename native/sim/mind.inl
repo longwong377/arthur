@@ -71,11 +71,14 @@ void World::parry(Fighter &f, const Bot::Seen &s) {
 // ------------------------------------------------------------------ people who have done this together (13.2)
 void World::practise(int man, int partner, int cue, int answer, float amount) { auto &hs = men[man]->habits; for (auto &h : hs) if (h.partner == partner && h.cue == cue && h.answer == answer) { h.practice += (1 - h.practice) * amount; return; } Habit h; h.partner = partner; h.cue = cue; h.answer = answer; h.practice = amount; hs.push_back(h); }
 
+// Which man a body is turned to and close enough to fight. All anyone can tell about whom a friend means to hit, whether a bot or a player moves him.
+int World::facing(const Fighter &p) const { int x = -1; float best = 1e9f; Vec3 look = fwd(p.yaw); for (auto &m : men) if (m->side != p.side && !m->dead) { Vec3 d = m->body->centre - p.body->centre; d.SetY(0); float l = d.Length(), c = d.Dot(look) / std::max(.1f, l); if (l > 3 || c < .5f) continue; float s = l + (1 - c) * 3; if (s < best) best = s, x = m->id; } return x; }
+
 // Is a partner giving a sign I know, and can I see it? Everybody sees a friend draw back; only who has practised with him knows what comes next, and is moving before it lands.
 bool World::together(Fighter &f, int &foe, int &answer) {
   Bot &b = f.bot; Vec3 me = f.body->centre, look = fwd(f.yaw);
-  auto sign = [&](const Fighter &p, int cue, int &x) { x = p.bot.on ? p.bot.target : -1; if (!p.bot.on) { float bd = 2.2f; for (auto &m : men) if (m->side != p.side && !m->dead) { Vec3 d = m->body->centre - p.body->centre; float l = d.Length(); if (l < bd && d.Dot(fwd(p.yaw)) > .5f * l) { bd = l; x = m->id; } } } // the man he is facing
-    if (cue == CUE_DRAW) return x >= 0 && (p.sw.phase == 1 || p.sw.phase == 2) && !p.in.pull; if (cue == CUE_SHOVE) return x >= 0 && (p.bashT < .35f || p.kickT < .35f); if (cue == CUE_HOLD) { if (!p.hold.b) return false; Obj &g = *objs[p.hold.b->GetUserData() >> 8]; x = g.fighter >= 0 ? g.fighter : g.owner; return x >= 0; }
+  auto sign = [&](const Fighter &p, int cue, int &x) { x = facing(p);
+    if (cue == CUE_DRAW) return x >= 0 && (p.sw.phase == 1 || p.sw.phase == 2); if (cue == CUE_SHOVE) return x >= 0 && (p.bashT < .35f || p.kickT < .35f); if (cue == CUE_HOLD) { if (!p.hold.b) return false; Obj &g = *objs[p.hold.b->GetUserData() >> 8]; x = g.fighter >= 0 ? g.fighter : g.owner; return x >= 0; }
     for (auto &m : men) if (m->side != p.side && !m->dead && (m->sw.phase == 1 || m->sw.phase == 2)) { Vec3 d = p.body->centre - m->body->centre; float l = d.Length(); if (l < 2.1f && d.Dot(fwd(m->yaw)) > .8f * l) { x = m->id; return true; } } return false; };
   bool go = false; for (auto &h : f.habits) { if (h.partner < 0 || h.partner >= (int)men.size()) continue; const Fighter &p = *men[h.partner]; if (p.dead || p.down || p.side != f.side) { h.on = false; continue; } Vec3 d = p.body->centre - me; float l = d.Length(); int x = -1; bool now = l < 6 && sign(p, h.cue, x); bool sees = !b.cuesHidden && l < 4.5f && d.Dot(look) > -.35f * l;
     if (!now) { h.on = false; h.at = -9; continue; } if (!h.on) { h.on = true; if (!sees) { ++h.unseen; h.at = -9; continue; } h.at = (b.rng() % 1000) / 1000.f < h.practice ? time + .07f + .24f * (1 - h.practice) : -9; } // the better they know each other, the more often he takes it up, and the sooner
@@ -139,7 +142,7 @@ void World::think(Fighter &f) {
 
   if (joined && !f.sw.phase && f.breath > .2f) { if (answer == ANS_SEIZE && !f.shield) { b.handT = 1.2f; b.play = PLAY_GRAB; b.playT = 1.2f; } else { b.play = PLAY_STRIKE; b.playT = .8f; } b.go = .8f; b.wait = std::min(b.wait, .02f); }
   const bool pairing = time - b.withT < .8f && b.go > 0;
-  if (!b.cuesHidden && !s.down) for (auto &h : f.habits) { if (h.practice < .3f || h.partner < 0 || h.partner >= (int)men.size()) continue; const Fighter &p = *men[h.partner]; if (p.dead || p.down || p.bot.target != b.target) continue; // two on one man: each knows to leave the other room and take the far side of him
+  if (!b.cuesHidden && !s.down) for (auto &h : f.habits) { if (h.practice < .3f || h.partner < 0 || h.partner >= (int)men.size()) continue; const Fighter &p = *men[h.partner]; if (p.dead || p.down || facing(p) != b.target) continue; // two on one man: each knows to leave the other room and take the far side of him
     V2 m(p.body->centre.GetX() - his.GetX(), p.body->centre.GetZ() - his.GetZ()); float l = m.len(); if (l > 3.2f || l < .1f) break; m = m * (1 / l); V2 u = F * -1.f; float c = u.x * m.x + u.y * m.y, turn = u.x * m.y - u.y * m.x; /* between us, seen from him */ if (c > -.55f) { V2 side = (turn > 0 ? V2(u.y, -u.x) : V2(-u.y, u.x)); in.move = in.move + side * (1.1f * h.practice * (threat ? .4f : 1)); } break; }
 
   // ---- a feint in the air: did he fall for it?
@@ -158,6 +161,6 @@ void World::think(Fighter &f) {
   if (disc < .5f && f.breath > .4f && !s.down && rnd() < .25f * (y.kick + y.bash)) { if (rnd() * (y.kick + y.bash) < y.bash * 1.1f && (f.shield || y.bash > .3f)) in.bash = true; else in.kick = true; b.wait = .45f; return; }
   if (b.thinkT > 0) return; b.thinkT = disc > .5f ? .035f : 0; Stroke q = choose(f, s, std::min(1.f, .15f + .85f * skill + (meek ? .3f : 0)), true); if (q.where < 0) return; float far = q.type == 2 ? 1.05f * L : 1.0f * L; if (disc >= .5f && q.along > far + (charge ? .7f : 0)) return; if (pairing && !open && q.clear < .5f) return; if (disc >= .5f && !open && q.clear < .5f && b.playT > .3f) return; // nothing to hit yet: keep looking while closing
   in.attack = q.type; in.dir = q.dir; float er = .02f + sl * (meek ? .25f : .50f); in.centre = q.centre + V2((rnd() - .5f) * er, (rnd() - .5f) * er); in.power = (.75f + .4f * rnd()) * (.66f + .36f * skill) * y.power; in.edgeErr = (rnd() - .5f) * 2 * sl * 1.55f; b.st = q; b.masks = rnd() < skill * .9f; b.boardWas = s.board;
-  for (auto &m : men) if (m->id != f.id && m->side == f.side && !m->dead && (m->sw.phase == 1 || m->sw.phase == 2) && m->bot.target == b.target && (m->body->centre - f.body->centre).Length() < 2.6f && !b.cuesHidden) practise(f.id, m->id, CUE_DRAW, ANS_STRIKE, .015f); // it happened to come together: that is how it starts
+  for (auto &m : men) if (m->id != f.id && m->side == f.side && !m->dead && (m->sw.phase == 1 || m->sw.phase == 2) && facing(*m) == b.target && (m->body->centre - f.body->centre).Length() < 2.6f && !b.cuesHidden) practise(f.id, m->id, CUE_DRAW, ANS_STRIKE, .015f); // it happened to come together: that is how it starts
   if (b.play == PLAY_FEINT) { b.wait = 0; return; } b.play = PLAY_NONE; b.wait = meek || (disc > .5f && rnd() < y.combo) ? 0 : disc > .5f ? .25f : .30f + .5f * sl * rnd(); b.next = std::max(b.next, .35f);
 }
