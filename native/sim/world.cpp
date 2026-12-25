@@ -298,7 +298,7 @@ void World::legs(Fighter &f) {
     if (o.body[ft]) { Quat rf = Quat::sRotation(U, f.yaw + sd * -.22f) * Quat::sRotation(Vec3(1, 0, 0), -roll); motor(f, ft, o.body[sh]->GetRotation().Conjugated() * rf, 9, 90 * f.func[ft] * str); } }
 }
 
-void World::drive(Fighter &f) {
+void World::drive(Fighter &f) { tether(f);
   Obj &o = *f.body; f.t += DT; f.kickT += DT; f.bashT += DT; f.stunned = std::max(0.f, f.stunned - DT); f.howlT += DT; f.fear = std::max(0.f, f.fear - DT * .035f); f.shook = std::max(0.f, f.shook - DT * 4); f.lungs += DT * (.28f + .75f * (1 - f.breath)); if (f.lungs >= 1) f.lungs -= 1; if (f.sw.phase == 2 && f.lungs < .5f && f.sw.t < .02f) f.lungs = .5f; /* a blow drives the air out */ Body *pb = o.body[PELVIS], *cb = o.body[CHEST], *ab = o.body[ABDOMEN]; if (!pb || !cb) { if (!f.dead) kill(f, "cut in two", f.killer); return; }
   Vec3 U(0, 1, 0); o.centre = Vec3(cb->GetCenterOfMassPosition()); f.vel = pb->GetLinearVelocity(); f.breath = std::min(1.f, f.breath + DT * (f.climb ? 0 : f.in.sprint && f.in.move.len() > .3f ? -.06f : f.sw.phase ? .02f : .080f) * (.4f + .6f * f.blood) * (1 - .5f * f.fear)); f.balance = std::min(1.f, f.balance + DT * .75f * (.4f + .6f * f.breath) * (1 - .3f * f.fear));
   float legsOk = std::min(1.f, .5f * (f.func[THIGH_L] * f.func[SHIN_L] + f.func[THIGH_R] * f.func[SHIN_R]) + .5f * std::min(f.func[THIGH_L] * f.func[SHIN_L], f.func[THIGH_R] * f.func[SHIN_R])); f.muscle = (.35f + .65f * f.blood) * (1 - .35f * clampf(f.pain, 0, 1));

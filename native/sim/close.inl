@@ -54,6 +54,12 @@ void World::closeIn(Fighter &f, float legsOk) { // before the ordinary shove and
 // He is on his back and somebody stands over him: a heel into the ankle, or he drags himself round to do it.
 void World::fromBelow(Fighter &f) { if (!(f.in.kick || f.in.trip || f.in.bash) || f.kickT < 1.3f || f.downT < .25f || f.breath < .1f || f.func[SHIN_R] * f.func[THIGH_R] < .3f) return; for (auto &m : men) if (m->side != f.side && !m->dead && !m->down && gapTo(f, *m) < 1.15f && std::abs(m->gnd - f.gnd) < .6f) { f.kickT = 0; f.footDo = 1; f.breath -= .08f; float loss = .34f + .12f * std::min(2.f, m->vel.Length()) + (1 - m->balance) * .3f; m->balance -= loss * f.muscle; m->stunned = std::max(m->stunned, .15f); m->lastPush = time; m->pushedBy = f.id; ev(EV_TRIP, m->foot[0].pos + Vec3(0, .1f, 0), fwd(m->yaw), loss, f.id, m->id, 0, SHIN_L); return; } }
 
+// Pulling somebody back is not walking away from them: until the hand has closed the feet wait for it, and with an arm round a neck they stay close.
+void World::tether(Fighter &f) {
+  f.reachT = f.hold.reaching ? f.reachT + DT : 0; const bool neck = f.hold.b && f.hold.kind == 6; const int v = neck ? (int)(objs[f.hold.b->GetUserData() >> 8]->fighter) : f.neck >= 0 && time - f.neckT < .6f ? f.neck : -1;
+  if (v >= 0 && v < (int)men.size()) { Vec3 d = men[v]->body->centre - f.body->centre; d.SetY(0); const float l = d.Length(); V2 u = l > .01f ? V2(d.GetX() / l, d.GetZ() / l) : V2(0, 1); f.in.move = u * clampf((l - .45f) * 4, -.4f, 1); f.in.sprint = false; return; }
+  if (f.reachT > 0 && f.reachT < 1) { Vec3 F = fwd(f.yaw); float b = f.in.move.x * F.GetX() + f.in.move.y * F.GetZ(); if (b < 0) f.in.move = f.in.move - V2(F.GetX(), F.GetZ()) * (b * .9f); } }
+
 // ------------------------------------------------------------------ what a hold can become
 void World::wring(Fighter &f, Fighter &v, float ql, Vec3 way) {
   Hold &h = f.hold; if (v.dead) return;

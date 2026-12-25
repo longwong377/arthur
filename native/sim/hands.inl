@@ -42,7 +42,7 @@ void World::hands(Fighter &f) {
 #endif
   ev(EV_SLIP, X, L, h.load, f.id, vi, 0, h.kind); release(f); return; }
   V2 q = f.in.haul; float ql = q.len(); if (ql > 1) { q = q * (1 / ql); ql = 1; } f.breath = std::max(.05f, f.breath - DT * .05f * (.3f + ql)); Vec3 way = rgt(f.yaw) * q.x + fwd(f.yaw) * q.y; h.to = X + way * .12f + (S + fwd(f.yaw) * .42f - X) * (.25f * (1 - ql));
-  Vec3 P = way * (310 * f.muscle * grip * std::min(1.f, h.t * 6)); if (ql > .05f) { h.b->AddForce(P, RVec3(X)); if (Body *cb = o.body[CHEST]) cb->AddForce(-P, RVec3(S)); lever(f, -P, S); }
+  Vec3 P = way * ((h.kind == 6 ? 80 : 310) * f.muscle * grip * std::min(1.f, h.t * 6)); if (ql > .05f) { h.b->AddForce(P, RVec3(X)); if (Body *cb = o.body[CHEST]) cb->AddForce(-P, RVec3(S)); lever(f, -P, S); }
   if (!v) return; v->heldBy = f.id; v->heldT = time; v->heldHow = h.kind; if (ql > .05f && !v->dead) { if (h.kind == 2) lever(*v, P * .55f, X); else if (h.kind == 3) lever(*v, P * .5f, X); else lever(*v, P, X); v->lastPush = time; v->pushedBy = f.id; } // through a shield or a shaft only what his own arm passes on
   if (h.kind == 6 && !v->dead) { Vec3 back = fwd(f.yaw) * (-120 * f.muscle); h.b->AddForce(back, RVec3(X)); if (Body *cb = o.body[CHEST]) cb->AddForce(-back, RVec3(S)); }
   if ((h.kind == 2 || h.kind == 3) && ql > .5f && v && !v->dead) { float his = h.kind == 2 ? 520 * v->func[HAND_L] * v->func[FARM_L] : 460 * v->func[HAND_R] * v->func[FARM_R]; his *= v->muscle * (v->stunned > 0 ? .45f : 1) * (v->down ? .6f : 1) * (.55f + .45f * v->breath); if (P.Length() > his && h.t > .25f) { drop(*v, h.kind == 3); return; } }
