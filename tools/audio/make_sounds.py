@@ -78,3 +78,7 @@ for i in range(3): t = t_(.45); x = pluck(96 + 11 * i, .45, .955) * 1.2 + .5 * l
 t = t_(1.15); w_ = np.clip(t / .25, 0, 1) * np.clip((1.15 - t) / .12, 0, 1); save("whirr", bp(nz(1.15), 260, 1500) * (.25 + np.clip(np.sin(2 * np.pi * np.cumsum(2.2 + .9 * t) / SR), 0, 1) ** 3) * w_, .5)
 d = .85; t = t_(d); f = 2350 - 700 * t / d + 46 * np.sin(2 * np.pi * 31 * t); a = np.exp(-t * 3.2) * np.clip(t / .02, 0, 1) * (.7 + .3 * np.sin(2 * np.pi * 31 * t)); ph = 2 * np.pi * np.cumsum(f) / SR; save("whistle", yard((np.sin(ph) + .35 * np.sin(2.01 * ph) + .5 * bp(nz(d), 1700, 3600)) * a, .25, .8), .55) # a bored lead shot, spinning
 for i in range(3): t = t_(.4); x = 1.1 * thud(210 + 40 * i, .4) * np.exp(-t * 10) + .8 * bp(nz(.4), 500, 3000) * np.exp(-t * 95) + .35 * np.sin(2 * np.pi * (58 + 8 * i) * t) * np.exp(-t * 11) * (.5 + .5 * np.sin(2 * np.pi * 29 * t)); save(f"stick{i}", yard(x, .10, .3), .75) # it goes in, and the shaft hums
+# hot water coming down on stone and people: a slap of water, then steam
+rng = np.random.default_rng(231)
+t = t_(1.3); save("pour", yard(bp(nz(1.3), 350, 4200) * np.clip(t / .05, 0, 1) * np.exp(-t * 2.6) * (.7 + .3 * np.sin(2 * np.pi * (9 + 5 * t) * t)) + .8 * late(thud(120, .5), .02, len(t)), .15, .4), .7)
+t = t_(.9); save("hiss", yard(hp(nz(.9), 2600) * np.clip(t / .01, 0, 1) * np.exp(-t * 4.2), .10, .3), .5)

@@ -143,6 +143,16 @@ func run() -> void:
 			"up": main.to_slate()
 			"down": main._leave_week()
 			"walk": await main.walk_day() # down into the yard with the week's people
+			"pots": # pots:n,dx,up,dz  hang pots on the north wall if there are none; somebody of the garrison tips the first; n seconds later the camera looks
+				if main.ns.get("pots", []).is_empty(): print("   -- ms hung ", main.sim.pots_hang("wall_n", Assets.model(main.sim, main.place.models, "wall_pot"), Assets.model(main.sim, main.place.models, "wall_fork"), 2)); main._watch(0.0)
+				var o := v.split_floats(","); var c: Vector3 = main.ns.pots[0][0]
+				if o[0] > 0.0:
+					var r: Array = main.men.filter(func(i: int) -> bool: return main.sim.man(i).side == 0 and not main.sim.man(i).dead); var b: Array = main.men.filter(func(i: int) -> bool: return main.sim.man(i).side == 1 and not main.sim.man(i).dead)
+					main.sim.put_man(r[0], c + Vector3(0, -1.03, -0.92)); main.sim.put_man(b[0], Vector3(c.x, 0.05, c.z + 0.5)); main.sim.put_man(b[1], Vector3(c.x + 0.5, 0.05, c.z + 0.9)); main.sim.bot_passive(b[0], true)
+					for i in 12: main.sim.advance(1.0 / 60.0, 1.0)
+					print("   -- ms tips ", main.sim.night_use(r[0]))
+					for i in int(o[0] * 60.0): main.sim.advance(1.0 / 60.0, 1.0); main.hear(main.sim.events()); main._watch(0.0)
+				main.tcam.make_current(); main.set_process(false); main.tcam.look_at_from_position(c + Vector3(o[1], o[2], o[3]), c + Vector3(0, -0.3 if o[0] <= 0.0 else -1.2, 0)); main.tcam.fov = 50.0; main.view.sync(0); main.view.settle(); main.moods.follow(main.tcam.position)
 			"until_stone": # on, unseen, until somebody has a stone out over the wall; then the camera looks at them. until_stone:dx,up,dz
 				var o := v.split_floats(","); var at := Vector3(o[0], o[1], o[2]) if o.size() == 3 else Vector3(2.2, 1.0, 2.6); var who := -1
 				for i in 27000:

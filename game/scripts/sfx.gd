@@ -11,10 +11,10 @@ var breath := AudioStreamPlayer.new()
 var flat := AudioStreamPlayer.new()
 var music := AudioStreamPlayer.new()
 var mood_mix := {"rain": 0.0, "wind": 0.0, "birds": 0.0, "fire": 0.5}
-const E := {SWING = 0, CLASH = 1, CUT = 2, SLAP = 3, ARMOR = 4, SHIELD = 5, STEP = 6, FALL = 7, DEATH = 8, SEVER = 9, BREAK = 10, THUMP = 11, KICK = 12, GETUP = 15, DROP = 16, GATE = 17, FIRE = 18, SHOUT = 19, BELL = 20, LOOSE = 30, HURL = 31, STICK = 32}
+const E := {SWING = 0, CLASH = 1, CUT = 2, SLAP = 3, ARMOR = 4, SHIELD = 5, STEP = 6, FALL = 7, DEATH = 8, SEVER = 9, BREAK = 10, THUMP = 11, KICK = 12, GETUP = 15, DROP = 16, GATE = 17, FIRE = 18, SHOUT = 19, BELL = 20, LOOSE = 30, HURL = 31, STICK = 32, POUR = 33, SCALD = 34}
 
 func _ready() -> void:
-	for n: String in ["swing0", "swing1", "swing2", "clash0", "clash1", "clash2", "clash3", "shield0", "shield1", "shield2", "armor0", "armor1", "armor2", "flesh0", "flesh1", "flesh2", "slap0", "slap1", "step_stone0", "step_stone1", "step_stone2", "step_stone3", "step_mud0", "step_mud1", "step_mud2", "fall", "break0", "break1", "sever", "heart", "breath", "tick", "rain", "wind", "fire", "birds", "horn_roman", "horn_north", "title", "bell", "string0", "string1", "string2", "whirr", "whistle", "stick0", "stick1", "stick2"]:
+	for n: String in ["swing0", "swing1", "swing2", "clash0", "clash1", "clash2", "clash3", "shield0", "shield1", "shield2", "armor0", "armor1", "armor2", "flesh0", "flesh1", "flesh2", "slap0", "slap1", "step_stone0", "step_stone1", "step_stone2", "step_stone3", "step_mud0", "step_mud1", "step_mud2", "fall", "break0", "break1", "sever", "heart", "breath", "tick", "rain", "wind", "fire", "birds", "horn_roman", "horn_north", "title", "bell", "string0", "string1", "string2", "whirr", "whistle", "pour", "hiss", "stick0", "stick1", "stick2"]:
 		bank[n] = load("res://assets/sound/%s.wav" % n)
 	for i in 22:
 		var p := AudioStreamPlayer3D.new(); p.unit_size = 5.0; p.max_distance = 60; p.attenuation_filter_cutoff_hz = 9000; add_child(p); pool.append(p)
@@ -53,6 +53,8 @@ func hear(ev: Array, wet: float) -> void:
 				else: at("whirr", p, -7.0); at("whistle" if whistles else "swing2", p + Vector3(e[2]) * 5.0, -3.0 if whistles else -12.0, 1.0)
 			E.HURL: at(any("swing", 3), p, -4.0, 0.62)
 			E.STICK: at(any("stick", 3), p, clampf(-8.0 + x * 0.10, -8, 2))
+			E.POUR: at("pour", p, -4.0)
+			E.SCALD: if x > 0.08: at("hiss", p, clampf(-15.0 + x * 9.0, -15, -2))
 			E.BELL: bell_t = 14.0; bell_at = p
 			E.DROP: at("clash1", p, -14.0, 0.7)
 

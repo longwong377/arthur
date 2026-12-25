@@ -64,6 +64,25 @@ func burning(at: PackedVector3Array, lamp_lit: bool) -> void: ## the simulation 
 			if f.at.distance_squared_to(p) > 0.01: f.at = p; f.flame.position = p; f.smoke.position = p; if f.light: f.light.position = p + Vector3(0, 0.9, 0)
 		if f.on != on: _show(f, on)
 
+var pots: Array[Dictionary] = []
+func potted(l: Array) -> void: ## pots over the wall: a small fire under each, steam above while there is hot water in it
+	while pots.size() > l.size(): var d: Dictionary = pots.pop_back(); d.flame.queue_free(); d.smoke.queue_free()
+	for i in l.size():
+		var at: Vector3 = l[i][0]
+		if i >= pots.size(): pots.append(_fire(at + Vector3(0, -0.42, 0), 0.32, false)); pots[i].smoke.material_override = _mat("smoke", {"height": 1.1, "width": 0.22, "steam": 1.0})
+		pots[i].flame.position = at + Vector3(0, -0.42, 0); pots[i].smoke.position = at + Vector3(0, -0.2, 0); pots[i].flame.visible = l[i][3]; pots[i].smoke.visible = l[i][1] > 0.5 and l[i][2] > 55.0
+
+var puffs: Array[Dictionary] = []
+func steam(at: Vector3, much: float) -> void: ## a cloud where hot water lands: soft, and gone in two seconds
+	var f: Dictionary = {}; for q in puffs: if q.t <= 0.0 or q.at.distance_squared_to(at) < 0.12: f = q; break
+	if f.is_empty():
+		if puffs.size() >= 10: return
+		f = _fire(at, 0.4, false); f.flame.queue_free(); f.erase("flame"); f.smoke.material_override = _mat("smoke", {"height": 0.9, "width": 0.45, "steam": 1.0}); f.t = 0.0; puffs.append(f)
+	if f.t <= 0.0: f.at = at; f.smoke.position = at + Vector3(0, -0.35, 0); f.much = 0.0
+	f.t = 2.0; f.much = minf(1.0, f.much + much); f.smoke.visible = true
+func airing(delta: float) -> void:
+	for f in puffs: if f.t > 0.0: f.t -= delta; f.smoke.set_instance_shader_parameter("thin", clampf(f.t, 0.0, 1.0) * f.much * minf(1.0, (2.0 - f.t) * 6.0 + 0.2)); f.smoke.visible = f.t > 0.0
+
 func _fire(at: Vector3, size: float, lit := true) -> Dictionary:
 	var f := {"on": true, "light": null}
 	var cube := BoxMesh.new(); cube.size = Vector3.ONE; var puff := QuadMesh.new(); puff.size = Vector2.ONE

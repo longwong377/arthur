@@ -159,10 +159,12 @@ func lay(sim: LampWorld, place: Place) -> Dictionary: ## called when the ground 
 	for i in 2: var g: Dictionary = at[["gate_n", "gate_s"][i]]; sim.gate_fit(i, minf(float(g.whole) * 1.1, 1.0) + float(g.braces) * 0.8) # a second wall is not a stronger bar: it stands behind the gate (_stand)
 	var k := 0
 	for b: Array in place.plan.meta.get("roofs", []): k += 1; if at.has(b[0]): sim.roof(place.ground, b, straw(float(at[b[0]].whole)), int(place.plan.meta.seed) * 31 + k)
-	_stand(sim, at); _bury(sim, place, fallen); if OS.get_environment("DEV") != "": print("   -- ms laid ", r, " unburied ", lying, " graves ", dug.size())
+	_models = place.models; _stand(sim, at); _bury(sim, place, fallen); if OS.get_environment("DEV") != "": print("   -- ms laid ", r, " unburied ", lying, " graves ", dug.size())
 	return r
 
 const STOOD := ["inner", "stakes", "block", "braces"] ## the numbers of the week that are timber in the yard, in the order the week knows them by
+var pots := {} ## wall -> how many pots hang there now
+var _models: Dictionary
 var built := {} ## "build place" -> how many times over it stands on the ground as it is now
 var stood := {} ## and as the scars remember it
 func _shapes() -> Array: return Assets.json("data/builds.json").builds.filter(func(b: Dictionary) -> bool: return b.has("stand"))
@@ -177,8 +179,12 @@ func _stand(sim: LampWorld, at: Dictionary) -> void: ## what was ordered on the 
 			for l in range(want, have): sim.works_standing(s, id, l, true)
 			built[key] = want
 			if want > 0 and w.info().dark and not b.stand.get("night", []).is_empty(): sim.works_stand(s, id, 0, 1, true)
+	pots = {}
+	for id: String in at: # boiling water, on the walls where it was ordered
+		if float(at[id].get("pots", 0.0)) >= 0.5: pots[id] = sim.pots_hang(id, Assets.model(sim, _models, "wall_pot"), Assets.model(sim, _models, "wall_fork"), 1 if float(at[id].pots) < 0.9 else 2)
 
 func _stood(sim: LampWorld, o: Dictionary, ids: Array) -> void: ## how much of it is left after a night
+	for id: String in pots: if int(pots[id]) > 0 and sim.pots_left(id) < 0.98: o.broke.append({"place": ids.find(id), "by": 4, "minute": 0, "what": "stood", "much": sim.pots_left(id)})
 	for b: Dictionary in _shapes():
 		var s := JSON.stringify(b.stand); var f: String = {"brace": "braces"}.get(b.stand.field, b.stand.field)
 		for key: String in built:

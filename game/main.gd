@@ -135,6 +135,7 @@ func start_night(who: String) -> void: ## the whole of it: watch, alarm, walls, 
 	var me := sim.night_start(place.text, Assets.text("data/siege.json"), place.ground, rng.randi() & 0x7fffffff, set_, people, {"lantern": Assets.model(sim, place.models, "lantern"), "wall_stone": Assets.model(sim, place.models, "wall_stone")})
 	var lived: bool = not guests.is_empty(); sim.works_start(Assets.text("data/works.json"), not lived or week.scars.is_empty())
 	if lived: week.lay(sim, place)
+	elif not camp and rng.randf() < 0.6: sim.pots_hang("wall_n", Assets.model(sim, place.models, "wall_pot"), Assets.model(sim, place.models, "wall_fork"), 2) # this garrison had the time for it
 	for i in sim.men(): men.append(i)
 	view.sync(0); view.settle(); hero.take(me, -1); build.ready_for(0 if who == "roman" else 1); hero.active = true; hero.cam.make_current(); hero.see(1.0); state = FIGHT; ns = sim.night_state()
 	sim.set_gore([0.0, 0.45, 1.0][Settings.data.gore]); if DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -172,7 +173,7 @@ func _carry_on() -> void: ## you died; the night did not. Someone else has your 
 func _watch(delta: float) -> void: ## everything the night tells us, once a frame
 	ns = sim.night_state(); if ns.is_empty(): return
 	for i in sim.men(): if i >= men.size(): men.append(i) # somebody new has come running
-	place.burning(ns.flames, ns.lamp); var me := sim.man(hero.id); var here: Vector3 = hero.cam.global_position
+	place.burning(ns.flames, ns.lamp); place.potted(ns.pots); place.airing(delta); var me := sim.man(hero.id); var here: Vector3 = hero.cam.global_position
 	for s: Array in ns.said:
 		var m := sim.man(s[0]); log_.append("%6.2f  %s: %s" % [clock, m.name, s[1]])
 		if s[0] != hero.id and Vector3(m.pos).distance_to(here) < 26.0: ui.hear(m.name if m.side == (0 if side == "roman" else 1) else ("a Briton" if side == "roman" else "a Roman"), s[1])
@@ -381,6 +382,7 @@ func hear(ev: Array) -> void:
 	for e: Array in ev:
 		if state == TITLE: continue
 		if (e[4] == hero.id or e[5] == hero.id) and e[0] in [1, 2, 4, 5, 9, 12, 32]: hero.shake = minf(1.0, hero.shake + clampf(float(e[3]) * 0.004, 0.10, 0.45))
+		if e[0] == 34: place.steam(e[1], 0.25 + float(e[3])) # hot water comes down
 		var l := describe(e); if l != "": log_.append("%6.2f  %s" % [e[8], l])
 
 func who(i: int) -> String: return "someone" if i < 0 or i >= men.size() else String(sim.man(i).name)
@@ -405,6 +407,8 @@ func describe(e: Array) -> String:
 		24: return "%s takes the leg from under %s" % [who(a), who(b)]
 		25: return "%s stamps on %s" % [who(a), who(b)]
 		27: return who(a) + "'s weapon is stuck fast"
+		33: return who(a) + " tips the pot"
+		34: return "" if b < 0 else who(b) + " is scalded"
 		15: return who(a) + " gets up"
 		17: return "the gate " + ("is unbarred" if e[3] > 0.7 else "is barred")
 		20: return who(a) + " rings the bell"

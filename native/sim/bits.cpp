@@ -7,6 +7,7 @@ void Bits::onEvent(World &w, const Event &e) {
   auto spark = [&](int n) { for (int i = 0; i < n; ++i) add(e.p, rv() * (1.5f + r() * 3.5f) + Vec3(0, 1, 0), .006f + r() * .006f, .12f + r() * .3f, rgb(255, 200 + (int)(r() * 50), 120), 1); };
   auto chips = [&](int n, uint32_t c, float sp) { for (int i = 0; i < n; ++i) add(e.p, rv() * sp + e.d * sp * .5f + Vec3(0, 1.2f, 0), .010f + r() * .018f, 2.5f + r() * 2, c, 2); };
   switch (e.type) {
+    case EV_SCALD: { const int n = std::min(16, 3 + (int)(e.e * 14)); for (int i = 0; i < n; ++i) { add(e.p + rv() * .07f, rv() * 1.3f + Vec3(0, 1.2f, 0), .007f + r() * .010f, .35f + r() * .3f, 186u | 206u << 8 | 214u << 16, 5); } break; }
     case EV_CUT: blood(std::min(46, 4 + (int)(e.e * .7f)), e.d, std::min(4.5f, 1.6f + e.e * .04f)); break;
     case EV_SEVER: blood(70, Vec3(0, 1, 0), 2.4f); break;
     case EV_SLAP: if (e.e > 25) blood(5, e.d, 1.4f); break;
@@ -24,6 +25,7 @@ bool Bits::stain(World &w, Vec3 p, int amount, int rad) {
   return false;
 }
 void Bits::step(World &w, float dt, Vec3 wind) {
+  for (auto &q : w.water) for (int i = 0; i < 2; ++i) add(q.at + rv() * .05f, q.v + rv() * .35f, .010f + r() * .014f, .10f + r() * .12f, 206u | 222u << 8 | 230u << 16, 5); // hot water on its way down
   for (auto &f : w.men) for (auto &wd : f->wounds) { if (wd.flow < .004f || b.size() > cap * 3 / 4) continue; float rate = std::min(60.f, wd.flow * 420) * gore; if (r() > rate * dt) continue; Obj &o = *f->body; Body *bd = o.body[o.alias[wd.bone]]; if (!bd) continue; Vec3 p = o.pose().m[wd.bone] * wd.bind; float pulse = wd.artery && f->blood > .2f && !f->dead ? (.6f + .6f * std::sin(w.time * 9)) * std::min(1.f, wd.flow * 9) : 0; int c = 90 + (int)(r() * 60); add(p, bd->GetPointVelocity(JPH::RVec3(p)) * .7f + rv() * .25f + (bd->GetRotation() * -wd.nrm + Vec3(0, .6f, 0)) * (pulse * 1.7f), .007f + r() * .010f, 3, rgb(c, 8, 8), 0); }
   for (size_t i = 0; i < b.size();) { Bit &q = b[i]; q.age += dt; bool gone = q.age > q.life;
     if (q.kind == 3) { q.v += (Vec3(wind.GetX() * .5f, .9f, wind.GetZ() * .5f) + rv() * 3.2f - q.v * .8f) * dt; } else if (q.kind == 4) { q.v += (wind * .25f - q.v * 3.f) * dt; } else q.v += Vec3(0, -9.81f, 0) * dt; q.p += q.v * dt;

@@ -280,6 +280,28 @@ def wall_stone():
     t = Thing(.008); P = [(.012, -.088), (.055, -.078), (.088, -.045), (.106, -.004), (.100, .034), (.074, .066), (.040, .080), (.010, .084)]; t.add(lathe("b", P, 24), ("boulder", [122, 118, 108], "stone", .05, .3), .022, 0, lambda Q, c, r, l, t: np.where(patch(Q, .045, 3) > .70, t.pal.ramp("vein", [150, 146, 134], "stone", .05, .3)[2], np.where(patch(Q, .02, 7) > .72, l, c))); return t.build(dict(kind="prop", mass=9.2))
 
 
+def wall_pot():
+    """a bronze pot that turns on two lugs, for boiling water on a wall. The turning pot is Invented (Docs/HISTORY.md); the patched sheet-bronze shape is that of the cooking pots"""
+    t = Thing(.009); B = ("bronze", [132, 98, 52], "bronze", .5, .4); SOOT = ("soot", [44, 38, 36], "iron", .1, .5); Y = [-.27, -.25, -.19, -.08, 0, .05, .07]; r = lambda y: float(np.interp(y, Y, [.05, .12, .185, .215, .205, .20, .215]))
+    t.add(lathe("p", [(r(y), y) for y in np.linspace(-.27, .07, 20)], 32), B, .02, 0, lambda Q, c, rr, l, tt: np.where((np.hypot(Q[:, 0], Q[:, 2]) < np.array([r(y) for y in Q[:, 1]]) - .022) & (Q[:, 1] > -.245), 0, np.where((Q[:, 1] < -.10 + .05 * noise(Q, .06, 4)) & (rr[0] > 0), tt.pal.ramp(*SOOT)[1], np.where(patch(Q, .05, 6) > .74, l, c))))
+    for s_ in (-1, 1): t.add(rod("lug", [(s_ * .19, 0, 0), (s_ * .30, 0, 0)], .016, 8), IRON, .02); t.add(box("pl", (.02, .10, .07), (s_ * .208, -.02, 0)), IRON, .02)
+    t.add(rod("lip", [(.215 * math.cos(a), .068, .215 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 26)], .012, 7), B, .02)
+    return t.build(dict(kind="prop", mass=13))
+
+
+def wall_fork():
+    """the iron fork the pot turns in: two posts on the breastwork, arms that carry the pot out past the face of the wall, and a basket of coals hung under it"""
+    t = Thing(.010); C = ("coal", [52, 38, 34], "coal", 0., .4); D = -.36
+    for s_ in (-1, 1):
+        x = s_ * .265; t.add(box("post", (.040, .55, .040), (x, -.275, D)), IRON, .02); t.add(box("arm", (.036, .036, .40), (x, -.045, D / 2 + .01)), IRON, .02); t.add(rod("st", [(x, -.36, D), (x, -.06, -.03)], .015, 6), IRON, .02)
+        t.add(box("a", (.032, .09, .022), (x, .015, .034)), IRON, .02); t.add(box("b", (.032, .09, .022), (x, .015, -.034)), IRON, .02); t.add(box("foot", (.10, .03, .30), (x, -.535, D + .02)), IRON, .02)
+        t.add(rod("hang", [(s_ * .26, -.06, .02), (s_ * .16, -.40, 0)], .009, 6), IRON, .02)
+    t.add(box("bar", (.56, .026, .026), (0, -.50, D)), IRON, .02); t.add(box("bar2", (.56, .026, .026), (0, -.34, D)), IRON, .02)
+    t.add(lathe("k", [(.09, -.49), (.15, -.47), (.17, -.40)], 22), IRON, .02, 0, lambda Q, c, r, l, t: np.where((np.hypot(Q[:, 0], Q[:, 2]) < np.interp(Q[:, 1], [-.49, -.47, -.40], [.09, .15, .17]) - .018) & (Q[:, 1] > -.475), 0, c))
+    t.add(lathe("c", [(.10, -.47), (.145, -.43), (.12, -.385), (.03, -.365)], 20), C, .035, 0, lambda Q, c, r, l, t: np.where(patch(Q, .045, 9) > .55, t.pal.ramp("ember", [255, 112, 26], "ember", 1., .3)[1], c))
+    return t.build(dict(kind="prop", mass=22))
+
+
 def torch():
     t = Thing(.004); S = np.linspace(0, 1, 14); t.add(rod("stick", [(0, -.20 + .52 * k, .005 * math.sin(k * 6)) for k in S], .0145), ASH, .03, -.2, lambda Q, c, r, l, t: np.where((Q[:, 1] > .20) & (patch(Q, .02, 5) > .4), l, c)); C = ("charred", [74, 56, 42], "coal", 0., .4)
     t.add(lathe("head", [(.018, .285), (.030, .315), (.036, .36), (.033, .41), (.018, .445), (.004, .46)], 18), C, .012, 0, lambda Q, c, r, l, t: np.where((patch(Q * [1, 1.4, 1], .016, 9) + 1.6 * (Q[:, 1] - .37) > .66), t.pal.ramp("ember", [255, 112, 26], "ember", 1., .3)[(patch(Q, .010, 2) * 4).astype(int).clip(0, 3)], np.where(np.sin(Q[:, 1] * 330 + 60 * Q[:, 0]) > .7, l, c)))
@@ -389,7 +411,7 @@ def dummy():
     st = lambda Q, c, r, l, t: np.where(np.abs(np.sin(Q[:, 1] * 24)) < .13, t.pal.ramp(*ROPE)[1], np.where(patch(Q * [1, .22, 1], .012, 4) > .86, r[0], c)); t.add(lathe("torso", [(.13, .82), (.19, .9), (.21, 1.2), (.23, 1.42), (.12, 1.5)], 22), S, .012, 0, st); t.add(lathe("head", [(.05, 1.49), (.115, 1.56), (.13, 1.68), (.10, 1.79), (.03, 1.83)], 20), S, .012, .08, st); return t.build(dict(kind="prop", rooted=1, mass=40))
 
 
-ALL = dict(cauldron=cauldron, gladius=lambda: sword("gladius"), spatha=lambda: sword("spatha"), longsword=lambda: sword("longsword"), spear=lambda: spear(False), rattle_spear=lambda: spear(True), **{k: (lambda k=k: shield(k)) for k in SHIELDS}, axe=lambda: axe(False), axe_long=lambda: axe(True), knife=knife, javelin=javelin, club=club, hammer=hammer, falx=falx, bow=bow, arrow=arrow, sling=sling, sling_bullet=bullet, sling_stone=stone, wall_stone=wall_stone, torch=torch, carnyx=carnyx, horn=cowhorn, mask_wood=lambda: mask("wood"), mask_bark=lambda: mask("bark"), mask_bone=lambda: mask("bone"), barrel=barrel, crate=crate, pot=pot, stool=stool, brazier=brazier, lantern=lantern, dummy=dummy)
+ALL = dict(cauldron=cauldron, gladius=lambda: sword("gladius"), spatha=lambda: sword("spatha"), longsword=lambda: sword("longsword"), spear=lambda: spear(False), rattle_spear=lambda: spear(True), **{k: (lambda k=k: shield(k)) for k in SHIELDS}, axe=lambda: axe(False), axe_long=lambda: axe(True), knife=knife, javelin=javelin, club=club, hammer=hammer, falx=falx, bow=bow, arrow=arrow, sling=sling, sling_bullet=bullet, sling_stone=stone, wall_stone=wall_stone, wall_pot=wall_pot, wall_fork=wall_fork, torch=torch, carnyx=carnyx, horn=cowhorn, mask_wood=lambda: mask("wood"), mask_bark=lambda: mask("bark"), mask_bone=lambda: mask("bone"), barrel=barrel, crate=crate, pot=pot, stool=stool, brazier=brazier, lantern=lantern, dummy=dummy)
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(out, exist_ok=True); pv = os.environ.get("PREVIEW"); ims = []
     for n in sys.argv[2:] or ALL:
