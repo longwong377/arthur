@@ -84,6 +84,8 @@ func run() -> void:
 					else: ww.step()
 					n += 1
 				print("   -- ms hour ", ww.info().hour, " waiting ", ww.waiting(), " over ", ww.over()); if ww.waiting(): var due: Dictionary = ww.due(); print("   -- ms fight: ", due.what, " men ", due.men.size()); await main._week_night(due)
+			"story": # story:n  what the week wrote down on your side, weight n and up
+				for e: Dictionary in main.week.w.read("log", main.week.side, 0): if e.weight >= float(v if v != "" else "3"): print("   -- ms %3d %s %s" % [e.t, e.clock, e.say])
 			"fates":
 				var o: Dictionary = main.week.from_night(main.sim, main.ns, main.place); var c := [0, 0, 0, 0, 0, 0]; for x: Dictionary in o.fates: c[int(x.what)] += 1
 				print("   -- ms fates well/hurt/dead/taken/fled/hid ", c, " took ", o.took, " names ", main.guests.names)

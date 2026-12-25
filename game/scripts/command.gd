@@ -413,6 +413,8 @@ func _leaf_enemy() -> void:
 
 func _leaf_plan() -> void:
 	var p := dict(ask("plans")); var coming := list(p.get("coming", [])); title(sheet, "Tonight", "nothing is settled" if coming.is_empty() else ""); for c: Dictionary in coming: var r := row(sheet, 12); say(r, big(str(c.say)) + ".", 22, OCHRE); wide(say(r, "%s, %s" % [c.clock, "in %d hours" % maxi(0, int(c.at) - int(status.get("t", 0)))], 20, WOAD, null, false), 170); wide(say(r, "by " + str(folk.get(int(c.by), {}).get("name", "your leader")), 19, DIM, null, false), 130)
+	if side == 1: # each night is yours to choose (4.1)
+		var home: bool = week.info().get("stayIn", false); var r := row(sheet, 12); wide(say(r, "You are staying by the fire. Your own people will notice." if home else "When they go to the fort, you go with them.", 20, BONE), 560); press(r, "Go with them" if home else "Stay by the fire", "stay", order.bind("stayIn", [me, 0 if home else 1], "They know."), 20, OCHRE)
 	say(sheet, str(p.get("counsel", "")), 21); space(sheet, 4); title(sheet, "What could be done")
 	for o: Dictionary in list(p.get("could", [])):
 		var can := int(o.can) == 1; var id := str(o.id); var r := row(sheet, 10); var b := press(r, big(str(o.say)), "op_" + id, settle_op.bind(id), 20, BONE if can else Color(BONE, 0.45), op_id == id); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.clip_text = true
