@@ -127,7 +127,8 @@
 "kinds":[
 {"id":"stone","wall":0.74,"gate":0.66,"rooms":0.85,"burns":0.7},
 {"id":"turf","wall":0.66,"gate":0.64,"rooms":0.8,"burns":1.15},
-{"id":"ruin","wall":0.58,"gate":0.56,"rooms":0.6,"burns":0.9}
+{"id":"ruin","wall":0.58,"gate":0.56,"rooms":0.6,"burns":0.9},
+{"id":"wall","wall":0.72,"gate":0.62,"rooms":0.85,"burns":0.6}
 ],
 "tempers":[
 {"id":"rising","small":3.4,"medium":0.7,"large":0.12,"bad":1,"good":1,"press":1.4,"weak":0},
