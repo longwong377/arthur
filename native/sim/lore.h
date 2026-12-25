@@ -16,7 +16,7 @@ struct PlaceDef { std::string id, say, tag; int at = 0, cap = 10; float snug = 0
 struct JobDef { std::string id, say; int skill = 0; float tire = 1; bool night = false, wild = false, sit = false; std::vector<int> at[GROUPS]; std::array<float, GOODS> in{}, out{}; Expr want[GROUPS], urge[GROUPS]; };
 struct BuildDef { std::string id, say, done, tag; int side = 0, skill = BUILD, crew = 6, most = 9; float hours = 10, noise = 0; std::array<float, GOODS> need{}; std::vector<Deed> make; Expr want; bool secret = false; };
 struct Lean { std::string id; float n = 1; };                                 // how a way of fighting the week leans towards a job, a building or a night's plan
-struct Doctrine { std::string id, say; int side = 0; std::vector<Lean> jobs, ops, builds; Expr want; float need = 0; float lean(const std::vector<Lean> &v, const std::string &k) const { for (auto &x : v) if (x.id == k) return x.n; return 1; } };
+struct Doctrine { std::string id, say; int side = 0; std::vector<Lean> jobs, ops, builds; Expr want; float need = 0, wait = 0; float lean(const std::vector<Lean> &v, const std::string &k) const { for (auto &x : v) if (x.id == k) return x.n; return 1; } };
 struct OpDef { std::string id, say, trick, target; int side = 0, least = 0, most = 99; bool assault = false, raid = false, day = false, quiet = false; std::vector<std::string> use; Expr want, when; };
 struct CastDef { std::string id; Expr who; };
 struct Choice { std::string id, say, then; Expr w; std::vector<Deed> make; };
@@ -38,7 +38,7 @@ struct TemperDef { std::string id; float small = 3, medium = 1, large = .1f, bad
  X(mood_pull) X(crack_mood) X(crack_odds) X(fear_fade) X(grief_fade) X(talk_share) X(like_step) X(drill_step) X(love_step) X(quit_odds) \
  X(skill_step) X(build_step) X(salvage_step) X(burn_step) X(burn_out) X(burn_spread) X(douse) X(wreck_step) X(ruin_done) \
  X(scout_see) X(scout_err) X(sign_odds) X(meet_odds) X(road_odds) X(escape_odds) X(catch_thief) \
- X(assault_need) X(assault_bold) X(assault_press) X(assault_noise) X(brk_low) X(brk_high) X(too_few) X(pledge_loss) X(pledge_leave) X(pledge_day) X(wary_step) X(wary_fade) X(front_wall) \
+ X(assault_need) X(assault_bold) X(assault_press) X(assault_noise) X(assault_wait) X(raid_again) X(brk_low) X(brk_high) X(too_few) X(pledge_loss) X(pledge_leave) X(pledge_day) X(wary_step) X(wary_fade) X(front_wall) \
  X(hit) X(hit_shot) X(hit_climb) X(hit_foot) X(depth) X(arm_stop) X(shield_stop) X(tire_min) X(fear_dead) X(fear_wound) X(fear_odds) X(run_at) X(wake_min) X(spot) X(ram_min) X(gate_hp) X(foot_min) X(keep_hp) X(fire_set) X(dead_neck) X(dead_deep) X(down_deep) X(pair_help) X(line_help) X(limit_min) X(limit_raid) X(spare) X(push)
 struct Tune {
 #define X(n) float n = 0;

@@ -54,6 +54,8 @@
 "assault_need":[0.60,"how sure an ordinary leader wants to be before he sends everyone"],
 "assault_bold":[0.22,"how much less a bold one needs"],
 "assault_press":[0.30,"how much less anyone needs on the last night: if they want it, it has to be now (3.1)"],
+"assault_wait":[0.34,"how much surer he must be to come before the hour he set himself: only a gift will do"],
+"raid_again":[0.35,"nobody does the same thing two nights running if he can help it"],
 "assault_noise":[0.16,"moods, omens and bad nights: nobody can predict the hour"],
 "brk_low":[0.3,"a careful leader calls it off after losing three in ten"],
 "brk_high":[0.62,"a stubborn one goes on until six in ten are down"],
