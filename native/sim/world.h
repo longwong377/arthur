@@ -112,7 +112,7 @@ public:
   // sieges
   std::vector<Event> fresh; void say(int type, Vec3 p, float e, int a) { ev(type, p, Vec3::sZero(), e, a); } void gone(int man);
   std::vector<Gate> gates; std::vector<Haul> hauls; std::function<void()> minds, labour; std::function<void(int obj, Vec3 p, Vec3 dir, float joules, int by)> struck; void snapAcross(int obj, Vec3 p, Vec3 axis); float wet = 0;
-  float ray(Vec3 a, Vec3 d, Vec3 *n = nullptr) const; bool way(Vec3 a, Vec3 d) const; void put(Fighter &f, Vec3 p); /* lifts a person and what they hold to another place */ /* room for the shoulders */ bool ends(const Obj &o, Vec3 &foot, Vec3 &top) const;
+  float ray(Vec3 a, Vec3 d, Vec3 *n = nullptr, int *obj = nullptr) const; bool way(Vec3 a, Vec3 d) const; void put(Fighter &f, Vec3 p); /* lifts a person and what they hold to another place */ /* room for the shoulders */ bool ends(const Obj &o, Vec3 &foot, Vec3 &top) const;
   int addGate(int leaf, Vec3 mid, float w, int inward, const std::string &name); float gateOpen(int g) const; void unbar(int g, bool broken); bool rebar(int g); void hurtGate(int leaf, float E, Vec3 p); void swingGate(int g, float dir, float force);
   int addLong(int model, int kind, Vec3 pos, Quat rot); void letGoWall(Fighter &f, bool lost);
   void release(Fighter &f); void freeBlade(Fighter &f); bool inhaling(const Fighter &f) const { return f.lungs < .5f; }

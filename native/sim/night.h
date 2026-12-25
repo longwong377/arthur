@@ -1,6 +1,7 @@
 // One night at the fort: who knows what, who dares what, and what everyone does about it.
 // No Godot, no graphics. The same minds run in tests, behind the player and against them.
 #pragma once
+#include <map>
 #include "world.h"
 #include "works.h"
 #include <functional>
@@ -8,7 +9,7 @@ namespace lamp {
 struct Nav {                                 // where feet can go
   struct Node { std::string name; Vec3 p; std::vector<int> to; }; std::vector<Node> n;
   void load(const Json &j); int find(const std::string &s) const; int near(Vec3 p) const;
-  std::vector<int> path(int a, int b) const;
+  std::vector<int> path(int a, int b, float cut = 24) const; std::map<uint64_t, int> shut; /* ways with timber across them, and which. cut: how far somebody would rather walk than hack through; under 0, not at all */
 };
 enum Job { J_POST, J_SLEEP, J_WAKE, J_DEFEND, J_HUNT, J_CREEP, J_LADDER, J_RAM, J_CLIMB, J_OPEN, J_FLEE, J_PLAYER, J_TORCH, J_GONE, J_WORK };
 struct Chore { Vec3 at{0, 0, 0}; float yaw = 0, low = 0; int task = 0; bool lie = false, out = false, there = false; Vec3 face{0, 0, 0}; bool facing = false; float room = 0; }; // by day: where someone's work is, which way they face at it, what their hands do. out: through the gate and away
@@ -28,7 +29,7 @@ struct Hands {                               // whoever owns the models puts bod
 
 class Night {
 public:
-  World &w; Nav nav; Json plan; std::vector<Mind> minds; std::vector<Fire> fires; int place = -1; std::mt19937 rng{1};
+  World &w; Nav nav; Json plan; std::vector<Mind> minds; std::vector<Fire> fires; int place = -1; uint32_t seed0 = 1; std::mt19937 rng{1};
   float t = 0, length = 420, moon = .10f, wet = .6f; bool alarm = false, bell = false; float alarmT = -1; bool lamp = true; int lampObj = -1; int result = 0; std::string why; // result: 1 the Romans held, 2 the Britons took it
   struct Ground { float w = 12, n = 10.2f, s = 12, t = 2.2f, h = 3.6f, gx = 0; Vec3 hq{0, 0, 0}; float hx = 2.7f, hz = 1.85f; std::vector<float> climbs; } G; // the shape of this fort, from its plan
   bool inside(Vec3 p) const { return std::abs(p.GetX()) < G.w && (p.GetY() > G.h - .6f ? p.GetZ() < G.n - .1f && p.GetZ() > -G.s + .1f : p.GetZ() < G.n - 1.3f && p.GetZ() > -G.s + 1.3f); }
@@ -45,7 +46,8 @@ public:
   void order(int byMan, int kind); std::string use(int man); std::string canUse(int man) const; bool take(int man); void leave(); int next(int man) const; // take: carry on as this man
   float watched(int man) const;            // how sure the other side is that you are there, 0 to 1
   float light(Vec3 p) const; bool lampBroken() const; float nerveOf(int man) const; int mindOf(int man) const; int nearest(Vec3 p) const;
-  void walkTo(Mind &m, Vec3 p, bool run, bool low); bool follow(Mind &m, int goal, bool run, bool low); void polite(Mind &m);
+  void walkTo(Mind &m, Vec3 p, bool run, bool low); bool follow(Mind &m, int goal, bool run, bool low); struct Piece { int kind = 0, tie = 0; float roll = 0; Vec3 a, b; }; bool frameOf_(const std::string &place, Vec3 &o, Vec3 &x, Vec3 &z, float &along) const; std::vector<Piece> drawing(const Json &shape, const std::string &place, int level, bool night) const; int stand(const Json &shape, const std::string &place, int from, int to, bool night); float standing(const Json &shape, const std::string &place, int level, bool clear = false); // what was ordered on the slate
+  size_t navN = 0; int waysAt = 0; void ways(); bool hew(Mind &m, int obj); bool clearWay(Vec3 a, Vec3 b, int *by) const; void polite(Mind &m);
   // ---- the Britons' own ground, and Rome in it (raid.inl). A attacks, D lives here
   enum RaidAim { R_BURN, R_STEAL, R_KILL, R_FREE }; struct Goal { std::string place; Vec3 at{0, 0, 0}, face{0, 0, 0}; float work = 0, much = 0; bool done = false; };
   struct Raid { int aim = R_BURN; std::vector<Goal> goals; std::string target, say; int prey = -1; bool go = false, leave = false, done = false, rush = false; std::vector<int> laden; } raid; bool home = false; int A = 1, D = 0, away = 0; bool slipped = false; bool over = false; Vec3 overIn{0, 0, 0}, overOut{0, 0, 0}, overTop{0, 0, 0}; /* a place at the back where the palisade can be climbed (6.7) */ std::vector<int> posts; int preyMan() const; bool errand(int man, float dt);

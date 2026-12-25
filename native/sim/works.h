@@ -31,7 +31,7 @@ public:
   void struck(int obj, Vec3 p, Vec3 dir, float joules, int by = -1);              // a ram, a falling body, a kick
 private:
   struct Blow { int timber; Vec3 p, f; float t, E; }; std::vector<Blow> blows; std::vector<int> at_; std::vector<long> whole_; int tick = 0, nextId = 1; bool stale = false; std::map<std::string, int> made_; std::vector<float> was_;
-  friend class World; bool hold = false; /* while a whole building is being put back, nothing is worked out until the last piece is in */
+  friend class World; public: std::vector<int> dusk; /* put across at nightfall and taken away in the morning */ void pause(bool on) { hold = on; if (!on) resolve(); } private: bool hold = false; /* while a whole building is being put back, nothing is worked out until the last piece is in */
   int model(int kind, float len, int var = -1); void body(Obj &o, Vec3 mid, Quat rot, bool settled); void loads(); void resolve(); void watch(); void hand(Task &q);
 };
 } // namespace lamp

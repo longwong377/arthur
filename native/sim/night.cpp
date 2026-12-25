@@ -17,14 +17,15 @@ void Nav::load(const Json &j) {
 }
 int Nav::find(const std::string &s) const { for (size_t i = 0; i < n.size(); ++i) if (n[i].name == s) return (int)i; return -1; }
 int Nav::near(Vec3 p) const { int b = 0; float bd = 1e9; for (size_t i = 0; i < n.size(); ++i) { float d = flat(n[i].p, p) + 5 * std::max(0.f, std::abs(n[i].p.GetY() - p.GetY()) - .5f); if (d < bd) { bd = d; b = (int)i; } } return b; }
-std::vector<int> Nav::path(int a, int b) const {
+static uint64_t key2(int a, int b);
+std::vector<int> Nav::path(int a, int b, float cut) const {
   std::vector<float> d(n.size(), 1e9f); std::vector<int> from(n.size(), -1); std::priority_queue<std::pair<float, int>> q; d[a] = 0; q.push({0, a});
-  while (!q.empty()) { auto [c, i] = q.top(); q.pop(); if (-c > d[i]) continue; if (i == b) break; for (int k : n[i].to) { float e = d[i] + (n[k].p - n[i].p).Length(); if (e < d[k]) { d[k] = e; from[k] = i; q.push({-e, k}); } } }
+  while (!q.empty()) { auto [c, i] = q.top(); q.pop(); if (-c > d[i]) continue; if (i == b) break; for (int k : n[i].to) { float e = d[i] + (n[k].p - n[i].p).Length(); if (!shut.empty() && shut.count(key2(i, k))) { if (cut < 0) continue; e += cut; } if (e < d[k]) { d[k] = e; from[k] = i; q.push({-e, k}); } } }
   std::vector<int> r; if (a != b && from[b] < 0) return r; for (int i = b; i >= 0; i = from[i]) { r.push_back(i); if (i == a) break; } std::reverse(r.begin(), r.end()); return r;
 }
 
 // ------------------------------------------------------------------ setting the board
-Night::Night(World &world, const Json &pl, int placeObj, uint32_t seed) : w(world), plan(pl), place(placeObj), rng(seed) {
+Night::Night(World &world, const Json &pl, int placeObj, uint32_t seed) : w(world), plan(pl), place(placeObj), seed0((uint32_t)pl["meta"]["seed"].i(1)), rng(seed) {
   const Json &M = plan["meta"], &fo = M["fort"]; nav.load(M["nav"]); G.w = fo["w"].f(12); G.n = fo["n"].f(10); G.s = fo["s"].f(12); G.t = fo["t"].f(2.2f); G.h = fo["h"].f(3.6f); G.gx = M["gates"][0]["x"].f(); G.hq = Vec3(M["hq"][0].f(), 0, M["hq"][1].f()); G.hx = M["hq"][2].f(2.7f); G.hz = M["hq"][3].f(1.85f); for (auto &c : M["britons"]["climbs"].a) G.climbs.push_back(c.f()); if (G.climbs.empty()) G.climbs.push_back(G.gx + 2.6f);
   for (auto &f : plan["meta"]["fires"].a) fires.push_back({Vec3(f[1].f(), .5f, f[2].f()), .8f, false}); for (auto &f : plan["meta"]["torches"].a) fires.push_back({v3(f) + Vec3(0, .3f, 0), .8f, false}); fires.push_back({v3(plan["meta"]["lamp"]) + Vec3(0, .9f, 0), 1.3f, false});
   w.minds = [this] { step(); }; w.fresh.clear();
@@ -181,14 +182,16 @@ void Night::walkTo(Mind &m, Vec3 p, bool run, bool low) {
 }
 bool Night::follow(Mind &m, int goal, bool run, bool low) {
   Vec3 p = pos(m.man); p.SetY(w.floorAt(p, .1f)); if (goal < 0) return true;
+  const float cut = w.men[m.man]->side == A ? 9.f : -1; /* whose timber it is */
   if (m.goal != goal || m.path.empty()) { int old = m.at < m.path.size() ? m.path[m.at] : -1; m.goal = goal; std::vector<int> on; /* on the way between two places already, a stair above all: go on from there, not from whatever lies nearest through the air */
-    if (old >= 0 && m.at > 0) { int e[2] = {m.path[m.at - 1], old}; Vec3 A = nav.n[e[0]].p, u = nav.n[e[1]].p - A; Vec3 c = A + u * cl((p - A).Dot(u) / std::max(.01f, u.LengthSq()), 0, 1); if ((p - c).Length() < 1) { float best = 1e9f; for (int k = 0; k < 2; ++k) { auto r = nav.path(e[k], goal); if (r.empty()) continue; float l = (p - nav.n[e[k]].p).Length(); for (size_t i = 1; i < r.size(); ++i) l += (nav.n[r[i]].p - nav.n[r[i - 1]].p).Length(); if (l < best) { best = l; on.assign(1, e[1 - k]); on.insert(on.end(), r.begin(), r.end()); } } } }
-    if (!on.empty()) { m.path = on; m.at = 1; } else { m.path = nav.path(nearest(p), goal); m.at = 0; } if (m.path.empty()) { m.goal = -1; return flat(p, nav.n[goal].p) < .8f; }
+    if (old >= 0 && m.at > 0) { int e[2] = {m.path[m.at - 1], old}; Vec3 A = nav.n[e[0]].p, u = nav.n[e[1]].p - A; Vec3 c = A + u * cl((p - A).Dot(u) / std::max(.01f, u.LengthSq()), 0, 1); if ((p - c).Length() < 1) { float best = 1e9f; for (int k = 0; k < 2; ++k) { auto r = nav.path(e[k], goal, cut); if (r.empty()) continue; float l = (p - nav.n[e[k]].p).Length(); for (size_t i = 1; i < r.size(); ++i) l += (nav.n[r[i]].p - nav.n[r[i - 1]].p).Length(); if (l < best) { best = l; on.assign(1, e[1 - k]); on.insert(on.end(), r.begin(), r.end()); } } } }
+    if (!on.empty()) { m.path = on; m.at = 1; } else { m.path = nav.path(nearest(p), goal, cut); if (m.path.empty() && cut < 0) m.path = nav.path(nearest(p), goal, 60); m.at = 0; } if (m.path.empty()) { m.goal = -1; return flat(p, nav.n[goal].p) < .8f; }
     if (on.empty() && m.path.size() > 1) { Vec3 a = nav.n[m.path[0]].p, b = nav.n[m.path[1]].p, ab = b - a, on = a + ab * cl((p - a).Dot(ab) / std::max(.01f, ab.LengthSq()), 0, 1); if ((std::abs(a.GetY() - b.GetY()) < .4f && std::abs(a.GetY() - p.GetY()) < .5f && flat(p, b) < flat(a, b) + .15f) || (p - on).Length() < .6f) m.at = 1; } // already on the way, on the flat or on a stair
     if (old >= 0 && on.empty()) for (size_t i = 0; i < m.path.size() && i < 3; ++i) if (m.path[i] == old && i > m.at) m.at = i; } // a small change of goal does not send anyone back
   if (m.at >= m.path.size()) { if (flat(p, nav.n[goal].p) < 1.2f) return true; m.path.clear(); return false; }
   Vec3 q = nav.n[m.path[m.at]].p; if (flat(p, q) < (m.at + 1 < m.path.size() ? .55f : .30f) && std::abs(p.GetY() - q.GetY()) < 1.1f) { if (++m.at >= m.path.size()) return true; q = nav.n[m.path[m.at]].p; }
   for (size_t k = 0; k < w.gates.size(); ++k) { const Gate &g = w.gates[k]; float me = (p.GetZ() - g.at.GetZ()) * g.inward, to = (q.GetZ() - g.at.GetZ()) * g.inward; if (me > 0 && me < 4 && to < 0 && !g.barred && w.gateOpen((int)k) < 1.15f) { Vec3 back(g.at.GetX() + (p.GetX() - g.at.GetX()) * .8f, 0, g.at.GetZ() + g.inward * 2.2f); walkTo(m, back, false, false); if (flat(p, back) < .4f) { V2 z; w.men[m.man]->in.move = z; w.men[m.man]->in.yaw = turnTo(p, g.at); } return false; } } // it opens towards you: stand clear of it
+  if (m.at > 0 && !nav.shut.empty()) if (auto it = nav.shut.find(key2(m.path[m.at - 1], m.path[m.at])); it != nav.shut.end() && hew(m, it->second)) return false;
   bool level = std::abs(p.GetY() - q.GetY()) < .6f; if (m.at > 0) { Vec3 a = nav.n[m.path[m.at - 1]].p, u = q - a; if (std::abs(u.GetY()) > .6f) { u.SetY(0); float L = std::max(.01f, u.Length()); u /= L; float s = cl((p - a).Dot(u), 0, L), off = flat(p, a + u * s); q = a + u * std::min(L, s + std::max(.75f, 1.2f - off)); } 
     else if (float L = u.Length(); L > .5f) { u.SetY(0); u /= L; float s = cl((p - a).Dot(u), 0, L), off = flat(p, a + u * s); Vec3 d(q.GetX() - p.GetX(), 0, q.GetZ() - p.GetZ()); float l = d.Length(); if (off > .3f && l > .6f && !w.way(p + Vec3(0, -.2f, 0), d * (std::min(l - .3f, 1.2f) / l))) q = a + u * std::min(L, s + .25f); } } /* crowded off the path and up against a corner: back onto it first */ // a stair has an edge: get onto the middle of it first, and keep to it
   walkTo(m, q, run && level, low); return false;
@@ -220,6 +223,8 @@ void Night::flee(Mind &m) {
 }
 
 #include "raid.inl"
+#include "around.inl"
+#include "stand.inl"
 // ------------------------------------------------------------------ what each of them does next
 void Night::mind(Mind &m) {
   Fighter &f = *w.men[m.man]; if (f.dead || m.job == J_GONE || m.job == J_PLAYER) return; Vec3 p = pos(m.man); int s = f.side; if (f.down && m.job != J_SLEEP && m.job != J_WAKE) { f.in.climb = false; if (f.lame && !m.lame) { m.lame = true; ++lame[s]; shout(m.man, s ? "My leg! Help me!" : "I'm hurt! I can't stand!", 7); } return; }
@@ -314,6 +319,7 @@ void Night::judge() {
 }
 void Night::step() {
   t += DT; ++tick; hearEvents(); if (!day) { if (tick % 12 == 0) senses(); if (tick % 30 == 0) nerves(); if (tick % 60 == 0) fireStep(); } for (auto &m : minds) mind(m);
+  if (works && tick % 60 == 41) ways();
   if (works && tick % 30 == 19) crewTalk();
   if (works && tick % 60 == 11) for (auto &q : works->tasks) { if (q.phase >= 4 || works->waits(q)) continue; int want = std::max(works->hands(q.kind, q.len()), 1) + (q.phase < 3 ? !q.why.empty() && !q.men.empty() && q.phase > 0 : 1); while ((int)q.men.size() < want) { int best = -1; float bd = 22; for (auto &m : minds) { Fighter &f = *w.men[m.man]; if (m.man == player || f.side != q.side || f.dead || f.down || f.climb || !m.awake || m.order != 1 || m.orderT <= 0 || works->taskOf(m.man) >= 0) continue; float d = flat(pos(m.man), (q.a + q.b) * .5f); if (d < bd) { bd = d; best = m.man; } } if (best < 0) break; works->join(q.id, best); } } // whoever is with you lends a hand
   if (tick % 60 == 41 && !day) arrive();
