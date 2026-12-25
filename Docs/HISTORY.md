@@ -289,7 +289,7 @@ All checks here are **[S]**: search summaries read on 2026-12-25, pages not open
 - **Nakedness. Debated.** Roman writers insist; weather and textiles disagree. A few warriors stripping for a fight is defensible.
 - **What our Britons wear.** Checked cloth, heavy armlets, neck rings, captured mail and small hide-edged boards have the backing above. **Invented:** face paint patterns, soot on the stalker and his cape of reeds, topknots and shaven heads, belts and strings of bone, shield devices (boar, whirls, checks), the antlers on the howler, and all three masks. The brighter dyes are Plausible, since the one northern check known is undyed.
 - **The bark mask. Invented**, though bark was worked: a bark shield from Enderby is of the first millennium BC [S].
-- **Our carnyx** follows Deskford for the head only. The ears, crest, tusks, tongue and enamel eyes are reconstruction (Section 2.3).
+- **Our carnyx** follows Deskford for the head only. The ears, crest, tusks, tongue and enamel eyes are reconstruction (Section 2.3). National Museums Scotland says the head once had an erect crest, ears, enamelled eyes, a wooden tongue and a long tube, all lost. **Documented [S].** Tusks and large pointed ears are on the boar-headed horn from Tintignac in Gaul. **Documented there [S],** not in Scotland. A crest of bristles that runs on down the neck of the tube is **Invented.** Both checked 2026-12-25 by search only: neither museum page could be opened from here.
 
 ### 5.6 Peoples to name
 - **Documented near our date or place:** Maeatae, Caledonians (Dio [P]); Brigantes (HD071275 [P]); *curia* of the Textoverdi, near Vindolanda (HD027268 [P]).
