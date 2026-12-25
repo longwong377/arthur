@@ -27,7 +27,7 @@
 {"id":"free_ours","side":"roman","say":"go out and bring back the ones they took","trick":"thieves","least":4,"most":8,"target":"camp_pit","raid":1,"want":".1+taken*.12+boss.kind*.3","when":"taken>0&fit_n>9"},
 {"id":"pay_clan","side":"roman","say":"send someone with silver to a clan that is tired of this","trick":"silver","quiet":1,"least":1,"most":3,"want":".1+boss.clever*.35+(silver>40)*.15","when":"silver>=25&tongues>0"},
 {"id":"rush_out","side":"roman","say":"march out with everyone and burn the war camp","trick":"rush_out","least":14,"assault":1,"target":"camp_fire","want":"(odds>need+.12)*(.2+boss.brave*.9)+(food_days<.5)*.4","when":"fit_n>=16"},
-{"id":"retake","side":"roman","say":"take back what they hold","trick":"","least":3,"assault":1,"day":1,"target":"yard","want":"(fallen<1|outlaws*2>k_count)*2.5","when":"inside>0|fallen>0"},
+{"id":"retake","side":"roman","say":"take back what they hold","trick":"","least":3,"assault":1,"day":1,"target":"yard","want":"(hq_left>0)*(.3+odds*3)+(outlaws*2>k_count)*2.5","when":"inside>0|fallen>0"},
 
 {"id":"rest","side":"briton","say":"sleep, and keep the fires going","trick":"","want":".4+all_tired*.6+rain*.1"},
 {"id":"watch","side":"briton","say":"lie in the grass and learn the fort","trick":"","quiet":1,"least":2,"most":4,"want":".35+(k_age>20)*.3+(1-boss.temper)*.1"},
