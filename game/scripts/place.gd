@@ -150,6 +150,10 @@ func hill(x: float, z: float) -> float:
 func course(x: float) -> float: ## where the river runs: straight past the fort, then winding
 	var e := maxf(0.0, absf(x) - land.x); return float(plan.meta.river[0]) + noise.get_noise_2d(x * 0.30, 1300.0) * 60.0 * smoothstep(0.0, 90.0, e)
 
+func near_water(p: Vector3) -> float: ## how loud the river is from here: it fills the bank, and carries a long way at night
+	if not plan.meta.has("river"): return 0.0
+	var d := maxf(0.0, absf(p.z - course(p.x)) - float(plan.meta.river[1])); return absf(float(plan.meta.river[4])) * 0.75 / (1.0 + pow(d / 7.0, 1.4))
+
 func _river() -> void:
 	var r: Array = plan.meta.river; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var x := -260.0; var old := []
 	while x <= 260.0:

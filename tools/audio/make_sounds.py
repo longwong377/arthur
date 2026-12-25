@@ -89,3 +89,12 @@ t = t_(.5); x = np.zeros(len(t))
 for c, g_ in [(.0, 1.), (.028, .7), (.047, .9), (.085, .35)]: k = int(c * SR); x[k:] += g_ * (bp(nz(.5), 1100, 6000) * np.exp(-t * 210) + .5 * bp(nz(.5), 300, 900) * np.exp(-t * 60))[:len(t) - k]
 save("snap", yard(x + .5 * thud(120, .5) * np.exp(-t * 14), .12, .3), .9)
 t = t_(.7); f = 170 + 60 * np.sin(2 * np.pi * 5.5 * t) + 18 * np.cumsum(nz(.7)) / 60; v = np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) * .25; save("gasp", bp(v + .8 * nz(.7), 550, 2300) * np.sin(np.pi * np.clip(t / .7, 0, 1)) ** .6 * (.6 + .4 * np.sin(2 * np.pi * 23 * t)), .5)
+
+# the river (6.7): somebody going in, somebody wading, and the water itself, which never stops
+rng = np.random.default_rng(232)
+def drops(x, n, a, b, g): # water breaking up: short falling chirps, each a bubble closing
+    for _ in range(n): d_ = rng.uniform(.012, .05); u = t_(d_); f = rng.uniform(380, 2100); q = np.sin(2 * np.pi * (f * u + f * 6 * u * u)) * np.sin(np.pi * u / d_) ** 2 * rng.uniform(.1, 1) ** 2 * g; p = int(rng.uniform(a, b) * SR); m = min(len(q), len(x) - p); x[p:p + m] += q[:m]
+    return x
+for i in range(3): d = 1.15; t = t_(d); x = .9 * thud(82 + 14 * i, d) * np.exp(-t * 6) + bp(nz(d), 260, 3600) * np.clip(t / .012, 0, 1) * np.exp(-t * 8.5) + .25 * hp(nz(d), 2200) * np.clip((t - .05) / .12, 0, 1) * np.exp(-t * 5.5); save(f"splash{i}", yard(drops(x, 46, .1, .95, .55), .06, .3), .85)
+for i in range(3): d = .55; t = t_(d); x = bp(nz(d), 220, 1500 + 300 * i) * np.sin(np.pi * np.clip(t / .3, 0, 1)) ** 2 * .8 + .07 * hp(nz(d), 2400) * np.exp(-((t - .16) / .07) ** 2); save(f"wade{i}", drops(x, 15, .05, .45, .5), .6)
+d = 9.; t = t_(d); s = lp(nz(d), 1.1, 1); s = s / np.abs(s).max(); x = lp(nz(d), 420) * .8 + bp(nz(d), 380, 1700) * (.42 + .16 * s) + .05 * hp(nz(d), 2500) * (.6 + .4 * s); save("river", loop(drops(x, 900, 0, d - .1, .32), 1.2), .6, False)

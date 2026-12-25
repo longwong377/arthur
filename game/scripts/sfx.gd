@@ -13,14 +13,14 @@ var breath := AudioStreamPlayer.new()
 var flat := AudioStreamPlayer.new()
 var music := AudioStreamPlayer.new()
 var mood_mix := {"rain": 0.0, "wind": 0.0, "birds": 0.0, "fire": 0.5}
-const E := {SWING = 0, CLASH = 1, CUT = 2, SLAP = 3, ARMOR = 4, SHIELD = 5, STEP = 6, FALL = 7, DEATH = 8, SEVER = 9, BREAK = 10, THUMP = 11, KICK = 12, GETUP = 15, DROP = 16, GATE = 17, FIRE = 18, SHOUT = 19, BELL = 20, LOOSE = 30, HURL = 31, STICK = 32, POUR = 33, SCALD = 34, HILT = 35, BUTT = 36, BITE = 37, GOUGE = 38, CHOKE = 39, SNAP = 40, TACKLE = 41, LEAP = 42}
+const E := {SWING = 0, CLASH = 1, CUT = 2, SLAP = 3, ARMOR = 4, SHIELD = 5, STEP = 6, FALL = 7, DEATH = 8, SEVER = 9, BREAK = 10, THUMP = 11, KICK = 12, GETUP = 15, DROP = 16, GATE = 17, FIRE = 18, SHOUT = 19, BELL = 20, LOOSE = 30, HURL = 31, STICK = 32, POUR = 33, SCALD = 34, HILT = 35, BUTT = 36, BITE = 37, GOUGE = 38, CHOKE = 39, SNAP = 40, TACKLE = 41, LEAP = 42, SPLASH = 43}
 
 func _ready() -> void:
-	for n: String in ["swing0", "swing1", "swing2", "clash0", "clash1", "clash2", "clash3", "shield0", "shield1", "shield2", "armor0", "armor1", "armor2", "flesh0", "flesh1", "flesh2", "slap0", "slap1", "knock", "snap", "gasp", "step_stone0", "step_stone1", "step_stone2", "step_stone3", "step_mud0", "step_mud1", "step_mud2", "fall", "break0", "break1", "sever", "heart", "breath", "tick", "rain", "wind", "fire", "birds", "horn_roman", "horn_north", "title", "bell", "string0", "string1", "string2", "whirr", "whistle", "pour", "hiss", "stick0", "stick1", "stick2"]:
+	for n: String in ["swing0", "swing1", "swing2", "clash0", "clash1", "clash2", "clash3", "shield0", "shield1", "shield2", "armor0", "armor1", "armor2", "flesh0", "flesh1", "flesh2", "slap0", "slap1", "knock", "snap", "gasp", "step_stone0", "step_stone1", "step_stone2", "step_stone3", "step_mud0", "step_mud1", "step_mud2", "fall", "break0", "break1", "sever", "heart", "breath", "tick", "rain", "wind", "fire", "birds", "horn_roman", "horn_north", "title", "bell", "string0", "string1", "string2", "whirr", "whistle", "pour", "hiss", "stick0", "stick1", "stick2", "splash0", "splash1", "splash2", "wade0", "wade1", "wade2", "river"]:
 		bank[n] = load("res://assets/sound/%s.wav" % n)
 	for i in 22:
 		var p := AudioStreamPlayer3D.new(); p.unit_size = 5.0; p.max_distance = 60; p.attenuation_filter_cutoff_hz = 9000; add_child(p); pool.append(p)
-	for n: String in ["rain", "wind", "birds", "fire"]:
+	for n: String in ["rain", "wind", "birds", "fire", "river"]:
 		var s: AudioStreamWAV = bank[n].duplicate(); s.loop_mode = AudioStreamWAV.LOOP_FORWARD; s.loop_end = int(s.get_length() * s.mix_rate); var p := AudioStreamPlayer.new(); p.stream = s; p.volume_db = -80; add_child(p); loops[n] = p; p.play(randf() * 3.0)
 	var ts: AudioStreamWAV = bank.title.duplicate(); ts.loop_mode = AudioStreamWAV.LOOP_FORWARD; ts.loop_end = int(ts.get_length() * ts.mix_rate); music.stream = ts; music.volume_db = -80; add_child(music); music.play()
 	for p: AudioStreamPlayer in [heart, breath, flat]: add_child(p)
@@ -65,6 +65,7 @@ func hear(ev: Array, wet: float) -> void:
 			E.SNAP: at("snap", p, 2.0)
 			E.TACKLE: at("fall", p, 1.0, 0.9); at("shield0", p, -9.0, 0.7)
 			E.LEAP: at(any("step_stone", 4) if wet < 0.4 else any("step_mud", 3), p, -6.0, 0.8); at("whirr", p, -16.0, 1.4)
+			E.SPLASH: at(any("splash", 3) if x > 0.3 else any("wade", 3), p, clampf(-16.0 + x * 17.0, -16, 0), 1.12 - x * 0.24)
 			E.BELL: bell_t = 14.0; bell_at = p
 			E.DROP: at("clash1", p, -14.0, 0.7)
 

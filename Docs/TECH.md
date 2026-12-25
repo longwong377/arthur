@@ -29,6 +29,7 @@
 | `works.inl` | What the week built, stood up in the yard with its joints and loads |
 | `dread.inl`, `nerve.inl` | Fear, and hero moments, which only work through fear |
 | `home.inl` | The Britons' home, from the same seed as the fort |
+| `river.inl` | Moving water: buoyancy, drag, wading, drowning, and what floats off. The flat ground slab is split round every dug place (`World::ground`, `Model::pits`) so that people can stand on the bottom |
 
 **One ground.** `build.cpp` (`ground`) and `land.gdshader` use the same noise (`h21`, `n21`) at the same places. Change one and the edge of the made ground shows again.
 
@@ -110,3 +111,5 @@ At High the yard draws about 6.9 million triangles in about 2,000 draw calls. Th
 - **Match symbol visibility with godot-cpp.** If our extension is built with different settings, the browser build crashes at start with "function signature mismatch".
 - **Stiff legs make people sway.** Above about 5 Hz the legs rock the hips of someone standing still. The `idle` test watches for it.
 - **Judge skill on fights you have not tuned on.** The same 72 seeds said 92%. Fresh ones said 83%.
+- **One ray under the hips finds every crack.** Between two planks it saw the river bed, and a man sank through a sound bridge. A sudden drop is now checked at four points around it.
+- **A route planned before falling in the river is useless afterwards.** People plan again when they get into the water, and when they get out.

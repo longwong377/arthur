@@ -280,7 +280,7 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 | Places that look composed by hand | Partial | One hand-made yard |
 | Hundreds of seeds tested automatically | Partial | On the slate, not yet acted out in the yard: several hundred whole weeks: see `PROGRESS.md` |
 | Seamless region of 3 to 4 km | Not started | Distant hills are scenery |
-| Weather that matters: rain, mist, wind, frost, snow | Partial | Rain, mist, frost and wind are seen and heard. They do not change the rules yet |
+| Weather that matters: rain, mist, wind, frost, snow | Partial | Rain, mist, frost and wind are seen and heard. They do not change the rules yet, except that wet countries have standing water |
 | Any season; storms, aurora, eclipses | Partial | Four skies |
 | Animals living by their own needs | Not started | |
 | No magic inventory | Not started | |
@@ -331,7 +331,7 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 
 | Feature | Status | Notes |
 |---|---|---|
-| Every place and weather has its own voice | Partial | Wind, rain, fire, birds |
+| Every place and weather has its own voice | Partial | Wind, rain, fire, birds, running water |
 | Occlusion, distance, delay, rooms, helmets | Partial | Distance only |
 | Ringing ears after a heavy blow | Not started | |
 | Every pair of materials has its own sound | Partial | Steel, shield, armour, flesh, wood, stone, mud. All made by our own code |

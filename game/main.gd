@@ -74,7 +74,7 @@ func picture() -> void: ## quality and film settings reach everything from here
 func set_mood(m: String) -> void:
 	mood = m; moods.apply(m, place); if is_node_ready(): place.reflect()
 	var s: Dictionary = moods.now.sound
-	sfx.mood_mix = {"rain": s.rain, "wind": s.wind, "birds": s.birds, "fire": 0.35}
+	sfx.mood_mix = {"rain": s.rain, "wind": s.wind, "birds": s.birds, "fire": 0.35, "river": sfx.mood_mix.get("river", 0.0)}
 
 func name_for(who: String, i: int) -> String:
 	var l: Array = cast.names[cast[who].side]; return l[i % l.size()]
@@ -370,7 +370,7 @@ func _process(delta: float) -> void:
 	var teach := lessons.tick(delta, ui.prompt.text.contains("take up")) if state == FIGHT and not paused and not (day and day.on) else ""
 	if ui.hint_t <= 0.0 and teach != "": ui.say(teach, 0.5)
 	elif teach != "" and ui.hint.text == teach: ui.hint_t = 0.5
-	ui.tick(delta, me if state == FIGHT else {}); sfx.camp = ns.has("raid"); sfx.tick(delta, me, 1.0 if state == TITLE else 0.0)
+	ui.tick(delta, me if state == FIGHT else {}); sfx.camp = ns.has("raid"); sfx.mood_mix.river = place.near_water(sfx.here); sfx.tick(delta, me, 1.0 if state == TITLE else 0.0)
 	if not paused: _referee(delta); _remember(delta)
 
 func _drift(delta: float) -> void:

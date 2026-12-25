@@ -7,6 +7,7 @@ void Bits::onEvent(World &w, const Event &e) {
   auto spark = [&](int n) { for (int i = 0; i < n; ++i) add(e.p, rv() * (1.5f + r() * 3.5f) + Vec3(0, 1, 0), .006f + r() * .006f, .12f + r() * .3f, rgb(255, 200 + (int)(r() * 50), 120), 1); };
   auto chips = [&](int n, uint32_t c, float sp) { for (int i = 0; i < n; ++i) add(e.p, rv() * sp + e.d * sp * .5f + Vec3(0, 1.2f, 0), .010f + r() * .018f, 2.5f + r() * 2, c, 2); };
   switch (e.type) {
+    case EV_SPLASH: { const int n = 3 + (int)(e.e * 44); const float k = .5f + e.e; for (int i = 0; i < n; ++i) { const float a = r() * 6.2832f, o = .12f + .22f * k * r(); add(e.p + Vec3(std::cos(a) * o, .02f, std::sin(a) * o), Vec3(std::cos(a), 0, std::sin(a)) * (.5f + 1.1f * k * r()) + e.d * .22f + Vec3(0, (1.1f + 2.2f * r()) * k, 0), .008f + r() * .016f * k, .35f + r() * .45f, 190u | 208u << 8 | 214u << 16, 5); } break; } // thrown up in a ring, and falling back
     case EV_SCALD: { const int n = std::min(16, 3 + (int)(e.e * 14)); for (int i = 0; i < n; ++i) { add(e.p + rv() * .07f, rv() * 1.3f + Vec3(0, 1.2f, 0), .007f + r() * .010f, .35f + r() * .3f, 186u | 206u << 8 | 214u << 16, 5); } break; }
     case EV_CUT: blood(std::min(46, 4 + (int)(e.e * .7f)), e.d, std::min(4.5f, 1.6f + e.e * .04f)); break;
     case EV_SEVER: blood(70, Vec3(0, 1, 0), 2.4f); break;

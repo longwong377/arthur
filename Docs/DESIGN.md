@@ -76,7 +76,7 @@ The first fort copied the reference pictures. The owner stopped it. This is the 
 |---|---|
 | 14.1 "The same seed always starts the same way" | One number makes one plan, word for word, for the picture, the bodies and the minds. A test compares two runs |
 | 14.1 "Forts follow real Roman logic, then get bent by terrain, repairs, collapse, shortage" | Round corners, a street from the north gate to the headquarters, a barrack and a store on either side, a clear way round inside the wall. Then the gate sits off centre, the stairs move, the hole in the wall is stopped with stakes, and a door or a wagon's side fills a gap in the breastwork |
-| 14.1 the eight kinds of fort | **Three work:** turf and timber on a bog, half-ruined in burned fields, stone on a high moor. **Five are not built yet:** the great Wall, river crossing, harbour, mountain pass, marching camp |
+| 14.1 the eight kinds of fort | **Five work:** turf and timber on a bog, half-ruined in burned fields, stone on a high moor, the great Wall, a river crossing. **Three are not built yet:** harbour, mountain pass, marching camp |
 | 14.1 "Different seeds demand different strategies" | Turf is easy to climb and has poles over the peat for its only firm road. The ruin has a low broken stretch. Stone is high and slow. More to come with drains, tunnels and fire |
 | 3.1 "Each world has its own reason ... The wall has holes" | Fire took the stores, fever, men marched south, or the last attack. You can see which: a burned shell, graves, a barrack with made beds |
 | 3.4 "when the Britons hold the headquarters" | Every fort has one, with a door on the street. It is where the garrison makes its last stand |
