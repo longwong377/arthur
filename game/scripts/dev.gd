@@ -88,6 +88,27 @@ func run() -> void:
 					else: ww.step()
 					n += 1
 				print("   -- ms hour ", ww.info().hour, " waiting ", ww.waiting(), " over ", ww.over()); if ww.waiting(): var due: Dictionary = ww.due(); print("   -- ms fight: ", due.what, " men ", due.men.size()); await main._week_night(due)
+			"live": # live:n  a whole week lived through, or n hours of it, by somebody with no hands on the controls: work by day, every fight in the flesh, somebody else if you die
+				var lim := int(v) if v != "" else 999; var h0: int = main.week.w.info().hour; var t0 := Time.get_ticks_msec(); var stuck := 0; var last := -1
+				while main.week and not main.week.w.over() and int(main.week.w.info().hour) - h0 < lim and stuck < 60:
+					var lw: LampWeek = main.week.w; stuck = stuck + 1 if int(lw.info().hour) == last else 0; last = lw.info().hour
+					if main.night:
+						var g: Array = main.guests.get("names", [[], []]); print("   -- ms %3d fight  %s  Romans %d Britons %d  you %s  objects %d" % [last, main.ns.get("raid", {}).get("aim", "at the fort"), g[0].size(), g[1].size(), main.sim.man(main.hero.id).name, main.sim.objects().size() if main.sim.has_method("objects") else 0])
+						main.hero.active = false; main.sim.night_auto(); var t1 := Time.get_ticks_msec(); var clock0: float = main.clock
+						while main.state == main.FIGHT and main.clock - clock0 < 600.0: main.clock += 1.0 / 30.0; main.sim.advance(1.0 / 30.0, 1.0); main.hear(main.sim.events()); main._watch(1.0 / 30.0); main._referee(1.0 / 30.0)
+						print("   -- ms     %.0f s in %d ms: result %s  %s  dead %s fled %s lame %s  you %s" % [main.clock - clock0, Time.get_ticks_msec() - t1, main.ns.get("result"), main.ns.get("why"), main.ns.get("dead"), main.ns.get("fled"), main.ns.get("lame"), "dead" if main.sim.man(main.hero.id).dead else "alive"])
+						await main._on_with_week(); if main.week: print("   -- ms     after: hour ", main.week.w.info().hour, " alive ", main.week.w.info().alive, " day ", main.day != null, " slate ", main.slate != null)
+					elif int(lw.read("status", main.week.side).get("playerDead", 0)) != 0:
+						var hs2: Variant = lw.read("heirs", main.week.side); if not hs2 is Array or hs2.is_empty(): print("   -- ms nobody left to be"); lw.settle_fast() if lw.waiting() else lw.step(); continue
+						lw.order("carryOn", [int(hs2[0].id if hs2[0] is Dictionary else hs2[0])]); print("   -- ms     you are now ", lw.read("person", main.week.side, int(lw.info().player)).get("name")); await main._leave_week()
+					elif main.day and main.day.on:
+						main.day.hour(); for k in int(OS.get_environment("STEPS")) if OS.has_environment("STEPS") else 30: await main.get_tree().physics_frame
+						if main.week and last % 24 == 6: print("   -- ms %3d morning  alive %s  %s  people here %d  %d s" % [last, lw.info().alive, main.mood, main.day.man.size() if main.day else -1, (Time.get_ticks_msec() - t0) / 1000])
+					elif main.slate and main._alive_in_week(): await main._leave_week()
+					elif lw.waiting(): lw.settle_fast()
+					else: lw.step()
+					await main.get_tree().process_frame
+				if main.week: var st2: Dictionary = main.week.w.read("status", main.week.side); print("   -- ms lived to hour ", main.week.w.info().hour, " over ", main.week.w.over(), " stuck ", stuck, " alive ", main.week.w.info().alive, " | ", st2.get("say"), " | roman ", st2.get("roman"), " briton ", st2.get("briton"), " in ", (Time.get_ticks_msec() - t0) / 1000, " s; night ", main.night, " day ", main.day != null, " slate ", main.slate != null)
 			"story": # story:n  what the week wrote down on your side, weight n and up
 				for e: Dictionary in main.week.w.read("log", main.week.side, 0): if e.weight >= float(v if v != "" else "3"): print("   -- ms %3d %s %s" % [e.t, e.clock, e.say])
 			"fates":
