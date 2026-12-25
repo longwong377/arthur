@@ -360,7 +360,7 @@ func _process(delta: float) -> void:
 	var teach := lessons.tick(delta, ui.prompt.text.contains("take up")) if state == FIGHT and not paused and not (day and day.on) else ""
 	if ui.hint_t <= 0.0 and teach != "": ui.say(teach, 0.5)
 	elif teach != "" and ui.hint.text == teach: ui.hint_t = 0.5
-	ui.tick(delta, me if state == FIGHT else {}); sfx.tick(delta, me, 1.0 if state == TITLE else 0.0)
+	ui.tick(delta, me if state == FIGHT else {}); sfx.camp = ns.has("raid"); sfx.tick(delta, me, 1.0 if state == TITLE else 0.0)
 	if not paused: _referee(delta); _remember(delta)
 
 func _drift(delta: float) -> void:

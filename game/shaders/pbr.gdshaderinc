@@ -45,8 +45,9 @@ Surf surface(vec4 col, vec2 uv, float cell, vec3 N, vec3 P, mat4 V, float t) {
 	if (!ok(nn)) nn = N; if (!ok(nn)) nn = vec3(0.0, 0.0, 1.0);
 	if (pool > 0.01) { nn = normalize(mix(nn, normalize(mat3(V) * vec3(rip.x, 1.0, rip.y)), pool)); c = mix(c, c * 0.34, pool); ro = mix(ro, 0.035, pool); spec = mix(spec, 0.35, pool); metal *= 1.0 - pool; }
 	float ao = col.a; o.ao = clamp(ao * mix(1.0, 0.45 + m.a * 1.1, 0.6 * (1.0 - pool)), 0.0, 1.0); c *= mix(0.62, 1.0, smoothstep(0.0, 0.7, ao)); // creases and gaps
+	if (abs(mat - 25.5) < 1.0) spec *= 1.0 - 0.75 * smoothstep(0.5, 0.9, wn.y) * (1.0 - pool); // turf and trodden earth scatter, they do not shine until water stands on them
 	if (!ok(c)) c = vec3(0.2);
-	o.alb = c; o.nrm = nn; o.rough = ro; o.metal = metal; o.spec = spec; o.emi = vec3(0.0); o.lay = vec3(B.y * (1.0 - fr) * (1.0 - s * 0.5), B.z, spec);
+	o.alb = c; o.nrm = nn; o.rough = ro; o.metal = metal; o.spec = spec; o.emi = vec3(0.0); o.lay = vec3(B.y * (1.0 - fr) * (1.0 - s * 0.5), B.z * (1.0 - smoothstep(0.5, 0.9, wn.y)), spec); // the ground lets no light through
 	if (mat == EMBER) { float f = 0.55 + 0.45 * sin(t * 4.0 + n * 40.0); o.emi = lin(vec3(1.0, 0.36, 0.08)) * 9.0 * f * m.a * (0.4 + n); }
 	return o; }
 #define SHOW(s) ALBEDO = s.alb; NORMAL = s.nrm; ROUGHNESS = s.rough; METALLIC = s.metal; SPECULAR = s.spec; EMISSION = s.emi; AO = s.ao; AO_LIGHT_AFFECT = 0.18; lay = s.lay;

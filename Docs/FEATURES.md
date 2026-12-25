@@ -178,7 +178,7 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 | Feature | Status | Notes |
 |---|---|---|
 | Roman home and its buildings | Partial | One yard with gate, tower and wall walk to look at |
-| Briton home that can grow into a war town | Partial | One kind, from the seed: a hillfort with the clans' camp under it. Lived in by day. It does not grow yet |
+| Briton home that can grow into a war town | Partial | One kind, from the seed: a hillfort with the clans' camp under it. Lived in by day, raided by Rome at night. It does not grow yet |
 | Romans follow orders; Britons follow people | Partial | On the slate, not yet acted out in the yard: clans have pledges, wants and rivals, and go home when their dead mount |
 | People, food, materials, morale, visible in the world | Partial | On the slate, not yet acted out in the yard: counted from real people and real stores |
 | Ranks, rising, refusing, falling, inheriting | Partial | On the slate, not yet acted out in the yard: empty places are filled by whom people follow. Refusing an order is missing |

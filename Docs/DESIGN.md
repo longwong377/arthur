@@ -195,6 +195,27 @@ Section 9: "Muscles drive a physical skeleton that balances, stumbles, braces, a
 
 **Own ideas, and what they improve:** the bank's two ends overlap, so whoever comes in is led along under the palisade (the siege: a place to defend); each clan has its own post by its shelter (the people: you know whose fire you are at); painted walls and bull skulls on the gate (the look).
 
+### Rome comes in the night too (sections 4.1, 6.3, 6.7, 14.5)
+
+> "Go in, burn something, steal someone, scare them, watch and learn, or stay home and guard your own people, because Rome comes in the night too" (4.1)
+> "**Strike out.** Burn their engines, bring in supplies, hit their camp, or kill the one leader holding the clans together." (6.3)
+> "Charge downhill into the ditch | Cut the water, climb the forgotten side | Roll logs, use crooked gateways" (6.7, the hillfort)
+> "Burn a siege camp before it's ready" and "Break prisoners out of the fort" (14.5)
+
+- When the week sends Romans into the camp, that night is fought by hand from either side. It is the same night, bodies and rules as at the fort (rule 3 of Section 2). `native/sim/raid.inl` holds only the two minds that differ: the raider and the woken camp.
+- **Raiders** start at the edge of the trees and do what the week sent them for: burn, steal, free or kill. If what they want lies deep inside, they look for a place where the bank can be climbed and nobody is posted. Loot slows whoever carries it. They leave the way they came.
+- **The camp** has a few people awake at posts and the rest in bed. Somebody asks "Is that you?" before anybody shouts. Then the horn, people half dressed, a hunt behind every hut, and hands to put out the fire.
+- What was burned, taken and freed, and who died, goes back into the week.
+- **Not there yet:** prisoners in the pit are not bodies you can lead out by the hand, no dogs, nobody can be taken alive, and cattle cannot be driven through the camp.
+
+### The country round about (sections 14.2, 18.5, 18.6)
+
+> "**Never accept** ... empty terrain, repeated tiles" (18.6). "If anyone says Minecraft or Roblox, it has failed" (18.2).
+
+- Trees grow from a rule: a trunk that wanders, boughs that fork, leaves where twigs end. Five kinds, each its own outline. In frost and snow only the pines keep their leaves.
+- The land past the made ground wears the same grass, moss, mud and water as the ground underfoot. The moor has heather and boulders, the bog pools and reeds, the farmland small ridged plots. Sources in `HISTORY.md` 5.3.
+- **Own idea:** the ridged plots stand among open rough grass rather than hedged fields, because that is what the finds describe. It serves the place: an ambush can lie in a furrow later on.
+
 ## The new moves (sections 8.1 to 8.3, 11.2, 13.2)
 
 - "Grip limbs, hair, armor, straps, shields, ledges, and weapons, including his" (8.3): `hands.inl` seizes, drags, trips, throws and stomps. Leverage and footing decide it.

@@ -54,9 +54,10 @@ func hear(ev: Array, wet: float) -> void:
 var bell_t := 0.0
 var bell_n := 0.0
 var bell_at := Vector3.ZERO
+var camp := false # the Britons have a horn where the fort has a bell
 func tick(delta: float, who: Dictionary, title: float) -> void:
 	bell_t -= delta; bell_n -= delta
-	if bell_t > 0 and bell_n < 0: bell_n = 0.62; at("bell", bell_at, 6.0)
+	if bell_t > 0 and bell_n < 0: bell_n = 5.5 if camp else 0.62; at("horn_north" if camp else "bell", bell_at, 6.0)
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.0001, Settings.data.volume)))
 	for n: String in loops:
 		var g: float = mood_mix.get(n, 0.0); loops[n].volume_db = lerpf(loops[n].volume_db, linear_to_db(maxf(0.0001, g * 0.42)), 1.0 - pow(0.05, delta))

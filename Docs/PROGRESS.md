@@ -15,6 +15,8 @@
 | **A fort that falls is finished,** not stormed again: the woods are searched for the last of the garrison | 100 weeks: 26 hours from the fall to the end |
 | **One night at the fort,** from either side: watch, alarm, walls, gate, ladders, ram, fire, fear | Seeds 60 to 62: two held, one taken |
 | **Building by hand and with a crew:** chalk, then timber, joints and loads | 22 checks, and pictures from chalk to barricade |
+| **Rome raids the Britons' camp, by hand, from either side.** Burn, steal, free or kill, through the gate or over the bank | 32 raids without a picture: burn 8 of 8, free 7 of 8, steal 5 of 8, kill about 2 of 8. In the game from both sides, with pictures of the start and the fight. The leader is hard to get at, which may be too hard |
+| **The country round about:** grown trees, moor, bog, ridged fields, snow | Pictures of three lands in five kinds of light, simple renderer. The full renderer has not been looked at |
 | **The fort keeps its scars.** Blood, burns, doors, loose things, timber and the unburied dead are there the next morning and after loading | The same walls, dead and things came back in 2 forts, and in the game after a raid; pictures of the wall the morning after. Graves have not been looked at |
 | **Heavy eyes on watch.** Stand still without sleep and you nod off on your feet, and somebody may report it | Timed in a test, two pictures. Not felt by a player |
 | **The slate hangs over the living yard,** and one key puts you back in your body | Up, hours passing, down again without a picture; two pictures from above |
@@ -25,10 +27,10 @@
 ### Broken or missing
 
 - **Up to ten Romans and twelve Britons stand in the yard at once.** The others come as those fall.
-- **One kind of Briton home, not eight.** Roman raids on it are reckoned, not fought there. The war table cannot be used.
+- **One kind of Briton home, not eight.** Prisoners in its pit are not people you can lead out yet. The war table cannot be used.
 - **If your work takes you outside the walls, you still stand in the yard** while the week counts you as out.
 - **The week's own building does not show in the yard** (second wall, stakes, traps), and people killed in fights that were only reckoned leave no bodies there.
-- **Only fights at the fort can be fought by hand.** Meetings in the open and raids on the Briton camp are reckoned.
+- **Only fights at the fort and in the Briton camp can be fought by hand.** Meetings in the open and trips are reckoned. Raids on the Briton camp can now be fought.
 - **The quick reckoning has never been checked against the real fight,** which Section 23.1 asks for.
 - Five kinds of fort, seven kinds of Briton home, the village and the valley cannot be visited yet.
 - Bows and slings do not shoot.
@@ -40,7 +42,7 @@
 ### Next
 
 1. Your feedback, first.
-2. Raids on the Briton home fought by hand, and trips outside the walls that take you there.
+2. Trips outside the walls on foot, prisoners you can free by hand, and the war table.
 3. The week's building shows in the yard.
 4. Check the quick reckoning against real fights.
 5. The moves of Section 8 still missing.

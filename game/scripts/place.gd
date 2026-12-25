@@ -15,6 +15,7 @@ var land := {} # where the made ground ends and the hills begin, and what countr
 var spare: Array[Dictionary] = [] # flames waiting for a roof to burn
 var lamp := {}
 var probe := ReflectionProbe.new()
+var noise := FastNoiseLite.new()
 var grass_mm: Array[MultiMesh] = []
 var tree_mm: Array[MultiMesh] = []
 
@@ -78,53 +79,81 @@ func _fire(at: Vector3, size: float, lit := true) -> Dictionary:
 	var l := OmniLight3D.new(); l.position = at + Vector3(0, 0.55, 0); l.light_color = Color(1.0, 0.56, 0.22); l.omni_range = 14.0; l.omni_attenuation = 1.9; l.light_size = 0.12; l.light_specular = 1.0; l.shadow_bias = 0.04; l.omni_shadow_mode = OmniLight3D.SHADOW_CUBE if not low else OmniLight3D.SHADOW_DUAL_PARABOLOID; l.shadow_enabled = not low; l.light_volumetric_fog_energy = 0.8; l.light_color = Color(1.0, 0.60, 0.28)
 	add_child(l); f.light = l; fires.append(f); return f
 
-func hill(x: float, z: float, n: FastNoiseLite) -> float:
-	var d := maxf(absf(x) - land.x, maxf(z - land.z1, land.z0 - z))
-	var k := smoothstep(0.0, 26.0, d)
-	var far := smoothstep(30.0, 190.0, d)
-	var h: float = n.get_noise_2d(x * 0.6, z * 0.6) * 5.0 * k * land.amp - land.drop * smoothstep(0.0, 70.0, d) + (n.get_noise_2d(x * 0.18 + 90, z * 0.18) * 0.5 + 0.42) * land.far * far
-	return -0.12 + floorf(h / 0.22) * 0.22 if d > 0 else -0.12
+func hill(x: float, z: float) -> float:
+	var n := noise; var d := maxf(absf(x) - land.x, maxf(z - land.z1, land.z0 - z)); if d <= 0.0: return -0.06
+	var k := smoothstep(0.0, 26.0, d); var far := smoothstep(30.0, 190.0, d)
+	return -0.06 + n.get_noise_2d(x * 0.6, z * 0.6) * 5.0 * k * land.amp - land.drop * smoothstep(0.0, 70.0, d) + (n.get_noise_2d(x * 0.18 + 90, z * 0.18) * 0.5 + 0.42) * land.far * far + n.get_noise_2d(x * 3.1, z * 3.1) * 0.12 * k
 
-func _land() -> void:
-	var n := FastNoiseLite.new(); n.seed = int(plan.meta.seed); n.frequency = 0.03; var cs: Array[Color] = []
-	for q: Array in land.colors: cs.append(Color(q[0], q[1], q[2]))
+func _land() -> void: ## the country beyond the made ground. The mesh is only the lie of it; land.gdshader covers it with the same grass, moss and mud, and the fields
+	noise.seed = int(plan.meta.seed); noise.frequency = 0.03
 	var xs := PackedFloat32Array(); var x := -260.0
-	while x <= 260.0: xs.append(x); x += lerpf(1.6, 11.0, smoothstep(18.0, 160.0, absf(x)))
+	while x <= 260.0: xs.append(x); x += lerpf(1.6, 9.0, smoothstep(24.0, 180.0, absf(x)))
 	var c := xs.size(); var v := PackedVector3Array(); var col := PackedColorArray(); var idx := PackedInt32Array(); var nn := PackedVector3Array(); var uv := PackedVector2Array()
 	for j in c:
 		for i in c:
-			var p := Vector3(xs[i], hill(xs[i], xs[j], n), xs[j]); v.append(p)
-			var e := 1.5; nn.append(Vector3(hill(p.x - e, p.z, n) - hill(p.x + e, p.z, n), 2 * e, hill(p.x, p.z - e, n) - hill(p.x, p.z + e, n)).normalized())
-			var t := n.get_noise_2d(p.x * 1.7, p.z * 1.7) * 0.5 + 0.5; var t2 := n.get_noise_2d(p.x * 0.55 + 300, p.z * 0.55) * 0.5 + 0.5; var g := cs[0].lerp(cs[1], t).lerp(cs[2], clampf(smoothstep(0.52, 0.62, t2) * 0.85 + smoothstep(10.0, 34.0, p.y) * 0.5, 0, 1)); g.a = 1.0
-			col.append(g); uv.append(Vector2(26.03, 0))
+			var p := Vector3(xs[i], hill(xs[i], xs[j]), xs[j]); v.append(p)
+			var e := 0.8; nn.append(Vector3(hill(p.x - e, p.z) - hill(p.x + e, p.z), 2 * e, hill(p.x, p.z - e) - hill(p.x, p.z + e)).normalized())
+			col.append(Color(noise.get_noise_2d(p.x * 0.55 + 300, p.z * 0.55) * 0.5 + 0.5, noise.get_noise_2d(p.x * 1.7, p.z * 1.7) * 0.5 + 0.5, smoothstep(8.0, 34.0, p.y), 1.0)); uv.append(Vector2(26.03, 0))
 			if i < c - 1 and j < c - 1 and not (xs[i] > land.hole[0] and xs[i + 1] < land.hole[1] and xs[j] > land.hole[2] and xs[j + 1] < land.hole[3]):
 				var a := j * c + i; idx.append_array([a, a + 1, a + c + 1, a, a + c + 1, a + c])
 	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_NORMAL] = nn; arr[Mesh.ARRAY_COLOR] = col; arr[Mesh.ARRAY_TEX_UV] = uv; arr[Mesh.ARRAY_INDEX] = idx
-	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	var mi := MeshInstance3D.new(); mi.mesh = m; mats.land = _mat("land"); mi.material_override = mats.land; mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
+	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr); var u := {"wetness": land.get("wet", 0.3), "fields": float(land.fields), "seed": float(int(plan.meta.seed) % 97), "inner": Vector4(land.x, land.z0, land.z1, 0)}
+	for r: String in ["grass", "moss", "mud"]:
+		var cs := PackedVector3Array(); for q: Array in plan.ramps[r].shades: cs.append(Vector3(q[0], q[1], q[2]) / 255.0)
+		while cs.size() < 5: cs.append(cs[-1])
+		u["c_" + r] = cs
+	var mi := MeshInstance3D.new(); mi.mesh = m; mats.land = _mat("land", u); mi.material_override = mats.land; mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
 
+const WOOD_RAMPS := {"bark": {"mat": "wood", "gloss": 0.02, "shades": [[44, 36, 30], [60, 50, 41], [77, 66, 54], [95, 83, 68], [106, 108, 80]]}, "birch": {"mat": "wood", "gloss": 0.04, "shades": [[120, 114, 106], [158, 152, 142], [188, 182, 172], [206, 201, 190]]}, "pinebark": {"mat": "wood", "gloss": 0.02, "shades": [[70, 46, 34], [100, 64, 44], [132, 82, 54], [150, 98, 66]]}, "leaf": {"mat": "grass", "gloss": 0.02, "shades": [[34, 54, 16], [52, 80, 22], [74, 108, 28], [100, 134, 36], [130, 158, 48], [158, 178, 66]]}, "light": {"mat": "grass", "gloss": 0.03, "shades": [[54, 82, 26], [82, 114, 34], [114, 144, 46], [146, 170, 62], [176, 188, 84]]}, "needle": {"mat": "grass", "gloss": 0.02, "shades": [[24, 48, 30], [36, 66, 38], [52, 86, 48], [72, 108, 58], [96, 128, 74]]},
+	"heath": {"mat": "grass", "gloss": 0.02, "shades": [[42, 34, 26], [62, 50, 34], [78, 66, 40], [96, 62, 74], [128, 82, 104]]}, "rock": {"mat": "stone", "gloss": 0.08, "shades": [[74, 74, 74], [94, 94, 92], [114, 112, 108], [130, 134, 112], [146, 142, 134]]}}
+const TALL := {"oak": 8.5, "birch": 8.0, "pine": 11.0, "alder": 5.0, "thorn": 3.6}
+var wood_mesh := {} # kind, seed, size of voxel, bare or not
+func _wood(kind: String, k: int, vx: float, bare: bool) -> ArrayMesh:
+	var id := [kind, k, vx, bare]; if wood_mesh.has(id): return wood_mesh[id]
+	var h: float = TALL[kind]; var w: float = h * (0.62 if kind in ["oak", "thorn"] else 0.42) + 0.6
+	wood_mesh[id] = sim.make_mesh(JSON.stringify({"name": kind, "voxel": vx, "bounds": [[-w, -0.6, -w], [w, h + 1.2, w]], "ramps": WOOD_RAMPS, "build": [{"op": "tree", "at": [0, 0, 0], "size": [0, 0, 0], "kind": kind, "h": h, "seed": 11 + k * 31, "bare": 1 if bare else 0}]})); return wood_mesh[id]
+var woods: Array = [] # [multimesh, kind, k, voxel]
+func leaves(bare: bool) -> void: ## in the cold months only the pines are green
+	for q: Array in woods: if q[1] != "pine": q[0].mesh = _wood(q[1], q[2], q[3], bare)
+
+func _pick(a: Array, r: float) -> String:
+	var t := 0.0; for q: Array in a: t += q[1]
+	r *= t; for q: Array in a: r -= q[1]; if r <= 0.0: return q[0]
+	return a[-1][0]
+
+func _many(mesh: ArrayMesh, at: Array, mat: Material, shadow := false) -> MultiMesh:
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = mesh; mm.instance_count = at.size(); for i in at.size(): mm.set_instance_transform(i, at[i])
+	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = mat; mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi); return mm
+
+func out(p: Vector3) -> float: return maxf(absf(p.x) - land.x, maxf(p.z - land.z1, land.z0 - p.z))
 func _trees() -> void:
-	var n := FastNoiseLite.new(); n.seed = int(plan.meta.seed); n.frequency = 0.03
-	var rng := RandomNumberGenerator.new(); rng.seed = 7 + int(plan.meta.seed)
-	var ramps := {"mortar": plan.ramps.mortar, "wood_dark": plan.ramps.wood_dark, "leaf": {"mat": "grass", "gloss": 0.02, "shades": [[26, 44, 22], [36, 58, 27], [48, 74, 33], [62, 92, 40], [80, 112, 48]]}, "pine": {"mat": "grass", "gloss": 0.02, "shades": [[18, 34, 24], [25, 45, 30], [34, 57, 36], [45, 71, 42]]}}
-	mats.tree = _mat("tree")
-	var kinds: Array[ArrayMesh] = []
-	for vx: float in [0.18, 0.36, 0.72]:
-		kinds.append(sim.make_mesh(JSON.stringify({"name": "oak", "voxel": vx, "bounds": [[-3, -0.6, -3], [3, 7.2, 3]], "ramps": ramps, "build": [{"op": "wood", "at": [-0.27, -0.5, -0.27], "size": [0.54, 3.4, 0.54], "ramp": "wood_dark", "axis": "y"}, {"op": "blob", "at": [-2.7, 1.8, -2.4], "size": [5.0, 3.6, 4.6], "ramp": "leaf", "seed": 3, "rough": 0.75, "freq": 1.1, "holes": 0.16}, {"op": "blob", "at": [-1.6, 3.2, -2.0], "size": [4.2, 3.8, 4.4], "ramp": "leaf", "seed": 8, "rough": 0.7, "freq": 1.2, "holes": 0.16}]})))
-		kinds.append(sim.make_mesh(JSON.stringify({"name": "pine", "voxel": vx, "bounds": [[-2.4, -0.6, -2.4], [2.4, 9.4, 2.4]], "ramps": ramps, "build": [{"op": "wood", "at": [-0.18, -0.5, -0.18], "size": [0.36, 8.4, 0.36], "ramp": "wood_dark", "axis": "y"}, {"op": "blob", "at": [-2.3, 1.2, -2.3], "size": [4.6, 2.8, 4.6], "ramp": "pine", "seed": 3, "rough": 0.8, "freq": 1.6, "holes": 0.2}, {"op": "blob", "at": [-1.8, 3.4, -1.8], "size": [3.6, 2.7, 3.6], "ramp": "pine", "seed": 5, "rough": 0.8, "freq": 1.6, "holes": 0.2}, {"op": "blob", "at": [-1.3, 5.4, -1.3], "size": [2.6, 3.8, 2.6], "ramp": "pine", "seed": 6, "rough": 0.7, "freq": 1.6, "holes": 0.2}]})))
-	var spots := [[], [], [], [], [], []]
+	var n := noise; var rng := RandomNumberGenerator.new(); rng.seed = 7 + int(plan.meta.seed); mats.tree = _mat("tree"); woods.clear(); var spots := {}
 	for i in int(2400 * land.trees):
 		var a := rng.randf() * TAU; var r := 24.0 + pow(rng.randf(), 1.5) * 200.0; var p := Vector3(cos(a) * r, 0, sin(a) * r)
-		if absf(p.x) < land.x + 1.5 and p.z > land.z0 - 1.5 and p.z < land.z1 + 1.5: continue # nor on the ground people live on
+		if out(p) < 5.0: continue # not on the ground people live on
 		if p.z > -6 and absf(p.x) < 13 + p.z * 0.25: continue # they cut the view clear
 		if n.get_noise_2d(p.x * 0.9 + 40, p.z * 0.9) < 0.02 + (0.12 if r < 60 else 0.0): continue
-		p.y = hill(p.x, p.z, n) - 0.2
-		if p.y > 24: continue
-		spots[(0 if rng.randf() < land.oak else 1) + (0 if r < 46.0 else 2 if r < 95.0 else 4)].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.7, 1.3) * land.tall), p))
-	for k in 6:
-		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = kinds[k]; mm.instance_count = spots[k].size()
-		for i in spots[k].size(): mm.set_instance_transform(i, spots[k][i])
-		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = mats.tree; tree_mm.append(mm); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
+		p.y = hill(p.x, p.z) - 0.1; if p.y > 24: continue
+		var lv := 0 if r < 48.0 else 1 if r < 100.0 else 2; var kind := _pick(land.woods, rng.randf()); var id := [kind, rng.randi() % 2, [0.11, 0.2, 0.4][lv], int((a + 0.1) / TAU * 6.0) if lv < 2 else 0]
+		if not spots.has(id): spots[id] = []
+		spots[id].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU if kind != "thorn" else rng.randf_range(-0.4, 0.4)).scaled(Vector3.ONE * rng.randf_range(0.7, 1.25) * land.tall), p))
+	for id: Array in spots: var mm := _many(_wood(id[0], id[1], id[2], false), spots[id], mats.tree, not low and id[2] < 0.15); tree_mm.append(mm); woods.append([mm, id[0], id[1], id[2]])
+	# low growth and stones, thickest near by, where you can see them
+	var low_ := {}; var made := {}
+	for i in 700:
+		var a := rng.randf() * TAU; var r := 18.0 + pow(rng.randf(), 1.7) * 110.0; var p := Vector3(cos(a) * r, 0, sin(a) * r); var kind := _pick(land.scrub, rng.randf())
+		if out(p) < 1.0 or kind == "reed": continue
+		if kind != "rock" and n.get_noise_2d(p.x * 1.6 + 70, p.z * 1.6) < -0.02: continue
+		p.y = hill(p.x, p.z) - 0.05; var id := [kind, rng.randi() % 3, int(a / TAU * 6.0)]
+		if not low_.has(id): low_[id] = []
+		low_[id].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.6, 1.7)), p))
+	for id: Array in low_:
+		var key := [id[0], id[1]]
+		if not made.has(key):
+			var s: int = id[1] * 17 + 5; var b := []; var rk: bool = id[0] == "rock"; var bu: bool = id[0] == "bush"
+			for j in (3 if rk else 5 if bu else 9): var w := (0.34 if rk else 0.5 if bu else 0.2) + 0.32 * fmod(s * 0.37 + j * 0.61, 1.0); var ox := fmod(s * 0.71 + j * 0.43, 1.0) * 0.9 - 0.45; var oz := fmod(s * 0.29 + j * 0.77, 1.0) * 0.9 - 0.45; var hh := (1.0 if rk else 1.7 if bu else 0.75) * (0.45 + w); b.append({"op": "blob", "at": [ox - w, -0.3 * hh, oz - w], "size": [2 * w, 1.3 * hh, 2 * w], "ramp": "rock" if rk else "leaf" if bu else "heath", "seed": s + j, "rough": 0.55 if rk else 0.95, "freq": 1.9 if rk else 4.6, "holes": 0.0 if rk else 0.4})
+			made[key] = sim.make_mesh(JSON.stringify({"name": "scrub", "voxel": 0.04 if rk else 0.06, "bounds": [[-1.6, -0.4, -1.6], [1.6, 2.0, 1.6]], "ramps": WOOD_RAMPS, "build": b}))
+		tree_mm.append(_many(made[key], low_[id], mats.tree, not low))
 
 func _grass() -> void:
 	var rng := RandomNumberGenerator.new(); rng.seed = 3; var lo := Color(land.blade[0][0], land.blade[0][1], land.blade[0][2]); var hi := Color(land.blade[1][0], land.blade[1][1], land.blade[1][2]); var tip := Color(land.blade[2][0], land.blade[2][1], land.blade[2][2])
@@ -144,6 +173,12 @@ func _grass() -> void:
 		var c := Vector2i(floori(p.x / 6.0), floori(p.z / 6.0))
 		if not cells.has(c): cells[c] = []
 		cells[c].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(1, rng.randf_range(0.6, 1.5), 1)), Vector3(p.x, 0.02, p.z)))
+	for i in int(16000 if low else 52000): # and on out over the country, thinning as it goes
+		var d := pow(rng.randf(), 1.8) * 36.0; var hx: float = land.x + d; var hz: float = (land.z1 - land.z0) * 0.5 + d; var mz: float = (land.z1 + land.z0) * 0.5; var al := rng.randf_range(-1, 1); var g_ := 1.0 if rng.randf() < 0.5 else -1.0
+		var p := Vector3(hx * g_, 0, mz + hz * al) if rng.randf() < hz / (hx + hz) else Vector3(hx * al, 0, mz + hz * g_); if noise.get_noise_2d(p.x * 2.3 + 11, p.z * 2.3) < -0.12: continue
+		var c := Vector2i(1000 + floori(p.x / 14.0), floori(p.z / 14.0)); if not cells.has(c): cells[c] = []
+		var reed: bool = land.scrub[0][0] == "reed" and noise.get_noise_2d(p.x * 1.1 + 50, p.z * 1.1) > 0.22
+		cells[c].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(1.5, rng.randf_range(0.7, 1.7) * (2.2 if reed else 1.0), 1.5)), Vector3(p.x, hill(p.x, p.z) - 0.02, p.z)))
 	for c: Vector2i in cells:
 		var ts: Array = cells[c]; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = mesh; mm.instance_count = ts.size()
 		for i in ts.size(): mm.set_instance_transform(i, ts[i])

@@ -58,17 +58,17 @@ func apply(k: String, place: Place) -> void:
 	RenderingServer.global_shader_parameter_set("rain", 1.0 if m.rain > 0 else 0.0); RenderingServer.global_shader_parameter_set("gust", Vector2(m.gust[0], m.gust[1]))
 	_fall(rain, int(m.rain * rain_k), {"speed": 13.0, "size": Vector2(0.0055, 0.42), "tint": Color(0.72, 0.80, 0.94, 0.30), "blow": Vector3(m.gust[0], 0, m.gust[1]) * 2.2, "flutter": 0.0, "gain": d.sky[1] * 3.0 * m.sky_gain})
 	_fall(snow, int(m.snow * rain_k), {"speed": 0.7, "size": Vector2(0.022, 0.022), "tint": Color(1, 1, 1, 0.85), "blow": Vector3(m.gust[0], 0, m.gust[1]) * 1.2, "flutter": 0.35, "gain": d.sky[1] * 3.0 * m.sky_gain})
-	var air: Vector3 = Vector3(d.sky[0], d.sky[1], d.sky[2]) * m.sky_gain; haze = Color(air.x, air.y, air.z)
+	var air: Vector3 = Vector3(d.sky[0], d.sky[1], d.sky[2]) * m.sky_gain * m.get("haze", 1.0); haze = Color(air.x, air.y, air.z)
 	for i in mist.size():
 		mist[i].visible = m.mist > 0.01; var sm: ShaderMaterial = mist[i].material_override
 		sm.set_shader_parameter("tint", Vector3(haze.r, haze.g, haze.b) * 1.15); sm.set_shader_parameter("amount", m.mist * [0.8, 0.30, 0.42, 0.36][i]); sm.set_shader_parameter("slide", Vector2(m.gust[0], m.gust[1]) * [0.05, 0.08, 0.06, 0.04][i] + Vector2(0.012, 0.004)); sm.set_shader_parameter("scale", [0.07, 0.11, 0.05, 0.04][i])
 	if place:
-		place.mats.tree.set_shader_parameter("tint", Vector3(m.tree[0], m.tree[1], m.tree[2])); place.mats.land.set_shader_parameter("tint", Vector3(m.land[0], m.land[1], m.land[2])); place.sim.set_wind(Vector3(m.gust[0], 0, m.gust[1]) * 1.5)
+		place.leaves(m.get("bare", false)); place.mats.tree.set_shader_parameter("tint", Vector3(m.tree[0], m.tree[1], m.tree[2])); place.sim.set_wind(Vector3(m.gust[0], 0, m.gust[1]) * 1.5)
 
 var haze := Color.WHITE
 func refog() -> void: ## near air: real volume where the machine can, layered distance fog everywhere
 	if now.is_empty(): return
-	var m := now; var d: Dictionary = skies[key]; var g: float = m.sky_gain; var c := Color(d.sky[0] * g, d.sky[1] * g, d.sky[2] * g); var t := maxf(c.r, maxf(c.g, c.b)); env.fog_light_color = Color(c.r / t, c.g / t, c.b / t).linear_to_srgb(); env.fog_light_energy = t; env.fog_density = m.fog_density; env.fog_sun_scatter = 0.12; env.fog_height = 4.0; env.fog_height_density = 0.0
+	var m := now; var d: Dictionary = skies[key]; var g: float = m.sky_gain * m.get("haze", 1.0); var c := Color(d.sky[0] * g, d.sky[1] * g, d.sky[2] * g); var t := maxf(c.r, maxf(c.g, c.b)); env.fog_light_color = Color(c.r / t, c.g / t, c.b / t).linear_to_srgb(); env.fog_light_energy = t; env.fog_density = m.fog_density; env.fog_sun_scatter = 0.12; env.fog_height = 4.0; env.fog_height_density = 0.0
 	env.volumetric_fog_enabled = fog3d and m.fog3d > 0.0; env.volumetric_fog_density = m.fog3d; env.volumetric_fog_albedo = Color(0.92, 0.94, 0.97); env.volumetric_fog_anisotropy = 0.45; env.volumetric_fog_length = 48.0; env.volumetric_fog_ambient_inject = 0.55; env.volumetric_fog_sky_affect = 0.0; env.volumetric_fog_detail_spread = 2.0; env.volumetric_fog_gi_inject = 0.6
 
 func _fall(n: MultiMeshInstance3D, count: int, params: Dictionary) -> void:

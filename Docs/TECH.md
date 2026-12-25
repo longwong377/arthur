@@ -1,5 +1,9 @@
 # Technology
 
+**Raids on the home** (`native/sim/raid.inl`): part of `Night`. `Cast.raid` carries the errand from the week, `night_state().raid` what became of it. Attackers are side `A` (1 at the fort, 0 at the home). `lamp_tests game raid:a-b` runs them; `AIM=0..3` picks burn, steal, kill, free.
+
+**The country** (`land.gdshader`, `place.gd`, op `tree` in `build.cpp`): the land mesh is only the lie of it; the shader paints the same ramps the ground uses. Trees come in three voxel sizes by distance (0.11, 0.2, 0.4 m) and two shapes per kind.
+
 ## Shape of the code
 
 | Folder | What it is |

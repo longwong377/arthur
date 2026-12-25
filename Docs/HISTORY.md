@@ -300,6 +300,11 @@ All checks here are **[S]**: search summaries read on 2026-12-25, pages not open
   - Granaries on four posts: **Documented** in Scotland, not shown for a southern hillfort of this date. https://journals.socantscot.org/index.php/sair/article/download/10876/11071/13748
   - Bank ends that overlap in a spiral, clan posts, painted walls, bull skulls on the gate, the war table, a new palisade on an old bank, and the plan of the camp: **Invented.**
 
+- **The country round the fort.** Found by search on 2026-12-25. **The pages were not opened.**
+  - Much of the land near the Wall was open grass by Roman times; how much of the clearing was Roman and how much older is **Debated.** https://link.springer.com/article/10.1007/s00334-023-00979-1 and https://cambridge.org/core/journals/britannia/article/pollen-evidence-for-the-environment-of-roman-britain/9295B49BF27E6290EF325A5BE0119FD4
+  - Cord rig, narrow spade-dug ridges 1 to 1.5 m wide in small open plots up to about 0.5 ha, in the Northumberland Cheviots: **Documented** for the Iron Age, not shown to be still worked in 180. https://archaeologydataservice.ac.uk/catalogue/adsdata/arch-5074-1/dissemination/1990-91/NorthernArchaeology_1990-91_01_1-42.pdf
+  - Which trees stood where (oak, birch, pine, alder, thorn), and a low bank round each plot: **Invented** until a source is read.
+
 ### 5.4 Food and work
 - **Documented [S/U].** Barley, some wheat, cattle, sheep, pigs, milk, cheese, hides, wool, hunting. Hand querns. Beer from barley. Little sea fish.
 - **Not verified:** Dio's bean-sized filling food. Invented uses are fair.
