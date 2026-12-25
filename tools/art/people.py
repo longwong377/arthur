@@ -130,7 +130,7 @@ class Body:
 
     def hulls(self):
         if not hasattr(self, "_hull"):
-            ok = np.isin(self.sb, [0, 1, 2, 10, 11, 13, 14]); y0, R = self.reach_of(self.sp[ok]); self._hull = (y0, ndi.gaussian_filter1d(R, 1.5, axis=0))
+            ok = np.isin(self.sb, [0, 1, 2, 10, 11, 13, 14]); y0, R = self.reach_of(self.sp[ok]); self._hull = (y0, np.maximum(ndi.gaussian_filter1d(R, 1.5, axis=0), R - .001))
         return self._hull
 
     def drape(self, H, ys, yh):
@@ -171,11 +171,11 @@ class Body:
         fat = pal.ramp("fat", [226, 186, 104], "fat", .3, .12); mus = pal.ramp("muscle", [146, 26, 26], "muscle", .45, .3)
         bone = pal.ramp("bone", [226, 214, 182], "bone", .1, .1); guts = pal.ramp("guts", [186, 98, 92], "organ", .6, .28)
         lung = pal.ramp("lung", [176, 84, 88], "organ", .5, .2); heart = pal.ramp("heart", [112, 14, 20], "heart", .6, .2)
-        brain = pal.ramp("brain", [204, 150, 140], "brain", .5, .16); vess = pal.ramp("vessel", [96, 6, 12], "vessel", .7, .15); liver = pal.ramp("liver", [98, 30, 26], "organ", .6, .15); K = np.array([.4, 1, 1], np.float32)
+        brain = pal.ramp("brain", [204, 150, 140], "brain", .5, .16); vess = pal.ramp("vessel", [96, 6, 12], "vessel", .7, .15); liver = pal.ramp("liver", [98, 30, 26], "organ", .6, .15); K = np.array([.16, 1, 1], np.float32)
         for f in self.F:
             P, d = f.P, f.d; ins = np.nonzero(d < 0)[0]; sd = max(f.v * 1.05, .0032); Pi, di, bi = P[ins], d[ins], f.bone[ins]
             f.pal[ins] = mus[np.clip((4 * (.55 * patch(Pi * K, .009, 1) + .45 * noise(Pi, .05, 4))).astype(int), 0, 3)]
-            k = (di > -sd - .0058) & ~np.isin(bi, [BI[q] for q in ("head", "hand_l", "hand_r", "foot_l", "foot_r")]); f.put(ins[k], fat, .012, 2)
+            k = (di > -sd - .0058) & ~np.isin(bi, [BI[q] for q in ("head", "hand_l", "hand_r", "foot_l", "foot_r")]); q = ins[k]; f.pal[q] = fat[np.clip((3 * (.5 * patch(P[q] * K, .02, 2) + .5 * noise(P[q], .06, 5))).astype(int), 0, 2)]
 
             def B(a, b, r, rb=None, c=bone): I = f.tube(a, b, r, rb); f.put(I[d[I] < 0], c, .014, 4)
             for n, r in (("uarm", .012), ("thigh", .0155), ("shin", .0135)):
@@ -303,7 +303,11 @@ class Body:
     # ------------------------------------------------------------------ out
     def tidy(self, f, n=2):
         """fill one-voxel pits, drop loose crumbs: nobody sees them and each costs a dozen triangles"""
-        T = tuple(f.i.T); p = np.zeros(np.array(f.g.n) + 2, np.uint8); at = tuple(f.i.T + 1); D = [(a, d) for a in range(3) for d in (-1, 1)]
+        T = tuple(f.i.T)
+        if f.name in ("body", "head"):                                       # hidden hollows between layers
+            g = np.zeros(f.g.n, bool); g[T] = f.pal > 0; J = np.nonzero(ndi.binary_closing(g, iterations=3 if f.name == "head" else 2)[T] & (f.pal == 0) & (f.D > 0) & ~f.keep_open & ((f.y > self.sk["pelvis"][0][1]) if f.name == "body" else ((f.Q[:, 2] < .05) | (f.y < self.chin[1]))))[0]; k = np.full(f.g.n, False); k[tuple(f.i[J].T)] = True
+            if len(J): near = ndi.distance_transform_edt(~g, return_distances=False, return_indices=True); a = np.zeros(f.g.n, np.uint8); a[T] = f.pal; f.pal[J] = self.dn[a[tuple(near[q][tuple(f.i[J].T)] for q in range(3))]]
+        p = np.zeros(np.array(f.g.n) + 2, np.uint8); at = tuple(f.i.T + 1); D = [(a, d) for a in range(3) for d in (-1, 1)]
         for k in range(n):
             p[at] = f.pal; g = p > 0; c = sum(np.roll(g, d, a).astype(np.int8) for a, d in D)[at]; f.pal[(f.pal > 0) & (c <= 1)] = 0; J = np.nonzero((f.pal == 0) & (c >= 4) & ~f.keep_open)[0]; q = np.stack([np.roll(p, d, a)[at][J] for a, d in D], 1); s = np.sort(q, 1); f.pal[J] = s[:, 3] if len(J) else 0
 
@@ -321,7 +325,7 @@ class Body:
     def build(self, out):
         self.flesh(); self.dress(); self.finish(); parts = []
         for f in self.F:
-            m = f.pal > 0; W = f.W[m]; o = np.argpartition(-W, 1, axis=1)[:, :2]; w = np.take_along_axis(W, o, 1); sw = w[:, 1] > w[:, 0]; o[sw] = o[sw][:, ::-1]; w[sw] = w[sw][:, ::-1]; w1 = (np.round(127 * w[:, 1] / (w.sum(1) + 1e-9) / 4) * 4).astype(np.uint8)
+            m = f.pal > 0; W = f.W[m]; o = np.argpartition(-W, 1, axis=1)[:, :2]; w = np.take_along_axis(W, o, 1); sw = w[:, 1] > w[:, 0]; o[sw] = o[sw][:, ::-1]; w[sw] = w[sw][:, ::-1]; st = np.where(f.d[m] < -3 * f.v, 16, 4); w1 = np.minimum(np.round(127 * w[:, 1] / (w.sum(1) + 1e-9) / st) * st, 127).astype(np.uint8)
             A = [np.zeros(f.g.n, np.uint8) for _ in range(3)]; i = f.i[m]; b1 = np.where(w1 > 2, o[:, 1], o[:, 0]); w1 = np.where(w1 > 2, w1, 0)
             for arr, val in zip(A, (f.pal[m], o[:, 0] | (b1 << 4), w1)): arr[tuple(i.T)] = val
             parts.append(dict(grid=f.g, pal=A[0], bones=A[1], w=A[2], name=f.name))

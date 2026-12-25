@@ -155,7 +155,7 @@ class Gear:
     def shade(self, f, I, F=None, seed=0, amt=.62):
         q = .16 + amt * (F if F is not None else .5); return q + .22 * patch(f.P[I], .012, seed) + .18 * (noise(f.P[I], .06, seed + 2) - .3)
 
-    def rough(self, f, I, a=.0045): return a * (noise(f.P[I], .013, 61) - .3)
+    def rough(self, f, I, a=.0030): return a * (noise(f.P[I], .013, 61) - .3)
 
     def rho(self, f, I):
         """distance from the axis of the neck, leaning with it"""
@@ -399,6 +399,17 @@ class Gear:
                 self.lay(f, I, f.D[I], h, pt)
         if disc: self.boss([S[0] * .3 + H[0] * .3, S[1] * .5 + H[1] * .5, None], .021, disc)
 
+    def phalerae(self, c=BRASS, c2=[150, 150, 146], n=(2, 3)):
+        """decorations on a harness of straps, for a man who has been noticed"""
+        y0 = self.y_chest + .015; X = [(i - (n[0] - 1) / 2) * .085 for i in range(n[0])]; Y = [y0 + .068 * j for j in range(n[1])]
+        for x in X: self.sash_line([x, Y[0] - .05], [x, Y[-1] + .055])
+        for y in Y: self.sash_line([X[0] - .06, y], [X[-1] + .06, y])
+        for i, x in enumerate(X):
+            for j, y in enumerate(Y): k = c if (i + j) % 2 else c2; self.boss([x, y, None], .023, k); self.boss([x, y, None], .010, c2 if k is c else c, flat=1.3)
+
+    def sash_line(self, a, b, r=.0062):
+        n = 30; p = np.array([self.front(x, y) for x, y in zip(np.linspace(a[0], b[0], n), np.linspace(a[1], b[1], n))]); [self.b._stamp(f, p, np.full(n, r), np.linspace(0, 1, n), .45, self.leather, self.b.wv(chest=1), False, False) for f in self.F[:2]]
+
     # ---- cloaks and hoods
     def cloak(self, c, pin="right", hem=.12, brooch=BRZ, trim=None, fringe=False, seed=0, wide=1.0, amp=.020, neckroll=True, fur=None, ragged=0.0, th=.005):
         """a heavy woollen rectangle: gathered at the brooch, over the shoulders, falling free from the shoulder blades"""
@@ -432,7 +443,7 @@ class Gear:
             self._tuft(f, J, d, ln * (.6 + .8 * rg.random(len(J))), R, rg)
 
     def _tuft(self, f, J, d, L, R, rg):
-        n = 6; t = np.linspace(0, 1, n); p = f.P[J][:, None] + d[:, None] * (t[None, :, None] * L[:, None, None]) + np.array([0, -1, 0]) * (t[None, :, None] ** 2 * L[:, None, None] * .35); r = np.maximum((.0145 if not f.fine else .0115) * (1 - .62 * t[None]) * np.ones((len(J), 1)), f.v * .78); tone = rg.random(len(J)) * .55 + .12; q = p.reshape(-1, 3); base = np.repeat(J, n)
+        n = max(6, int(np.max(L) / .0065)); t = np.linspace(0, 1, n); p = f.P[J][:, None] + d[:, None] * (t[None, :, None] * L[:, None, None]) + np.array([0, -1, 0]) * (t[None, :, None] ** 2 * L[:, None, None] * .35); r = np.maximum((.0145 if not f.fine else .0115) * (1 - .62 * t[None]) * np.ones((len(J), 1)), f.v * .78); tone = rg.random(len(J)) * .55 + .12; q = p.reshape(-1, 3); base = np.repeat(J, n)
         before = f.pal.copy(); self.b._stamp(f, q, r.ravel(), np.tile(t, len(J)), np.repeat(tone, n) + np.tile(t, len(J)) * .25, R, None, False, False); self.close(f, None, R, 2, f.D > .004); new = np.nonzero((before == 0) & (f.pal > 0))[0]
         if len(new): from scipy.spatial import cKDTree; _, i = cKDTree(f.P[J]).query(f.P[new]); f.W[new] = f.W[J[i]]
 
@@ -466,7 +477,7 @@ class Gear:
         f = self.head
         if up:                                                                                # the hood, stiff with rain, falling to a point behind
             P = f.P; zz, yy = f.z - hc[2], f.y - hc[1]; pt_ = np.exp(-(((yy - .075) / .045) ** 2 + ((zz + .085) / .05) ** 2) - (f.x / .05) ** 2) * peak * 2; sag = .010 * np.abs(np.sin(np.arctan2(f.x, yy + .15) * 7 + zz * 30)); ho = .017 + sag + pt_ + .012 * sstep(0, -.12, yy) ; face = (zz > .058 - .20 * np.clip(-yy - .02, 0, .1)) & (np.hypot(f.x / .072, (yy + .035) / .112) < 1) | (zz > .100) & (yy < .055)
-            I = np.nonzero((f.pal == 0) & (f.y > n[1] - .03) & ((f.bone == 3) | (f.y > n[1] + .01)) & (f.ds < ho) & ~face)[0]; rim = np.zeros(len(I), bool); q = np.hypot(f.x[I] / .072, (yy[I] + .035) / .112); rim = (q < 1.17) & (zz[I] > .03); F = sag[I] / .010; m = (f.ds[I] > ho[I] - .010) | (f.ds[I] < .004) | rim; J = I[m]; C.at(f, J, f.x[J] + zz[J], f.y[J], self.shade(f, J, F[m], 44, .6)); (T or C).at(f, J[rim[m]], f.x[J][rim[m]], f.y[J][rim[m]], (.62 if not T else 1) * self.shade(f, J[rim[m]], None, 45)); f.pal[J[(F[m] < .06) & ~rim[m]]] = b.line; f.pal[J[(np.abs(f.x[J]) < .0025) & (zz[J] < .05)]] = b.line; f.W[J] = np.where((f.y[J] > n[1] + .03)[:, None], b.wv(head=1), b.wv(head=.5, chest=.5)); f.top[I] = ho[I]
+            I = np.nonzero((f.pal == 0) & (f.y > n[1] - .03) & ((f.bone == 3) | (f.y > n[1] + .01)) & (f.ds < ho) & ~face)[0]; rim = np.zeros(len(I), bool); q = np.hypot(f.x[I] / .072, (yy[I] + .035) / .112); rim = (q < 1.17) & (zz[I] > .03); F = sag[I] / .010; m = np.ones(len(I), bool); J = I[m]; C.at(f, J, f.x[J] + zz[J], f.y[J], self.shade(f, J, F[m], 44, .6)); (T or C).at(f, J[rim[m]], f.x[J][rim[m]], f.y[J][rim[m]], (.62 if not T else 1) * self.shade(f, J[rim[m]], None, 45)); f.pal[J[(F[m] < .06) & ~rim[m]]] = b.line; f.pal[J[(np.abs(f.x[J]) < .0025) & (zz[J] < .05)]] = b.line; f.W[J] = np.where((f.y[J] > n[1] + .03)[:, None], b.wv(head=1), b.wv(head=.5, chest=.5)); f.top[I] = ho[I]
         else: self.scarf(c, 4, .016, C, False, seed, .006); t = np.linspace(-1.1, 1.1, 24); [b._stamp(f, np.stack([np.sin(t) * .075, np.full(24, n[1] + .004 - k * .022), n[2] - .062 - .012 * np.cos(t * 1.4) * (1 + k)], 1), np.full(24, .018), np.full(24, .3), .5 - .1 * k, C.r[0], b.wv(chest=.8, head=.2), False, False) for k in range(3)]
         if fur: self.tufts(ed, fur, seed)
 
@@ -591,7 +602,7 @@ class Gear:
         for f in self.F:
             s = np.zeros(f.g.n, bool); T = tuple(f.i.T); s[T] = f.pal > 0; I = np.nonzero((f.pal > 0) & ~ndi.binary_erosion(s)[T] & (f.y < top) & (f.y > bottom) & ~f.eye)[0]
             if on == "skin": I = I[self.skin_mask(f)[I]]
-            fade = np.clip((top - f.y[I]) / max(.02, min(.3, top - bottom)), 0, 1) if top < 2.5 else 1.0; n = .65 * noise(f.P[I], scale, seed + 60) + .35 * patch(f.P[I], scale * .35, seed + 61) + .16 * (hash3(*f.i[I].T, 62) - .5); f.put(I[n < amt * fade], R, .010, 63)
+            fade = np.clip((top - f.y[I]) / max(.02, min(.3, top - bottom)), 0, 1) if top < 2.5 else 1.0; n = .75 * noise(f.P[I], scale, seed + 60) + .25 * noise(f.P[I], scale * .3, seed + 61) + .34 * (hash3(*f.i[I].T, 62) - .5); f.put(I[n < amt * fade], R, .010, 63)
 
     # ---- ornaments
     def torc(self, c=[176, 138, 66], r=.0088, ends=.0145, low=0.0, twist=16, mat="bronze", gap=.42):
@@ -644,7 +655,7 @@ class Gear:
 
     # ---- things carried
     def apron(self, c=LEA, top=.10, hem=.06, w=.135, mat="leather", bib=True, seed=0):
-        b = self.b; Rm = b.ramp(f"apron{c[0]}", c, mat, .12, .24, 5); f = self.body; yt = self.y_chest + top; yb = self.y_knee + hem; I = np.nonzero(~f.arm & (f.z > -.02) & (f.y < yt) & (f.y > yb - .03) & (np.abs(f.s) < w + .05) & (f.hd < .2))[0]; y, s = f.y[I], f.s[I]; ww = np.where(y > self.y_waist, w * .72 + .02 * np.cos((y - self.y_waist) * 9), w + .015); F = waves(s, y, 8, seed + 4, .4, .1); M = np.where(y > self.y_waist, f.D[I], f.hd[I]); h = np.minimum(f.top[I], .032) + .0065 + .010 * F * sstep(self.y_waist, yb, y) + self.rough(f, I, .003); ins = M < h; m = (self.shell(f, I, ins) | ins & (y > self.y_hip)) & (f.pal[I] == 0) & (np.abs(s) < ww) & (y > yb + .010 * np.sin(s * 40)); J = I[m]; f.put(J, Rm, .016, 71, .25 * (F[m] - .5) if False else 0, .05); k = J[(patch(f.P[J], .022, 9) > .86)]; f.pal[k] = Rm[0]; f.pal[J[(ww[m] - np.abs(s[m]) < .006) | (y[m] < yb + .012)]] = Rm[0]; f.W[J] = np.where((f.y[J] < self.y_waist)[:, None], self.pw(f, J), f.W[J]); f.top[I] = np.maximum(f.top[I], h * (np.abs(s) < ww))
+        b = self.b; Rm = b.ramp(f"apron{c[0]}", c, mat, .12, .24, 5); f = self.body; yt = self.y_chest + top; yb = self.y_knee + hem; I = np.nonzero(~f.arm & (f.z > -.02) & (f.y < yt) & (f.y > yb - .03) & (np.abs(f.s) < w + .05) & (f.hd < .2))[0]; y, s = f.y[I], f.s[I]; ww = np.where(y > self.y_waist, w * .72 + .02 * np.cos((y - self.y_waist) * 9), w + .015); F = waves(s, y, 8, seed + 4, .4, .1); M = np.where(y > self.y_waist, f.D[I], f.hd[I]); h = np.minimum(f.top[I], .032) + .0065 + .010 * F * sstep(self.y_waist, yb, y) + self.rough(f, I, .003); ins = M < h; m = (self.shell(f, I, ins) | ins & (y > self.y_hip)) & (f.pal[I] == 0) & (np.abs(s) < ww) & (y > yb + .010 * np.sin(s * 40)); J = I[m]; f.pal[J] = Rm[np.clip((self.shade(f, J, F[m], 71, .5) * 5).astype(int), 0, 4)]; f.pal[J[(ww[m] - np.abs(s[m]) < .006) | (y[m] < yb + .012)]] = Rm[0]; f.W[J] = np.where((f.y[J] < self.y_waist)[:, None], self.pw(f, J), f.W[J]); f.top[I] = np.maximum(f.top[I], h * (np.abs(s) < ww))
         if bib: self.straps_up(yt, w * .55, Rm)
 
     def straps_up(self, yt, x, Rm):
