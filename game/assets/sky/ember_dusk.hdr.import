@@ -3,25 +3,26 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d1e3wsnov08gf"
-path="res://.godot/imported/ember_dusk.hdr-1a16053982e296d6346fe20e132c1791.ctex"
+path.bptc="res://.godot/imported/ember_dusk.hdr-1a16053982e296d6346fe20e132c1791.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/sky/ember_dusk.hdr"
-dest_files=["res://.godot/imported/ember_dusk.hdr-1a16053982e296d6346fe20e132c1791.ctex"]
+dest_files=["res://.godot/imported/ember_dusk.hdr-1a16053982e296d6346fe20e132c1791.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
-compress/hdr_compression=1
+compress/hdr_compression=2
 compress/normal_map=0
 compress/channel_pack=0
 mipmaps/generate=false

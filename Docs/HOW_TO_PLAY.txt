@@ -1,0 +1,19 @@
+LAST LAMP NORTH - first playable
+
+Open LastLampNorth.exe. Keep the three files together in one folder.
+Windows may warn you that the maker is unknown. Choose "More info", then "Run anyway".
+It needs a graphics card with Vulkan (most made since 2016).
+
+GOAL      Win the fight in the yard, as a Roman or a Briton. One to three opponents.
+
+MOVE      W A S D      run: Shift      low: Ctrl
+CUT       click: cut the way your mouse is moving
+          hold: the blade follows your hand
+THRUST    E
+GUARD     hold the right button, and move to where the blow is coming
+KICK      Q            SHIELD BASH   R
+VIEW      V            SLOW TIME     T           PAUSE   Esc
+FEEDBACK  F8 saves a picture, the last seconds of the fight, and a note you can paste back to me
+
+Three control schemes: change them on the title screen.
+If it runs slowly: Settings, Picture, and choose a lower level.

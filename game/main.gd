@@ -123,7 +123,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e.physical_keycode == KEY_ESCAPE:
 			if state == FIGHT: pause(not paused)
 			elif ui.here == "settings": _picked("back")
-		elif e.physical_keycode == KEY_F8 and state == FIGHT and not paused: feedback()
+		elif e.physical_keycode in hero.keys.feedback and state == FIGHT and not paused: feedback()
+		elif e.physical_keycode in hero.keys.slow and state == FIGHT and not paused and over_t < 0: speed = 1.0 if speed < 1.0 else 0.35; ui.say("Slow practice. T again for full speed." if speed < 1.0 else "Full speed.", 2.5)
+		elif e.physical_keycode in hero.keys.mood and state == FIGHT and not paused: var all := moods.all.keys(); set_mood(all[(all.find(mood) + 1) % all.size()]); ui.say(moods.now.title, 2.5)
 		elif e.physical_keycode == KEY_F11: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
 	elif e is InputEventMouseButton and e.pressed and state == FIGHT and not paused and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_START and state == FIGHT: pause(not paused)
@@ -204,11 +206,11 @@ func _remember(delta: float) -> void:
 
 func feedback() -> void:
 	await RenderingServer.frame_post_draw
-	var shot := get_viewport().get_texture().get_image(); pause(true); ui.note_page(func(note: String) -> void: keep_note(note, shot); pause(false); ui.say("Kept. Thank you.", 3.0))
+	var shot := get_viewport().get_texture().get_image(); pause(true); ui.note_page(func(note: String) -> void: keep_note(note, shot); pause(false); ui.say("Kept, and copied. You can paste it straight into your message.", 5.0))
 
 func keep_note(note: String, shot: Image) -> String:
 	var dir := "user://notes/" + Time.get_datetime_string_from_system().replace(":", "-"); DirAccess.make_dir_recursive_absolute(dir)
 	var txt := "Last Lamp North %s\n%s, %s, controls %s\n\nNOTE\n%s\n\nWHAT HAPPENED\n%s\n\nLAST TEN SECONDS\n%s\n" % [ProjectSettings.get_setting("application/config/version"), side, mood, Settings.data.scheme, note, "\n".join(log_.slice(-60)), JSON.stringify(trail)]
-	shot.save_png(dir + "/picture.png"); var f := FileAccess.open(dir + "/note.txt", FileAccess.WRITE); f.store_string(txt); f.close()
+	shot.save_png(dir + "/picture.png"); var f := FileAccess.open(dir + "/note.txt", FileAccess.WRITE); f.store_string(txt); f.close(); DisplayServer.clipboard_set(txt)
 	if OS.has_feature("web"): JavaScriptBridge.download_buffer(txt.to_utf8_buffer(), "last-lamp-note.txt", "text/plain"); JavaScriptBridge.download_buffer(shot.save_png_to_buffer(), "last-lamp-picture.png", "image/png")
 	return dir

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Last Lamp North</title>
+<meta name="claude:search" content="A playable melee fighting game set in a Roman fort in AD 180, in the browser. You fight one to three opponents with sword and shield, as a Roman or a Briton. Dark, rainy, firelit voxel art with black outlines. Needs a keyboard and mouse.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500&family=Marcellus&display=swap">
+<style>
+:root{color-scheme:dark;--night:#0b0e13;--bone:#f1e6cf;--dim:#c0b8a8;--fire:#ff9d3c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--night);color:var(--bone);font:17px/1.5 "Alegreya Sans",system-ui,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+main{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(20px,6vw,72px);background:linear-gradient(90deg,#0b0e13f2 0%,#0b0e13a6 42%,#0b0e1300 75%),linear-gradient(0deg,#0b0e13d9,#0b0e1300 55%),url(cover.jpg) 60% 40%/cover var(--night);overflow:auto}
+h1{font:400 clamp(38px,7vw,76px)/1.02 Marcellus,Georgia,serif;margin:0 0 10px;max-width:9ch;text-wrap:balance}
+p{margin:0 0 8px;color:var(--dim);max-width:46ch}
+p b{color:var(--bone);font-weight:500}
+button{font:400 26px/1 Marcellus,Georgia,serif;color:var(--night);background:var(--fire);border:0;padding:16px 30px;margin:14px 0 10px;min-height:56px;align-self:flex-start;cursor:pointer}
+button:hover{background:#ffb566}button:focus-visible{outline:3px solid var(--bone);outline-offset:3px}
+button[disabled]{background:none;color:var(--bone);padding-inline:0;cursor:default}
+#line{height:3px;width:min(420px,100%);background:#ffffff26;visibility:hidden}#line i{display:block;height:100%;width:0;background:var(--fire)}
+.gone{display:none}
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas" tabindex="0">This browser cannot show the game.</canvas>
+<main id="door">
+<h1>Last Lamp North</h1>
+<p><b>Browser version: reduced graphics, same rules.</b> The desktop version is the real game.</p>
+<p>First playable: one yard, swords and shields, either side. It needs a keyboard and a mouse, and WebGL 2.</p>
+<button id="play">Enter the yard</button>
+<div id="line"><i></i></div>
+<p id="word">A 60 MB download, then about ten seconds to light the fires.</p>
+</main>
+<script src="$GODOT_URL"></script>
+<script>
+{
+const config = $GODOT_CONFIG, el = id => document.getElementById(id), word = el('word'), play = el('play'), bar = el('line').firstElementChild
+// Hosts with a limit on file size get the engine in pieces: put them back together on the way in.
+const pieces = window.LAMP_PIECES || {}, plain = window.fetch.bind(window)
+window.fetch = async (what, how) => {
+  const name = String(what.url || what).split('?')[0].split('/').pop(), list = pieces[name]
+  if (!list) return plain(what, how)
+  const got = await Promise.all(list.map(async u => { const r = await plain(u, how); if (!r.ok) throw new Error(u + ' ' + r.status); return r.arrayBuffer() }))
+  return new Response(new Blob(got), {status: 200, headers: {'Content-Type': name.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream'}})
+}
+play.onclick = async () => {
+  play.disabled = true; play.textContent = 'Lighting the fires'; el('line').style.visibility = 'visible'
+  const missing = Engine.getMissingFeatures({threads: $GODOT_THREADS_ENABLED})
+  try {
+    if (missing.length) throw new Error('This browser is missing: ' + missing.join(', '))
+    await new Engine(config).startGame({onProgress: (now, all) => { const f = all ? now / all : 0; bar.style.width = (f * 100).toFixed(1) + '%'; word.textContent = f < 1 ? (now / 1e6).toFixed(0) + ' MB of ' + (all / 1e6).toFixed(0) : 'Building the yard' }})
+    el('door').classList.add('gone'); el('canvas').focus()
+  } catch (e) { play.textContent = 'It would not start'; word.textContent = String(e.message || e) }
+}
+}
+</script>
+</body>
+</html>

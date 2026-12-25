@@ -2,6 +2,9 @@
 config_version=5
 
 [application]
+
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0.043, 0.055, 0.075, 1)
 config/name="Last Lamp North"
 config/version="0.1.0"
 run/main_scene="res://main.tscn"
@@ -26,7 +29,7 @@ reflections/reflection_atlas/reflection_size=256
 reflections/reflection_atlas/reflection_count=4
 anti_aliasing/quality/use_debanding=true
 anti_aliasing/screen_space_roughness_limiter/enabled=true
-textures/vram_compression/import_etc2_astc=true
+textures/vram_compression/import_etc2_astc=false
 
 [shader_globals]
 clock={
