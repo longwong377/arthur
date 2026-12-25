@@ -4,7 +4,6 @@ Nothing here stops the work. Top of the list matters most.
 
 ## Soon
 
-0. **May the master prompt go into this repository?** The repository is public, so anyone could read it. Until you say, it is kept out (`Docs/MASTER_PROMPT.md` is ignored by git), and a brand new session cannot see it unless you attach it again. Either make the repository private on GitHub first, or say you do not mind it being public.
 
 1. **Play it, and press F8 when something feels wrong or right.** It saves a picture, the last seconds of the fight, and your note as text you can paste back. The control scheme is the first thing to judge. Change it on the title screen.
 2. **Tell me how fast it runs on your computer,** and which graphics card you have. I cannot measure this from here.

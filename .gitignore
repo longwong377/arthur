@@ -4,5 +4,3 @@ game/.godot/
 *.import.tmp
 __pycache__/
 *.blend1
-# The owner's master prompt. Kept out of this public repository until the owner says otherwise.
-/Docs/MASTER_PROMPT.md
