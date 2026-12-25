@@ -116,6 +116,22 @@ Section 7.1, in `native/sim/frame.*` (the loads), `works.*` (timbers in the worl
 
 Section 9: "Muscles drive a physical skeleton that balances, stumbles, braces, and catches itself." It balanced well enough in a duel and badly on an errand. Three tests now guard it: `turns` (80 turns on flat ground), `stroll` (six people walk a fort for a minute) and `walls:6` (down the stairs). A person still trips now and then in the ruin's broken corners, which is fair at night.
 
+## Who is here tonight
+
+`game/data/fighters.json` says who there is; `musterRoll()` in `native/sim/night.cpp` draws the garrison and the war band from the night's seed. Tests: `roll`, `kit`, `everyone`.
+
+| The master prompt says | What was built |
+|---|---|
+| 11.2: "Each kind changes how you must fight, and you can tell them apart by outline and sound. Different kinds turn up in different runs." | Twenty-two kinds, eleven a side. Whoever has had the fewest turns comes next, never like the last two, and someone who fights in a way nobody here does yet is likelier |
+| 11.2, the two lists of fighters | Each person has a way of fighting from `styles.json`: the legionary closes and steps on you, the giant throws people, the stalker waits for an opening |
+| 13.1: "Everyone is a named person with a face" | A recorded name from `names.json`, of the right people, that nobody else has that night. Syrian names for the archer, Dacian and Thracian for the Dacian |
+| 13.1, the leaders | The officer leads the fort and the war leader leads the band, always, so rank can be seen. The player who starts in command looks like it |
+| 5.1: "a few others such as the commander, surgeon, smith, and cook" | One in six of the garrison is a helper: surgeon, smith or brewer. They start in bed, not on the wall. None of them is ever in a war band |
+| 6.1: "a climb in the rain" and 11.2: "Climbers" | Whoever climbs for a living goes over the wall with bare hands instead of carrying the ram. Heavy axes go to the ram |
+| 10: "composite bows, slings" | **Not shooting yet.** The archer fights with a short sword (`sidearm`) until bows work |
+
+**Own ideas:** the brewer lays hands on people like a giant does, because she throws drunks out for a living (the people); the oath-man fights like a shield man and has more nerve than anyone, which is how "don't stop when they should" was read (the fight).
+
 ## The eight days without a picture
 
 `native/sim/folk, lore, fray, week, work, war, words, teller, table` and `game/data/{names,traits,places,goods,clans,jobs,builds,plans,week,events}.json`. How to call it is written at the top of `native/sim/week.h`.
