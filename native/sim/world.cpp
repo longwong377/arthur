@@ -276,6 +276,7 @@ void World::drive(Fighter &f) {
   if ((f.in.kick || f.in.trip || f.in.stomp) && f.kickT > .9f && f.breath > .08f && !f.sw.phase && legsOk > .8f && f.balance > .5f) { f.kickT = 0; f.footDo = f.in.kick ? 0 : f.in.trip ? 1 : 2; f.breath -= .07f; } if (f.in.bash && !f.hold.b && f.func[HAND_L] > .2f && f.bashT > .8f && f.breath > .08f && !f.sw.phase) { f.bashT = 0; f.breath -= .07f; }
   if (f.kickT > .16f && f.kickT < .32f && !f.footDo) shoveLadders(f);
   if (f.in.cast) { drop(f, f.in.cast == 2); f.in.cast = 0; } if (f.in.howl && f.howlT > 3.5f && f.breath > .3f) { f.howlT = 0; f.breath -= .12f; ev(EV_SHOUT, o.centre, fwd(f.yaw), 1.2f, f.id); for (auto &m : men) if (m->side != f.side && !m->dead) { float r = (m->body->centre - o.centre).Length(); if (r < 12) m->fear = std::min(1.f, m->fear + .30f * (1 - r / 12)); } }
+  if (f.in.rattle && f.howlT > .9f && f.weapon && !f.sw.phase) { f.howlT = 0; ev(EV_RATTLE, bladeBase(*f.weapon), U, .5f, f.id); for (auto &m : men) if (m->side != f.side && !m->dead) { float r = (m->body->centre - o.centre).Length(); if (r < 14) m->fear = std::min(.6f, m->fear + .045f * (1 - r / 14)); } } /* the bronze ball on the butt of the spear */
   hands(f); swing(f); arms(f, f.muscle * rise * (f.stunned > 0 ? .45f : 1)); legs(f);
 }
 

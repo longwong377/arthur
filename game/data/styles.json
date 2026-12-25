@@ -1,0 +1,18 @@
+{
+  "about": "Ways of fighting (master prompt 11.2). What someone tends to do, never what he can do: nobody here is stronger, faster or harder than anyone else. Distances in metres outside the enemy's reach; the rest are leanings, where 0 is never and 1 is a habit.",
+  "styles": [
+    {"name": "soldier", "side": "any", "note": "The plain way: behind the shield, waits for a mistake, answers it.", "kit": "gladius, shield_oval"},
+    {"name": "shield_man", "side": "roman", "note": "Closes the gap and steps on you: always inside your reach, pushing, short thrusts, no ground given.", "kit": "gladius, shield_scutum",
+     "gap": -0.42, "press": 1.0, "circle": 0.05, "thrust": 0.95, "low": 0.5, "feint": 0.0, "kick": 0.15, "bash": 1.6, "step": 0.0, "combo": 0.6, "tempo": 1.3, "stomp": 0.9},
+    {"name": "spear_dancer", "side": "briton", "note": "Rattles, circles out of reach, then rushes in with the others and out again.", "kit": "rattle_spear, shield_north",
+     "gap": 0.75, "press": 0.3, "circle": 1.5, "thrust": 1.0, "low": 0.6, "feint": 0.1, "kick": 0.0, "bash": 0.0, "step": 1.0, "combo": 0.0, "tempo": 0.5, "rush": 1.0, "rattle": 1.0},
+    {"name": "shield_breaker", "side": "briton", "note": "Heavy blows at the shield itself, over and over, until there is no shield.", "kit": "longsword (axe missing), none",
+     "gap": -0.05, "press": 0.8, "circle": 0.15, "thrust": 0.0, "low": 0.2, "board": 1.6, "power": 1.2, "feint": 0.0, "kick": 0.5, "bash": 0.0, "step": 0.2, "combo": 1.0, "tempo": 1.2},
+    {"name": "howler", "side": "briton", "note": "Works on your nerve from out of reach, then comes at a run with wide cuts.", "kit": "longsword, shield_north",
+     "gap": 0.95, "press": 0.4, "circle": 0.5, "thrust": 0.05, "low": 0.3, "power": 1.15, "feint": 0.0, "kick": 0.2, "bash": 0.3, "step": 0.6, "combo": 0.8, "tempo": 0.4, "rush": 0.7, "howl": 1.0},
+    {"name": "knife", "side": "briton", "note": "Stays away until there is an opening, then in close: seizes an arm or a rim, stabs, takes the leg, stamps.", "kit": "gladius (knife missing), none",
+     "gap": 0.30, "press": 0.5, "circle": 0.9, "thrust": 1.0, "low": 0.7, "feint": 0.5, "kick": 0.1, "bash": 0.0, "step": 1.0, "combo": 1.0, "tempo": 1.6, "grab": 1.0, "trip": 0.6, "stomp": 1.0},
+    {"name": "thrower", "side": "briton", "note": "A giant who lays hands on people: drags them over, takes the leg, and finishes them on the ground.", "kit": "gladius, none",
+     "gap": -0.20, "press": 1.0, "circle": 0.1, "thrust": 0.3, "low": 0.2, "feint": 0.0, "kick": 0.6, "bash": 0.5, "step": 0.1, "combo": 0.2, "tempo": 0.5, "grab": 3.0, "trip": 2.0, "stomp": 2.0}
+  ]
+}
