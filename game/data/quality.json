@@ -1,0 +1,8 @@
+{
+ "_": "What each picture setting turns on. The rules of the fight never change with these.",
+ "low": {"title": "Low", "scale": 0.77, "aa": "smaa", "ssao": 1, "ssil": false, "ssr": 0, "gi": false, "fog3d": false, "blur": false, "contact": false, "probe": true, "shadow": 2048, "soft": 1, "splits": 2, "fire_shadows": 1, "grass": 0.35, "trees": 0.4, "rain": 0.5, "glow": true, "radiance": 128, "near": 0.5},
+ "medium": {"title": "Medium", "scale": 1.0, "aa": "taa", "ssao": 1, "ssil": false, "ssr": 32, "gi": false, "fog3d": false, "blur": true, "contact": true, "probe": true, "shadow": 4096, "soft": 2, "splits": 4, "fire_shadows": 2, "grass": 0.7, "trees": 0.7, "rain": 0.8, "glow": true, "radiance": 128, "near": 0.8},
+ "high": {"title": "High", "scale": 1.0, "aa": "taa", "ssao": 2, "ssil": true, "ssr": 64, "gi": false, "fog3d": true, "blur": true, "contact": true, "probe": true, "shadow": 4096, "soft": 3, "splits": 4, "fire_shadows": 4, "grass": 1.0, "trees": 1.0, "rain": 1.0, "glow": true, "radiance": 256, "near": 1.0},
+ "ultra": {"title": "Ultra", "scale": 1.0, "aa": "taa", "ssao": 3, "ssil": true, "ssr": 128, "gi": true, "fog3d": true, "blur": true, "contact": true, "probe": true, "shadow": 8192, "soft": 4, "splits": 4, "fire_shadows": 4, "grass": 1.4, "trees": 1.0, "rain": 1.0, "glow": true, "radiance": 256, "near": 1.8},
+ "browser": {"title": "Browser", "scale": 1.0, "aa": "msaa", "ssao": 0, "ssil": false, "ssr": 0, "gi": false, "fog3d": false, "blur": false, "contact": false, "probe": false, "shadow": 2048, "soft": 1, "splits": 1, "fire_shadows": 0, "grass": 0.3, "trees": 0.4, "rain": 0.35, "glow": true, "radiance": 128, "near": 0.4}
+}

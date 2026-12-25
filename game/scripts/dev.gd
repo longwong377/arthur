@@ -5,11 +5,35 @@ var main: Node
 func _ready() -> void: run()
 func run() -> void:
 	print("renderer ", RenderingServer.get_current_rendering_method(), " ", RenderingServer.get_video_adapter_name())
-	for c in OS.get_environment("DEV").split(";"):
-		var a := c.split(":"); var v := a[1] if a.size() > 1 else ""
+	for step in OS.get_environment("DEV").split(";"):
+		var a := step.split(":"); var v := a[1] if a.size() > 1 else ""
 		match a[0]:
 			"wait": for i in int(float(v) * 10): main.sim.advance(0.1, main.speed); main.hear(main.sim.events()); main._referee(0.1)
-			"frames": for i in int(v): await get_tree().process_frame
+			"frames":
+				var t0 := Time.get_ticks_msec()
+				for i in int(v): await get_tree().process_frame
+				print("   ms per frame %s " % str(randi() % 1000), (Time.get_ticks_msec() - t0) / float(v))
+			"set": # set:ssr=0  one feature of the current quality level
+				var kv := v.split("="); main.look.levels[main.look.key][kv[0]] = str_to_var(kv[1]); main.look.apply(main.look.key, main.moods, get_viewport()); main.place.quality(main.look.q); print("   -- ms: ", v)
+			"info": print("   -- ms info: objects %d, triangles %d, draws %d" % [RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
+			"tris":
+				for n in main.place.get_children() + main.view.get_children():
+					var m: Mesh = n.mesh if n is MeshInstance3D else n.multimesh.mesh if n is MultiMeshInstance3D else null; var k := 0; var c: int = 1 if n is MeshInstance3D else n.multimesh.instance_count if n is MultiMeshInstance3D else 0
+					if m:
+						for i in m.get_surface_count():
+							var ar := m.surface_get_arrays(i); k += (ar[Mesh.ARRAY_INDEX].size() if ar[Mesh.ARRAY_INDEX] else ar[Mesh.ARRAY_VERTEX].size()) / 3
+					for b in n.get_children():
+						if b is MeshInstance3D and b.mesh:
+							for i in b.mesh.get_surface_count(): k += b.mesh.surface_get_arrays(i)[Mesh.ARRAY_INDEX].size() / 3
+					c = maxi(c, 1)
+					if k * c > 20000: print("   -- ms tris ", k, " x ", c, " = ", k * c)
+			"quality": Settings.data.quality = v; main.picture()
+			"ink": main.hero.cam.get_child(0).visible = v == "1"; main.tcam.get_child(0).visible = v == "1"
+			"fires":
+				for f in main.place.fires: f.light.visible = v == "1"
+			"sun": main.moods.sun.visible = v == "1"
+			"unprobe": main.place.probe.queue_free()
+			"probe": main.place.reflect()
 			"pick": main._picked(v)
 			"mood": main.set_mood(v)
 			"foes": main.foes = int(v)

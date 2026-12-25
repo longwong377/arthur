@@ -12,7 +12,7 @@ void vertex() {
 	float s = mix((1.0 - t * 0.85) * 0.085, (0.06 + t * 0.20) * sin(t * 3.14159), smoke); o = mix(floor(o / 0.03) * 0.03, o, smoke);
 	VERTEX = VERTEX * s * (0.6 + 0.8 * h(i + 7.0)) + o;
 	vec3 hot = vec3(1.0, 0.86, 0.42), mid = vec3(1.0, 0.45, 0.08), cool = vec3(0.62, 0.10, 0.03); float k = t + r / max(width, 0.01) * 0.25;
-	col = pow(k < 0.4 ? mix(hot, mid, k / 0.4) : mix(mid, cool, clamp((k - 0.4) / 0.6, 0.0, 1.0)), vec3(2.2)) * mix(4.2, 1.3, clamp(k, 0.0, 1.0));
+	col = pow(k < 0.4 ? mix(hot, mid, k / 0.4) : mix(mid, cool, clamp((k - 0.4) / 0.6, 0.0, 1.0)), vec3(2.2)) * mix(4.2, 1.3, clamp(k, 0.0, 1.0)) * 2.4;
 	al = 1.0; if (smoke > 0.5) { col = vec3(0.045, 0.04, 0.042); al = 0.34 * (1.0 - t); }
 }
 void fragment() { ALBEDO = col; ALPHA = 1.0; }

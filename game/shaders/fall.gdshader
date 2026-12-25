@@ -1,7 +1,7 @@
 shader_type spatial;
 // Rain or snow around the camera: one mesh, moved entirely here.
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
-uniform vec3 centre; uniform vec3 box = vec3(22.0, 14.0, 22.0); uniform float speed = 14.0; uniform vec2 size = vec2(0.012, 0.55); uniform vec3 blow; uniform vec4 tint : source_color; uniform float flutter = 0.0;
+uniform vec3 centre; uniform vec3 box = vec3(22.0, 14.0, 22.0); uniform float speed = 14.0; uniform vec2 size = vec2(0.012, 0.55); uniform vec3 blow; uniform vec4 tint : source_color; uniform float flutter = 0.0; uniform float gain = 1.0;
 varying float fa;
 float h(float x) { return fract(sin(x * 91.17) * 43758.5453); }
 void vertex() {
@@ -15,4 +15,4 @@ void vertex() {
 	VERTEX = p + side * VERTEX.x * size.x * (1.0 + dist * 0.05) + up * VERTEX.y * size.y;
 	fa = smoothstep(0.6, 2.5, dist) * smoothstep(box.x * 0.5, box.x * 0.3, dist);
 }
-void fragment() { ALBEDO = tint.rgb; ALPHA = tint.a * fa; }
+void fragment() { ALBEDO = tint.rgb * gain; ALPHA = tint.a * fa; }

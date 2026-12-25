@@ -35,7 +35,7 @@ struct Swing { int type = 0, phase = 0; float t = 0, s = 0; V2 dir, centre, from
 
 struct Bot {
   bool on = false; float skill = .5f, aggression = .5f; int target = -1; float wait = 0, circle = 1, plan = 0, guardT = 0; int combo = 0; bool passive = false, press = true; std::mt19937 rng{1};
-  struct Seen { V2 pos; V2 dir, centre; int phase, type; float s; bool down; float shieldX; }; std::deque<Seen> mem;
+  struct Seen { V2 pos; V2 dir, centre; int phase, type; float s; bool down; float guard, guardY; }; std::deque<Seen> mem;
 };
 
 struct Fighter {
@@ -44,7 +44,7 @@ struct Fighter {
   float breath = 1, blood = 1, pain = 0, balance = 1, muscle = 1, support = 1, stunned = 0; float func[16], boneOk[16];
   bool down = false, dead = false; float downT = 0, upT = 9, deadT = 0, t = 0, kickT = 9, bashT = 9, breathT = 0; std::string cause; int killer = -1;
   struct Foot { Vec3 pos, from, to; float t = 1, dur = .3f; } foot[2]; std::vector<Wound> wounds; Vec3 vel; float hits = 0; Quat lastEdge;
-  float stuck = 0; V2 pLast; Vec3 dbgH{0, 0, 0}, wristR{0, 0, 0}, wristL{0, 0, 0}; Quat q0R{0, 0, 0, 1}, q0L{0, 0, 0, 1}; Vec3 hLast{0, 0, 0}; bool hasLast = false; Vec3 wantB{0, 0, 1}, wantE{1, 0, 0}; float steerLag = 0; V2 steerP; int lastPhase = 0; float swingHeat = 0;
+  float stuck = 0; V2 pLast; Vec3 dbgH{0, 0, 0}, wristR{0, 0, 0}, wristL{0, 0, 0}; Quat q0R{0, 0, 0, 1}, q0L{0, 0, 0, 1}; Vec3 hLast{0, 0, 0}; bool hasLast = false; Vec3 wantB{0, 0, 1}, wantE{1, 0, 0}; float steerLag = 0; V2 steerP; int lastPhase = 0; float swingHeat = 0, lastTouch = -9, lastE = 0;
 };
 struct Stats { int cuts = 0, slaps = 0, armor = 0, shield = 0, clash = 0, severed = 0; double maxSpeed = 0; };
 

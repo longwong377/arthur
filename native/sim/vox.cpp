@@ -56,7 +56,14 @@ void Model::findSeams() {
 }
 
 // ------------------------------------------------------------------ meshing
-void meshBlock(const Part &p, const std::vector<PalEntry> &pal, const std::vector<Material> &mats, int bx, int by, int bz, MeshOut &out, bool skinned, bool greedy) {
+Part halve(const Part &p) {
+  Part q; int lo[3], hi[3]; for (int a = 0; a < 3; ++a) { lo[a] = (int)std::floor(p.o[a] / 2.f); hi[a] = (int)std::ceil((p.o[a] + p.c[a] * CN) / 2.f); } q.alloc(lo[0], lo[1], lo[2], hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2], p.v * 2); q.name = p.name;
+  for (int z = 0; z < hi[2] - lo[2]; ++z) for (int y = 0; y < hi[1] - lo[1]; ++y) for (int x = 0; x < hi[0] - lo[0]; ++x) { int X = (x + lo[0]) * 2 - p.o[0], Y = (y + lo[1]) * 2 - p.o[1], Z = (z + lo[2]) * 2 - p.o[2]; if (!(x & 7)) { bool any = false; for (int k = 0; k < 2 && !any; ++k) { auto *c = X + k * 15 < 0 || Y + 1 < 0 || Z + 1 < 0 ? nullptr : p.chunk((X + k * 15) >> 4, std::max(0, Y) >> 4, std::max(0, Z) >> 4); any = c && c->count; } for (int k = 0; k < 2 && !any; ++k) { auto *c = X + k * 15 < 0 ? nullptr : p.chunk((X + k * 15) >> 4, (Y + 1) >> 4, (Z + 1) >> 4); any = c && c->count; } if (!any) { x += 7; continue; } }
+    int n = 0, best = -1; uint8_t bv = 0; for (int t = 0; t < 8; ++t) { int a = X + (t & 1), b = Y + (t >> 1 & 1), c = Z + (t >> 2); uint8_t v = p.get(a, b, c); if (!v) continue; ++n; int sc = 1 + 2 * (!p.get(a + 1, b, c) || !p.get(a - 1, b, c) || !p.get(a, b, c + 1) || !p.get(a, b, c - 1)) + (!p.get(a, b + 1, c) || !p.get(a, b - 1, c)); if (sc > best) { best = sc; bv = v; } }
+    if (n < 3) continue; int bn = 0, w = 0; for (int t = 0; t < 8; ++t) { int a = X + (t & 1), b = Y + (t >> 1 & 1), c = Z + (t >> 2); if (p.get(a, b, c) == bv) { const Chunk *k = p.chunk(a >> 4, b >> 4, c >> 4); bn = k->bn[Part::vi(a, b, c)]; w = k->w[Part::vi(a, b, c)]; break; } } q.set(x, y, z, bv, (uint8_t)bn, (uint8_t)w); }
+  return q; }
+
+void meshBlock(const Part &p, const std::vector<PalEntry> &pal, const std::vector<Material> &mats, int bx, int by, int bz, MeshOut &out, bool skinned, bool greedy, int shade) {
   const int R = 3, N = BN + 2 * R; int x0 = bx * BN - R, y0 = by * BN - R, z0 = bz * BN - R;
   bool any = false; for (int z = bz * 3; z < bz * 3 + 3 && !any; ++z) for (int y = by * 3; y < by * 3 + 3 && !any; ++y) for (int x = bx * 3; x < bx * 3 + 3; ++x) { auto *k = p.chunk(x, y, z); if (k && k->count) { any = true; break; } }
   if (!any) return;
@@ -76,7 +83,7 @@ void meshBlock(const Part &p, const std::vector<PalEntry> &pal, const std::vecto
   static const int Q[6][4][3] = {{{1,0,0},{1,0,1},{1,1,1},{1,1,0}},{{0,0,1},{0,0,0},{0,1,0},{0,1,1}},{{0,1,0},{1,1,0},{1,1,1},{0,1,1}},{{0,0,1},{1,0,1},{1,0,0},{0,0,0}},{{1,0,1},{0,0,1},{0,1,1},{1,1,1}},{{0,0,0},{1,0,0},{1,1,0},{0,1,0}}};
   auto quad = [&](int fc, const float c[4][3], Vec3 n, const PalEntry &e, float ao, float stain, const uint16_t *skin) {
     int b = (int)out.pos.size() / 3; for (int k = 0; k < 4; ++k) { for (int a = 0; a < 3; ++a) out.pos.push_back(c[k][a]); out.nrm.push_back(n.GetX()); out.nrm.push_back(n.GetY()); out.nrm.push_back(n.GetZ());
-      out.uv.push_back(e.mat + e.gloss * .9f); out.uv.push_back(stain); out.col.push_back(e.r | e.g << 8 | e.b << 16 | (uint32_t)(ao * 255) << 24);
+      out.uv.push_back(e.mat + e.gloss * .9f); out.uv.push_back(stain * .99f + e.axis * 2); out.col.push_back(e.r | e.g << 8 | e.b << 16 | (uint32_t)(ao * 255) << 24);
       if (skinned) { int bn = skin[k] & 255; float t = (skin[k] >> 8) / 255.f; out.bones.push_back(bn & 15); out.bones.push_back(bn >> 4); out.bones.push_back(0); out.bones.push_back(0); out.wts.push_back(1 - t); out.wts.push_back(t); out.wts.push_back(0); out.wts.push_back(0); } }
     int q[6] = {0, 1, 2, 0, 2, 3}; for (int k : q) out.idx.push_back(b + k); };
   if (!greedy) {
@@ -99,7 +106,7 @@ void meshBlock(const Part &p, const std::vector<PalEntry> &pal, const std::vecto
   static thread_local std::vector<uint16_t> m; m.assign(BN * BN, 0);
   for (int fc = 0; fc < 6; ++fc) { int ax = fc / 2, ua = ax == 0 ? 1 : 0, va = ax == 2 ? 1 : 2; Vec3 fn((float)D[fc][0], (float)D[fc][1], (float)D[fc][2]);
     for (int l = 0; l < BN; ++l) { bool some = false;
-      for (int b = 0; b < BN; ++b) for (int a = 0; a < BN; ++a) { int c[3]; c[ax] = l + R; c[ua] = a + R; c[va] = b + R; uint16_t v = s[I(c[0], c[1], c[2])]; if (v && s[I(c[0] + D[fc][0], c[1] + D[fc][1], c[2] + D[fc][2])]) v = 0; if (v) { int gx = c[0] + x0, gy = c[1] + y0, gz = c[2] + z0; const Chunk *k = p.chunk(gx >> 4, gy >> 4, gz >> 4); v |= (k->stain[Part::vi(gx, gy, gz)] >> 5) << 8; } m[a + BN * b] = v; some |= v != 0; }
+      for (int b = 0; b < BN; ++b) for (int a = 0; a < BN; ++a) { int c[3]; c[ax] = l + R; c[ua] = a + R; c[va] = b + R; uint16_t v = s[I(c[0], c[1], c[2])]; if (v && s[I(c[0] + D[fc][0], c[1] + D[fc][1], c[2] + D[fc][2])]) v = 0; if (v && shade == 2 && (c[1] + y0 + p.o[1]) * p.v < .09f) v = 0; if (v && shade) v = 1; else if (v) { int gx = c[0] + x0, gy = c[1] + y0, gz = c[2] + z0; const Chunk *k = p.chunk(gx >> 4, gy >> 4, gz >> 4); v |= (k->stain[Part::vi(gx, gy, gz)] >> 5) << 8; } m[a + BN * b] = v; some |= v != 0; }
       if (!some) continue;
       for (int b = 0; b < BN; ++b) for (int a = 0; a < BN;) { uint16_t v = m[a + BN * b]; if (!v) { ++a; continue; } int w = 1; while (a + w < BN && m[a + w + BN * b] == v) ++w; int h = 1; for (; b + h < BN; ++h) { bool ok = true; for (int k = 0; k < w; ++k) if (m[a + k + BN * (b + h)] != v) { ok = false; break; } if (!ok) break; }
         for (int t = 0; t < h; ++t) memset(&m[a + BN * (b + t)], 0, w * 2);

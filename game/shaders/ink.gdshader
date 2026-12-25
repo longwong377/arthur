@@ -2,6 +2,9 @@ shader_type spatial;
 // Stepped black outlines drawn from depth. Works in both renderers.
 render_mode unshaded, depth_test_disabled, depth_draw_never, cull_disabled, fog_disabled, shadows_disabled;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+uniform sampler2D surf_tex : hint_normal_roughness_texture, filter_nearest, repeat_disable;
+#endif
 uniform float strength = 1.0;
 uniform float cells = 300.0;
 uniform float reach = 60.0;
@@ -29,6 +32,10 @@ void fragment() {
 	float t = 0.009 + 0.052 / max(z, 0.5); // about five centimetres of step, whatever the distance
 	float sil = max(smoothstep(t, t * 1.6, h), smoothstep(t, t * 1.6, v));
 	float fade = smoothstep(reach, reach * 0.12, z);
+	float keep = 1.0;
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	keep = 1.0 - step(0.985, max(textureLod(surf_tex, c, 0.0).a, max(max(textureLod(surf_tex, c + vec2(o.x, 0.0), 0.0).a, textureLod(surf_tex, c - vec2(o.x, 0.0), 0.0).a), max(textureLod(surf_tex, c + vec2(0.0, o.y), 0.0).a, textureLod(surf_tex, c - vec2(0.0, o.y), 0.0).a)))) * step(z, 60.0);
+#endif
 	ALBEDO = ink;
-	ALPHA = clamp(sil, 0.0, 1.0) * fade * strength;
+	ALPHA = clamp(sil, 0.0, 1.0) * fade * strength * keep;
 }

@@ -20,7 +20,7 @@ struct Material {
 };
 struct Materials { std::vector<Material> m; int find(const std::string &n) const; void load(const Json &j); };
 
-struct PalEntry { uint8_t r, g, b; uint8_t mat; float gloss; std::string name; };
+struct PalEntry { uint8_t r, g, b; uint8_t mat; float gloss; std::string name; uint8_t axis = 0; }; // axis: way the grain runs, 0 up, 1 along x, 2 along z
 
 constexpr int CN = 16, CV = CN * CN * CN;
 struct Chunk {
@@ -59,7 +59,8 @@ struct Model {                              // the asset
 constexpr int BN = 48;                      // mesh block edge in voxels (3 chunks)
 struct MeshOut { std::vector<float> pos, nrm, uv; std::vector<uint32_t> col; std::vector<int32_t> bones; std::vector<float> wts; std::vector<int32_t> idx; };
 // Faces with stepped edges and smooth normals. `greedy` merges flat runs (buildings).
-void meshBlock(const Part &p, const std::vector<PalEntry> &pal, const std::vector<Material> &mats, int bx, int by, int bz, MeshOut &out, bool skinned, bool greedy);
+void meshBlock(const Part &p, const std::vector<PalEntry> &pal, const std::vector<Material> &mats, int bx, int by, int bz, MeshOut &out, bool skinned, bool greedy, int shade = 0); // shade: outline only, for shadows; 2 leaves the bare ground out
+Part halve(const Part &p); // the same thing at half the detail, for distance
 
 // ---- cutting
 struct SkinPose { Mat44 m[16]; };           // bind space -> world, per bone

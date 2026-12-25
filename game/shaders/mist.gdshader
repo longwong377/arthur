@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
-uniform vec3 tint : source_color; uniform float amount = 0.4; uniform vec2 slide = vec2(0.05, 0.0); uniform float scale = 0.05;
+uniform vec3 tint; uniform float amount = 0.4; uniform vec2 slide = vec2(0.05, 0.0); uniform float scale = 0.05;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
 varying vec3 wp;
 float h(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }

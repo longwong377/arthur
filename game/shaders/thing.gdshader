@@ -1,10 +1,6 @@
 shader_type spatial;
 render_mode cull_back;
-#include "cel.gdshaderinc"
+#include "pbr.gdshaderinc"
 uniform float cell = 0.01;
-void vertex() { vp = VERTEX; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); }
-void fragment() {
-	vec3 a, e; float r, s;
-	surface(COLOR, UV, cell, vp, a, r, s, e);
-	ALBEDO = a; ROUGHNESS = r; SPECULAR = 0.35; METALLIC = 0.0; EMISSION = e; AO = COLOR.a; AO_LIGHT_AFFECT = 0.25;
-}
+void vertex() { vp = VERTEX; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() { Surf s = surface(COLOR, UV, cell, NORMAL, VERTEX, VIEW_MATRIX, TIME); SHOW(s) }

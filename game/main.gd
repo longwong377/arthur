@@ -9,6 +9,7 @@ var view: WorldView
 var hero: Hero
 var ui := Ui.new()
 var sfx := Sfx.new()
+var look: Look
 var cast := {}
 var state := TITLE
 var paused := false
@@ -17,6 +18,7 @@ var foes := 1
 var side := "roman"
 var men: Array[int] = []
 var clock := 0.0
+var sky_t := 0.0
 var over_t := -1.0
 var speed := 1.0
 var log_: Array[String] = []
@@ -33,16 +35,21 @@ func _ready() -> void:
 	Settings.load_all(); rng.randomize()
 	if OS.get_environment("SEED") != "": rng.seed = int(OS.get_environment("SEED"))
 	if OS.get_environment("MOOD") != "": mood = OS.get_environment("MOOD")
-	cast = Assets.json("data/fighters.json"); sim.load_materials(Assets.text("data/materials.json"))
+	look = Look.new(); add_child(look); cast = Assets.json("data/fighters.json"); sim.load_materials(Assets.text("data/materials.json"))
 	add_child(place); place.build(sim, "yard", low)
 	moods = Moods.new(low); add_child(moods); view = WorldView.new(sim); add_child(view)
 	hero = Hero.new(sim); add_child(hero); add_child(sfx); add_child(ui); ui.picked.connect(_picked)
 	tcam.fov = 46; tcam.near = 0.06; tcam.far = 700; add_child(tcam); var q: MeshInstance3D = hero.cam.get_child(0).duplicate(); tcam.add_child(q)
-	set_mood(mood); view.settle(); go_title()
+	look.changed.connect(func() -> void: place.quality(look.q))
+	look.wear(hero.cam); look.wear(tcam); tcam.make_current(); set_mood(mood); picture(); view.settle(); go_title()
 	if OS.get_environment("DEV") != "": dev = load("res://scripts/dev.gd").new(); dev.main = self; add_child(dev)
 
+func picture() -> void: ## quality and film settings reach everything from here
+	look.apply(look.pick(), moods, get_viewport()); place.quality(look.q); view.detail(look.q.get("near", 1.0)); moods.apply(mood, place); RenderingServer.global_shader_parameter_set("bands", Settings.data.bands); place.reflect()
+
 func set_mood(m: String) -> void:
-	mood = m; moods.apply(m, place); var s: Dictionary = moods.now.sound
+	mood = m; moods.apply(m, place); if is_node_ready(): place.reflect()
+	var s: Dictionary = moods.now.sound
 	sfx.mood_mix = {"rain": s.rain, "wind": s.wind, "birds": s.birds, "fire": 0.35}
 
 func name_for(who: String, i: int) -> String:
@@ -91,6 +98,9 @@ func _picked(w: String) -> void:
 		"resume": pause(false)
 		"quit": Settings.save_all(); get_tree().quit()
 		"s_gore": d.gore = (d.gore + 1) % 3; sim.set_gore([0.0, 0.45, 1.0][d.gore]); ui.settings_page("Blood")
+		"s_quality": var ks: Array = ["auto", "low", "medium", "high", "ultra"]; d.quality = ks[(ks.find(d.quality) + 1) % 5]; picture(); ui.settings_page("Picture")
+		"s_blur": d.motion_blur = 0.0 if d.motion_blur > 0.9 else d.motion_blur + 0.5; picture(); ui.settings_page("Motion")
+		"s_film": d.film = 0.0 if d.film > 0.5 else 1.0; picture(); ui.settings_page("Film")
 		"s_ink": d.ink = 0.5 if d.ink > 0.7 else 0.0 if d.ink > 0.1 else 1.0; ui.settings_page("Ink")
 		"s_view": d.first_person = not d.first_person; ui.settings_page("Camera:")
 		"s_fov": d.fov = 50.0 if d.fov >= 80.0 else d.fov + 6.0; ui.settings_page("Field")
@@ -119,7 +129,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_START and state == FIGHT: pause(not paused)
 
 func _process(delta: float) -> void:
-	delta = minf(delta, 0.1); clock += delta
+	delta = minf(delta, 0.1); clock += delta; sky_t += delta; RenderingServer.global_shader_parameter_set("clock", sky_t)
 	if not paused:
 		if state == FIGHT and hero.active: sim.intent(hero.id, hero.intent(delta))
 		sim.advance(delta, speed); hear(sim.events())
@@ -128,12 +138,12 @@ func _process(delta: float) -> void:
 	if state != TITLE: hero.see(delta); me = hero.info; moods.follow(hero.cam.global_position)
 	else: _drift(delta); moods.follow(tcam.global_position)
 	moods.env.adjustment_saturation = moods.now.sat * (1.0 if me.is_empty() else clampf(0.35 + me.blood * 0.9, 0.35, 1.0))
-	hero.ink.set_shader_parameter("strength", Settings.data.ink)
+	look.tick(delta, moods, get_viewport()); hero.ink.set_shader_parameter("strength", Settings.data.ink)
 	ui.tick(delta, me if state == FIGHT else {}); sfx.tick(delta, me, 1.0 if state == TITLE else 0.0)
 	if not paused: _referee(delta); _remember(delta)
 
 func _drift(_delta: float) -> void:
-	var t := clock * 0.05; var c := Vector3(0.2, 1.0, 2.0); var a := PI + 0.25 + sin(t) * 0.5; tcam.position = c + Vector3(sin(a) * 5.4, 0.75 + sin(t * 1.7) * 0.25, cos(a) * 5.4); tcam.look_at(c + Vector3(cos(a) * 1.55, 0.25, -sin(a) * 1.55))
+	var t := clock * 0.05; var c := Vector3(0.2, 1.0, 2.0); var a := PI + 0.25 + sin(t) * 0.5; tcam.position = c + Vector3(sin(a) * 5.4, 0.75 + sin(t * 1.7) * 0.25, cos(a) * 5.4); tcam.look_at(c - Vector3(cos(a) * 1.55, -0.25, -sin(a) * 1.55))
 
 func hear(ev: Array) -> void:
 	sfx.hear(ev, moods.now.wet)
@@ -143,7 +153,7 @@ func hear(ev: Array) -> void:
 		var l := describe(e); if l != "": log_.append("%6.2f  %s" % [e[8], l])
 
 func who(i: int) -> String: return "someone" if i < 0 or i >= men.size() else String(sim.man(i).name)
-const PARTS := ["hips", "belly", "chest", "head", "right upper arm", "right forearm", "right hand", "left upper arm", "left forearm", "left hand", "right thigh", "right shin", "right foot", "left thigh", "left shin", "left foot"]
+const PARTS := ["hips", "belly", "chest", "head", "left upper arm", "left forearm", "left hand", "right upper arm", "right forearm", "right hand", "left thigh", "left shin", "left foot", "right thigh", "right shin", "right foot"]
 func describe(e: Array) -> String:
 	var a: int = e[4]; var b: int = e[5]; var part: String = PARTS[e[7]] if e[7] >= 0 and e[7] < 16 else ""
 	match int(e[0]):
