@@ -84,7 +84,7 @@ class Thing:
 
 
 STEEL = ("steel", [168, 176, 188], "steel", .9, .2); WOOD = ("wood", [128, 88, 52], "wood", 0., .24); LEA = ("leather", [84, 52, 32], "leather", .1, .22)
-BRASS = ("brass", [190, 150, 68], "bronze", .8, .24); BONEG = ("horn", [206, 190, 152], "horn", .2, .16); IRON = ("iron", [104, 106, 112], "iron", .5, .24)
+BRASS = ("brass", [160, 132, 84], "bronze", .7, .26); BONEG = ("horn", [206, 190, 152], "horn", .2, .16); IRON = ("iron", [104, 106, 112], "iron", .5, .24)
 
 
 def wrap(Q, c, r, line, t): c = c.copy(); c[(np.sin(Q[:, 1] * 520 + Q[:, 0] * 120) > .72)] = line; return c
@@ -210,7 +210,7 @@ def axe(long):
 
 
 def knife():
-    t = Thing(.003); S = []
+    t = Thing(.002); S = []
     for k in range(18): q = k / 17; y = .052 + q * .185; w = .0155 * (1 - max(0, (q - .55) / .45) ** 1.6); S.append(((0, y, .004 * math.sin(q * 3)), [(.0032, -.011), (.0026, w * .4), (.0004, w), (-.0004, w), (-.0026, w * .4), (-.0032, -.011)]))
     t.add(loft("blade", S), DARK, .012, .1, worn_edge(-.03, .016)); t.add(lathe("grip", [(.012, -.055), (.0115, -.02), (.0105, .02), (.012, .052)]), ("antler", [176, 152, 116], "horn", .1, .3), .008, 0, lambda Q, c, r, l, t: np.where(np.abs(np.abs(Q[:, 1]) - .030) < .003, l, c)); t.add(lathe("ring", [(.0145, .046), (.0145, .056)]), BRZ, .006)
     return t.build(dict(kind="knife", bone="blade", base=.056, tip=.236, width=.030, thick=.006, edges=1, point=1.3, mass=.32))
@@ -234,7 +234,7 @@ def hammer():
 
 def falx():
     """the forward-curving blade of the Dacians: the edge is on the inside of the curve"""
-    t = Thing(.004); t.add(lathe("grip", [(.0165, -.30), (.0145, -.27), (.013, -.10), (.0135, .05), (.0150, .11)]), ASH, .03, -.05, bound(-.26, .07, LEA, 330)); S = []; bend = lambda q: .175 * q ** 2.3
+    t = Thing(.003); t.add(lathe("grip", [(.0165, -.30), (.0145, -.27), (.013, -.10), (.0135, .05), (.0150, .11)]), ASH, .03, -.05, bound(-.26, .07, LEA, 330)); S = []; bend = lambda q: .175 * q ** 2.3
     for k in range(34): q = k / 33; y = .09 + .52 * q - .03 * q ** 3; w = (.021 + .010 * math.sin(q * 2.6)) * (1 - max(0, (q - .80) / .20) ** 1.5) + .001; S.append(((0, y, bend(q)), [(.0050, -w * .9), (.0042, 0), (.0005, w), (-.0005, w), (-.0042, 0), (-.0050, -w * .9)]))
     t.add(loft("blade", S), DARK, .02, .08, lambda Q, c, r, l, t: (lambda z: np.where(z > .006, t.pal.ramp(*GROUND)[(patch(Q, .01, 3) * 4).astype(int).clip(0, 3)], np.where(np.abs(z + .010) < .002, r[0], c)))(Q[:, 2] - .175 * np.clip((Q[:, 1] - .09) / .50, 0, 1) ** 2.3)); t.add(lathe("collar", [(.0175, .078), (.0175, .100)]), IRON, .01)
     return t.build(dict(kind="sword", bone="blade", base=.12, tip=.58, width=.09, thick=.010, edges=1, point=.7, hands=2, curve=.175, mass=1.8))
@@ -279,15 +279,20 @@ def torch():
 
 def carnyx():
     """the boar-headed war horn, after the Deskford head: a tall bronze tube, gaping jaws, a tongue that clatters"""
-    t = Thing(.006); B1 = ("cbronze", [158, 112, 62], "bronze", .75, .34); gr = lambda Q, c, r, l, t: np.where(noise(Q, .035, 6) + .3 * patch(Q, .012, 7) > .95, t.pal.ramp("green", [92, 112, 88], "bronze", .2, .24)[(patch(Q, .01, 2) * 4).astype(int).clip(0, 3)], c)
+    t = Thing(.005); B1 = ("cbronze", [158, 112, 62], "bronze", .75, .34); gr = lambda Q, c, r, l, t: np.where(noise(Q, .035, 6) + .3 * patch(Q, .012, 7) > .95, t.pal.ramp("green", [92, 112, 88], "bronze", .2, .24)[(patch(Q, .01, 2) * 4).astype(int).clip(0, 3)], c)
     P = [(0, -.34, -.075), (0, -.30, -.022), (0, -.24, 0)] + [(0, y, 0) for y in np.linspace(-.16, 1.02, 12)] + [(0, 1.10, .012), (0, 1.17, .048), (0, 1.215, .105)]; t.add(rod("tube", P, np.interp(np.arange(len(P)), [0, 2, 14, len(P) - 1], [.009, .011, .019, .034]), 16), B1, .02, 0, gr)
     for y in (-.17, .15, .47, .78, 1.0): t.add(lathe("ring", [(.021, y - .010), (.026, y), (.021, y + .010)], 18), BRASS, .008)
-    sk = lambda z, k: np.interp(z, [0, .06, .14, .22, .30], k); V = np.linspace(0, .30, 16); c = np.array([0, 1.225, .095])                   # head: upper jaw and brow
-    t.add(rod("skull", [c + (0, sk(z, [.0, .030, .036, .020, .018]), z) for z in V], [sk(z, [.036, .062, .056, .036, .031]) for z in V], 18), B1, .016, .05, lambda Q, cc, r, l, t: np.where((np.hypot(np.abs(Q[:, 0]) - .045, (Q[:, 1] - 1.283)) < .034) & False, l, np.where((Q[:, 1] < 1.240 - .05 * (Q[:, 2] - .18)) & (Q[:, 2] > .20), 0, gr(Q, cc, r, l, t))))
-    J = np.linspace(.05, .27, 12); t.add(rod("jaw", [c + (0, -.032 - .30 * (z - .05), z) for z in J], [np.interp(z, [.05, .14, .27], [.034, .028, .018]) for z in J], 14), B1, .016, -.05, lambda Q, cc, r, l, t: np.where((Q[:, 1] > 1.225 - .032 - .30 * (Q[:, 2] - .145) + .012) & (Q[:, 2] > .20) & (np.abs(Q[:, 0]) < .017), 0, gr(Q, cc, r, l, t))); t.add(rod("tongue", [c + (0, -.012 - .12 * (z - .08), z) for z in np.linspace(.08, .285, 10)], [.010] * 9 + [.013], 10), ("tongue", [128, 58, 40], "wood", .1, .2), .01)
+    zs = [0, .05, .11, .18, .25, .315]; sk = lambda z, k: np.interp(z, zs, k); V = np.linspace(0, .315, 22); c = np.array([0, 1.225, .095]); up = lambda z: sk(z, [0., .026, .038, .030, .026, .040])      # head: a boar's, deep behind, with a long blunt snout that turns up at the end
+    fold = lambda Q: (np.abs(((Q[:, 2] - .10 * np.abs(Q[:, 0])) / .017) % 1 - .5) < .13) & (Q[:, 2] > .262) & (Q[:, 2] < .378) & (Q[:, 1] > 1.262)             # wrinkles over the snout
+    t.add(rod("skull", [c + (0, up(z), z) for z in V], [sk(z, [.036, .068, .070, .052, .043, .044]) for z in V], 20), B1, .016, .05, lambda Q, cc, r, l, t: np.where((Q[:, 1] < 1.238 + .10 * (Q[:, 2] - .24)) & (Q[:, 2] > .175), 0, np.where(fold(Q), l, gr(Q, cc, r, l, t))))
+    t.add(rod("snout", [c + (0, .038, .300), c + (0, .046, .322), c + (0, .050, .334)], [.044, .050, .047], 22), B1, .01, .14, lambda Q, cc, r, l, t: np.where((np.hypot((np.abs(Q[:, 0]) - .020) / .008, (Q[:, 1] - 1.275) / .012) < 1) & (Q[:, 2] > .415), l, np.where(Q[:, 1] < 1.226, 0, cc)))
+    J = np.linspace(.035, .225, 12); jy = lambda z: -.034 - .42 * (z - .04); t.add(rod("jaw", [c + (0, jy(z), z) for z in J], [np.interp(z, [.035, .11, .19, .225], [.042, .040, .030, .022]) for z in J], 16), B1, .016, -.05, lambda Q, cc, r, l, t: np.where((Q[:, 1] > 1.225 + jy(Q[:, 2] - .095) + .014) & (Q[:, 2] > .19) & (np.abs(Q[:, 0]) < .024), 0, gr(Q, cc, r, l, t)))
+    t.add(rod("tongue", [c + (0, -.006 - .17 * (z - .08), z) for z in np.linspace(.08, .285, 10)], [.013] * 9 + [.017], 10), ("tongue", [128, 58, 40], "wood", .1, .2), .01)
     for x in (-1, 1):
-        t.add(rod("ear", [c + (x * .040, .075, .055), c + (x * .062, .125, .035), c + (x * .070, .165, .004)], [.020, .018, .004], 10), B1, .012, .1); o = t.add(lathe("eye", [(.018, 0), (.016, .008), (.004, .012)], 14, "z"), ("enamel", [132, 34, 28], "bronze", .5, .2), .01); o.rotation_euler = (0, x * math.pi / 2, 0); o.location = tuple(c + (x * .050, .052, .115)); t.add(rod("tusk", [c + (x * .020, -.050, .225), c + (x * .038, -.015, .245), c + (x * .040, .030, .238)], [.008, .007, .003], 8), BONEG, .01, .1)
-    t.add(slab("mane", [(.085, 1.285, 1.325, .004), (.12, 1.300, 1.362, .004), (.18, 1.300, 1.362, .004), (.24, 1.285, 1.338, .004), (.29, 1.265, 1.300, .004)]), BRASS, .01, 0, lambda Q, c, r, l, t: np.where((np.abs((Q[:, 2] / .020) % 1 - .5) < .14), 0, c)); t.add(rod("snout", [c + (0, .020, .285), c + (0, .022, .312)], [.034, .036], 16), B1, .01, .1, lambda Q, cc, r, l, t: np.where((Q[:, 1] < 1.232), 0, np.where(np.hypot(np.abs(Q[:, 0]) - .012, Q[:, 1] - 1.250) < .007, l, cc)))
+        t.add(rod("ear", [c + (x * .046, .070, .040), c + (x * .070, .094, .006), c + (x * .080, .104, -.034)], [.014, .020, .004], 10), B1, .012, .1); t.add(rod("tusk", [c + (x * .026, jy(.185) + .014, .185), c + (x * .056, -.050, .212), c + (x * .064, -.008, .220), c + (x * .060, .022, .208), c + (x * .054, .034, .196)], [.013, .012, .009, .006, .003], 10), BONEG, .01, .2)
+        for nm, prof, rp, b_ in (("socket", [(.028, 0), (.027, .008), (.020, .010)], BRASS, .1), ("eye", [(.018, .004), (.016, .013), (.005, .018)], ("enamel", [132, 34, 28], "clay", .7, .2), .1)): o = t.add(lathe(nm, prof, 18, "z"), rp, .01, b_); o.rotation_euler = (0, x * math.pi / 2, 0); o.location = tuple(c + (x * .058, .058, .112))
+    N = np.array(P[-6:] + [tuple(c + (0, up(z), z)) for z in (.05, .10, .15)]); k = np.linspace(0, len(N) - 1, 44); L = np.stack([np.interp(k, np.arange(len(N)), N[:, j]) for j in range(3)], 1); T = np.gradient(L, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]; O = np.cross(T, [1, 0, 0]); rad = np.interp(k, [0, len(N) - 4, len(N) - 2, len(N) - 1], [.024, .034, .064, .066])      # an erect crest is known to be missing from the Deskford head; running it down the neck is our invention
+    for j in range(1, 43): h = (.022 + .050 * math.sin(math.pi * j / 43) ** .7) * (1 if j % 2 else .62); t.add(rod("bristle", [L[j] + O[j] * rad[j] * .7, L[j] + O[j] * (rad[j] + h * .6) - T[j] * h * .18, L[j] + O[j] * (rad[j] + h) - T[j] * h * .45], [.0085, .0065, .003], 8), B1 if j % 2 else BRASS, .01, .16 if j % 2 else -.12)
     return t.build(dict(kind="horn", bone="horn", base=1.10, tip=1.40, width=.34, thick=.06, edges=0, point=.1, mouth=[0, -.34, -.075], mass=2.6))
 
 

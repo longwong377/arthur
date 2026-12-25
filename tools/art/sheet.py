@@ -52,7 +52,7 @@ def line(out, names, size=(400, 760), views=(-38,), cols=11, tag="line", **kw):
     C = {v["model"]: v for v in json.load(open(f"{ROOT}/game/data/fighters.json")).values() if "model" in v}
     men = [dict(model=n, pos=[(i - (len(names) - 1) / 2) * 5.0, 0], yaw=0, weapon=C.get(n, {}).get("weapon", ""), shield=C.get(n, {}).get("shield", "")) for i, n in enumerate(names)]; shots = []
     for i, n in enumerate(names):
-        for a in views: r = math.radians(a); shots.append(dict(name=f"{tag}_{n}_{a}", cam=[(i - (len(names) - 1) / 2) * 5.0 + 6.2 * math.sin(r), 1.35, 6.2 * math.cos(r)], at=[(i - (len(names) - 1) / 2) * 5.0, 1.06, 0], fov=21.5))
+        for a in views: r = math.radians(a); shots.append(dict(name=f"{tag}_{n}_{a}", cam=[(i - (len(names) - 1) / 2) * 5.0 + 6.2 * math.sin(r), 1.35, 6.2 * math.cos(r)], at=[(i - (len(names) - 1) / 2) * 5.0, 1.12, 0], fov=23.5))
     P = list(shoot(out, dict(size=list(size), men=men, shots=shots, **kw), f"{tag}_{names[0]}").values()); W, H = size; c = min(cols, len(P)); I = Image.new("RGB", (W * c, H * math.ceil(len(P) / c)))
     for i, im in enumerate(P): I.paste(im, (i % c * W, i // c * H))
     return I

@@ -77,8 +77,8 @@ class Gear:
         elif style == "limed":                                                # stiff with lime-wash, pulled back from the brow: Diodorus on the Gauls
             hd = sstep(.76, .84, Q[:, 1]); b.strands(P, unit(N * (.5 + .35 * hd[:, None]) + back * .95 + np.array([0, .35, 0]) * hd[:, None]), L(.045, .07) + .04 * hd * front + .02 * hd, .0082, .0040, ramp, ["head"], .12, wave=.05, W=hw, clear=.7, taper=1.0)
         elif style in ("long", "loose", "half"):
-            part = .5 * np.tanh(P[:, 0:1] / .01) * [[1, 0, 0]]; ln = s.get("hairlen", .26); w = lambda p: np.where((p[:, 1] > self.y_neck - .01)[:, None], hw, b.wv(head=.45, chest=.55)); sel = np.ones(len(P), bool) if style != "half" else Q[:, 1] < .79
-            b.strands(P[sel], unit(N * .3 + part + down * .25 + back * (.55 + .5 * front[:, None]))[sel], (L(ln * .75, ln * 1.1) * (.75 + .25 * (1 - front)))[sel], .0112, .0050, ramp, None, 2.2, wave=.10, W=w, clear=.9)
+            part = (.5 if style != "half" else .06) * np.tanh(P[:, 0:1] / .01) * [[1, 0, 0]]; ln = s.get("hairlen", .26); w = lambda p: np.where((p[:, 1] > self.y_neck - .01)[:, None], hw, b.wv(head=.45, chest=.55)); sel = np.ones(len(P), bool) if style != "half" else (Q[:, 1] < .79) & (front < .30)     # half up: temples and crown go to the knot, the rest hangs
+            b.strands(P[sel], unit(N * (.3 if style != "half" else .08) + part + down * (.25 if style != "half" else .7) + back * (.55 + .5 * front[:, None]))[sel], (L(ln * .75, ln * 1.1) * (.75 + .25 * (1 - front)))[sel], .0112, .0050, ramp, None, 2.2, wave=.10, W=w, clear=.9)
             if style == "half": self.topknot(P[~sel], N[~sel], ramp, hw)
         elif style in ("braids", "braid", "bun", "topknot"):                  # drawn back flat, then plaited or coiled
             tie = {"bun": [0, b.top - .035, hc[2] - .115], "braid": [0, b.ey - .02, hc[2] - .125], "topknot": [0, b.top + .012, hc[2] - .035]}.get(style); sd = np.where(P[:, 0] >= 0, 1, -1); tie = np.array([[x * .062, b.ey - .055, hc[2] - .055] for x in sd]) if tie is None else np.repeat([tie], len(P), 0)
@@ -91,7 +91,7 @@ class Gear:
         elif style == "mohawk":
             k = np.abs(Q[:, 0]) < .022; b.strands(P[k], unit(N + back * .35)[k], L(.05, .08)[k], .0075, .004, ramp, ["head"], 0, W=hw, clear=.6)
         self.beard(ramp, hw)
-        if style not in ("none", "shorn") or s.get("beard"): m = np.zeros(f.g.n, np.float32); T = tuple(f.i.T); m[T] = np.isin(f.pal, ramp); self.close(f, None, ramp, 3, (ndi.uniform_filter(m, 5)[T] > .25) & (f.d > 0), 5 if style in ("long", "loose", "half", "mane", "shaggy", "limed") else 0)
+        if style not in ("none", "shorn") or s.get("beard"): m = np.zeros(f.g.n, np.float32); T = tuple(f.i.T); m[T] = np.isin(f.pal, ramp); self.close(f, None, ramp, 5 if style == "mane" else 3, (ndi.uniform_filter(m, 5)[T] > .25) & (f.d > 0), 10 if style == "mane" else 5 if style in ("long", "loose", "half", "shaggy", "limed") else 0)
 
     def topknot(self, P, N, ramp, hw):
         b = self.b; t = np.array([0, b.top - .012, b.hc[2] - .085]); b.strands(P, unit(t - P), np.minimum(np.linalg.norm(t - P, axis=1) * 1.2, .14), .0055, .0040, ramp, ["head"], 0, W=hw, clear=.5, aim=t[None]); self.coil(t + [0, .004, -.01], .018, .011, ramp, hw, unit(np.array([0, .6, -1.0])))
@@ -258,9 +258,10 @@ class Gear:
     def rings(self, f, I, u, v, F, bias=0.0):
         """woven rings: alternate rows lean opposite ways; rust gathers low and in the folds"""
         R = self.R_mail; a = np.floor(v / f.v).astype(int); c = np.floor(u / f.v + .5 * (a % 2)).astype(int); q = 1 + (c % 2) + (a % 3 == 0) * -1 + (F > .62) + (patch(f.P[I], .028, 80) > .74) - (noise(f.P[I], .05, 81) > .68) + bias; f.pal[I] = R[np.clip(q, 0, 4).astype(int)]; ru = noise(f.P[I], .022, 83) + .12 * (F < .3) + .30 * hash3(*f.i[I].T, 4) > 1.12 - self.rust * .22; f.pal[I[ru]] = self.R_rust[(c[ru] + a[ru]) % 2]
+        gap = (a % 2 == 0) & (c % 2 == 0) & (patch(f.P[I], .020, 85) + .35 * (F < .3) > .30); f.pal[I[gap]] = self.R_gap[(hash3(*f.i[I[gap]].T, 6) * 2).astype(int)]          # the holes between the rings: not metal, or the game would draw them as bright as the rings
 
-    def mail(self, hem=.20, sleeve=.62, c=[102, 98, 92], doubled=True, patches=1, dags=True, rust=.3, seed=0, trim=LEA, amp=.005, bag=.013):
-        b = self.b; self.R_mail = b.ramp("mail", c, "mail", .55, .36, 5); self.R_rust = b.ramp("mailrust", [80, 68, 60], "mail", .15, .3, 2); self.rust = rust; T = b.ramp(f"trim{trim[0]}", trim, "leather", .1, .22); hemy = self.y_knee + hem * self.H; rg = np.random.default_rng(seed + b.seed + 40); P = [(rg.uniform(-.25, .25), rg.uniform(self.y_waist + .06, self.y_arm - .06), rg.uniform(.012, .020)) for _ in range(patches)]; Br = b.ramp("mailbronze", [150, 128, 88], "mail", .5, .3)
+    def mail(self, hem=.20, sleeve=.62, c=[74, 74, 73], doubled=True, patches=1, dags=True, rust=.3, seed=0, trim=LEA, amp=.005, bag=.013):
+        b = self.b; self.R_mail = b.ramp("mail", c, "mail", .55, .36, 5); self.R_gap = b.ramp("mailgap", [72, 68, 64], "leather", .1, .18, 2); self.R_rust = b.ramp("mailrust", [80, 68, 60], "mail", .15, .3, 2); self.rust = rust; T = b.ramp(f"trim{trim[0]}", trim, "leather", .1, .22); hemy = self.y_knee + hem * self.H; rg = np.random.default_rng(seed + b.seed + 40); P = [(rg.uniform(-.25, .25), rg.uniform(self.y_waist + .06, self.y_arm - .06), rg.uniform(.012, .020)) for _ in range(patches)]; Br = b.ramp("mailbronze", [150, 128, 88], "mail", .5, .3)
 
         def paint(f, I, u, v, F, part, e):
             self.rings(f, I, u, v, F)
@@ -300,13 +301,13 @@ class Gear:
 
         def paint(f, I, u, v, F, part, e):
             row = np.floor(v / sz); w = sz * .78; cu = u / w + .5 * (row % 2); col = np.floor(cu); y = (v / sz) % 1; x = np.abs(cu % 1 - .5); r = hash3(row.astype(int), col.astype(int), row.astype(int) * 0, seed + 3); kind = (row % 3 == 1).astype(int) if c2 else (r > .88).astype(int); q = .50 + .18 * (y < .4) + .22 * (r * 3 % 1 - .5) + .16 * (F - .4); f.pal[I] = np.array(A)[kind, np.clip((q * 5).astype(int), 0, 4)]; gone = r < .012; f.pal[I[gone]] = T[0]
-            f.pal[I[(y < .2) & (x < .40)]] = A[0][3]; f.pal[I[(y > .82) | (y < .22) & (x > .36)]] = A[0][0]; f.pal[I[(x > .43) & (y < .85)]] = A[0][0]; m = e < (.010 if part != "skirt" else .012); f.pal[I[m]] = T[1 + (hash3(*f.i[I[m]].T, 2) * 2).astype(int)]
+            f.pal[I[(y < .2) & (x < .40)]] = A[0][3]; sh = (y > .80) | (y < .22) & (x > .36) | (x > .43) & (y < .85) & (r > .35); f.pal[I[sh]] = np.array(b.ramp("scalegap", [62, 54, 46], "leather", .1, .2, 2))[(r[sh] * 2).astype(int)]; m = e < (.010 if part != "skirt" else .012); f.pal[I[m]] = T[1 + (hash3(*f.i[I[m]].T, 2) * 2).astype(int)]
         base = Gear.lay
 
         def lay(f, I, M, h, pt, W=None, sheet=None): h = h + .0035 * (((f.y[I] if f.name != "x" else 0) / sz) % 1 < .5) * ~f.arm[I]; return base(self, f, I, M, h, pt, W, sheet)
         self.lay = lay; self.shirt(paint, hemy, sleeve, .0075, amp, .008, .016, seed + 3, .062, hemwave=.002, k=5, sheet=.0095, split=split); del self.lay
 
-    def segmentata(self, c=[108, 112, 118], rust=.35, seed=0, gone=()):
+    def segmentata(self, c=[112, 111, 108], rust=.35, seed=0, gone=()):
         """banded armour of the later kind: broad hoops on hidden straps, breast plates, shoulder guards that slide over each other"""
         b = self.b; S = b.ramp("plate", c, "plate", .55, .34, 5); Ru = b.ramp("platerust", [86, 64, 52], "plate", .15, .3, 3); Br = b.ramp("brass", BRASS, "bronze", .7, .26); lea = self.leather; w = self.y_waist - .035; top = self.y_chest + .175 * self.H; hh = .036
 
@@ -486,7 +487,7 @@ class Gear:
         """gallic: iron, eyebrows embossed, sloping neck guard. bars: the newer deep kind with crossed bars. cone: pointed, archers'. cavalry: embossed hair, small guard"""
         b = self.b; f = self.head
         if f is None: return
-        ey, hc = b.ey, b.hc; ds = f.ds; M = b.ramp("helm", c or [116, 120, 126], "plate" if (c or [0, 0, 1])[2] > 90 else "bronze", .65, .30, 5); Br = b.ramp(f"bronze{trim[0]}", trim, "bronze", .7, .28); Ru = b.ramp("helmrust", [84, 64, 52], "plate", .1, .3, 2); lea = self.leather; zz = f.z - hc[2]; a = np.arctan2(f.x, zz); y = f.y; W = b.wv(head=1)
+        ey, hc = b.ey, b.hc; ds = f.ds; M = b.ramp("helm", c or [116, 114, 110], "plate" if (c or [0, 0, 1])[2] > 90 else "bronze", .65, .30, 5); Br = b.ramp(f"bronze{trim[0]}", trim, "bronze", .7, .28); Ru = b.ramp("helmrust", [84, 64, 52], "plate", .1, .3, 2); lea = self.leather; zz = f.z - hc[2]; a = np.arctan2(f.x, zz); y = f.y; W = b.wv(head=1)
         deep = style in ("bars",); back = sstep(.02, -.06, zz); rim = ey + .030 - (.050 if not deep else .088) * back; f.pal[(y > rim - .006) & (f.d > 0) & (ds < .032) & (f.bone == 3)] = 0
         cone = np.zeros(len(y)) if style != "cone" else np.clip(y - ey - .055, 0, 1) * 0; H0 = .0135; hy = y - rim
 
@@ -514,7 +515,7 @@ class Gear:
         ng = .050 if style == "gallic" else .046 if deep else .026 if style == "cavalry" else 0
         if ng: slope = rim - .010 - .40 * np.clip(ds, 0, .1); reach = ng * sstep(.02, -.055, zz) + .008; g = (zz < .012) & (ds > .003) & (ds < reach); J = np.nonzero(g & (np.abs(y - slope) < .0062))[0]; metal(J); f.pal[J[(np.abs((ds[J] / .016) % 1 - .5) < .10) & (y[J] > slope[J])]] = b.line; f.put(J[ds[J] > reach[J] - .005], Br, .006, 114); metal(np.nonzero((zz < 0) & (ds > .003) & (ds < .0115) & (y > slope) & (y <= rim) & (f.pal == 0))[0])
         if style == "cone":                                                                   # a curtain of rings to the shoulders
-            self.R_mail = b.ramp("mail", [92, 95, 100], "mail", .55, .36, 5); self.R_rust = b.ramp("mailrust", [80, 68, 60], "mail", .15, .3, 2); self.rust = .3; I = np.nonzero((f.pal == 0) & (y <= rim + .004) & (y > b.neck[1] + .008) & (np.abs(a) > .95) & (f.D < .06) & (ds < .017 + .10 * np.clip(rim - y, 0, .2) + .004 * np.sin(a * 11)) & (ds > .003))[0]; self.rings(f, I, a[I] * .1, y[I], .5 + .5 * np.sin(a[I] * 11)); f.W[I] = b.wv(head=.75, chest=.25)
+            self.R_mail = b.ramp("mail", [84, 83, 81], "mail", .55, .36, 5); self.R_gap = b.ramp("mailgap", [72, 68, 64], "leather", .1, .18, 2); self.R_rust = b.ramp("mailrust", [80, 68, 60], "mail", .15, .3, 2); self.rust = .3; I = np.nonzero((f.pal == 0) & (y <= rim + .004) & (y > b.neck[1] + .008) & (np.abs(a) > .95) & (f.D < .06) & (ds < .017 + .10 * np.clip(rim - y, 0, .2) + .004 * np.sin(a * 11)) & (ds > .003))[0]; self.rings(f, I, a[I] * .1, y[I], .5 + .5 * np.sin(a[I] * 11)); f.W[I] = b.wv(head=.75, chest=.25)
         if cheeks:
             my = b.mouth[1]; full = 1.0 if deep else 0.0; edge = hc[2] + .064 + .012 * full - .030 * (1 - .6 * full) * np.exp(-((y - my) / .014) ** 2) - .034 * np.exp(-((y - ey) / .017) ** 2) - .3 * np.clip(my - .02 - y, 0, .05); ck = (f.ax > .02) & (f.z > hc[2] - .014 - .012 * full) & (f.z < edge) & (y <= rim + .004) & (y > my - .054) & (f.d > .0005) & (ds < .0125 + .003 * full) & (ds > -.012); J = np.nonzero(ck)[0]; J = J[(f.pal[J] == 0) | np.isin(f.pal[J], b.hair)]; metal(J); e = edge[J]; f.pal[J[(np.abs(f.z[J] - e) < .0030) | (f.z[J] < hc[2] - .010 - .012 * full)]] = M[0]; f.put(J[(np.abs(f.z[J] - e + .0075) < .0026)], Br, .005, 117); f.put(J[(np.hypot(f.z[J] - hc[2] - .022, y[J] - my - .012) < .0075)], Br, .005, 118)
             for sx in (-1, 1): t = np.linspace(0, 1, 20)[:, None]; b._stamp(f, b.chin + [sx * .045, .012, -.030] + t * [-sx * .043, -.024, .010], np.full(20, .0036), t[:, 0], .5, lea, W, False, False)
@@ -538,9 +539,11 @@ class Gear:
         else:
             for sx in (-1, 1): p = np.array([sx * .094, b.ey + .045, hc[2] - .002]); n = 9; b.strands(np.repeat([p], n, 0), np.stack([rg.normal(size=n) * .10 + sx * .18, np.ones(n), rg.normal(size=n) * .22 - .15], 1), .085 + .03 * rg.random(n), .0050, .0034, R, ["head"], 0, wave=.05, W=b.wv(head=1), clear=0)
 
-    def face_iron(self, c=[168, 150, 96]):
+    def face_iron(self, c=[136, 135, 133]):
         """a cavalry parade mask: a calm metal face with slits, worn into a real fight"""
-        b = self.b; f = self.head; M = b.ramp("facemask", c, "bronze", .7, .26, 5); Q = f.Q; x, y = np.abs(Q[:, 0]), Q[:, 1]; reg = (Q[:, 2] > .055) & (y > .612) & (y < .775) & (f.bone == 3) & (f.d < .0125) & (f.d > -.001); hole = (((x - .031) / .0125) ** 2 + ((y - .7285) / .0036) ** 2 < 1) | (x < .015) & (np.abs(y - .661) < .0022); f.pal[reg & ~hole & (f.d >= 0)] = 0; J = np.nonzero(reg & ~hole & (f.pal == 0))[0]; f.put(J, M, .014, 120, .08); qx, qy = x[J], y[J]
+        b = self.b; f = self.head; M = b.ramp("facemask", c, "plate", .7, .30, 5); Q = f.Q; x, y = np.abs(Q[:, 0]), Q[:, 1]; reg = (Q[:, 2] > .055) & (y > .612) & (y < .775) & (f.bone == 3) & (f.d < .0125) & (f.d > -.001); hole = (((x - .031) / .0125) ** 2 + ((y - .7285) / .0050) ** 2 < 1) | (x < .017) & (np.abs(y - .661) < .0026); f.pal[reg & ~hole & (f.d >= 0)] = 0; J = np.nonzero(reg & ~hole & (f.pal == 0))[0]; f.put(J, M, .014, 120, .08); qx, qy = x[J], y[J]
+        # the game draws every bare metal equally bright, so hollows are painted in tarnish, which is not metal
+        Ta = b.ramp("tarnish", [66, 62, 54], "leather", .15, .3, 4); bl = lambda a, h, rx, ry: np.exp(-(((qx - a) / rx) ** 2 + ((qy - h) / ry) ** 2)); sh = 1.0 * bl(.031, .7285, .021, .012) + .9 * bl(.0185, .700, .006, .020) + .8 * bl(.0, .680, .016, .005) + .7 * bl(.028, .672, .006, .016) + .9 * bl(0, .661, .026, .0045) + .7 * bl(0, .645, .016, .005) + .8 * bl(.078, .690, .016, .05) + .6 * bl(0, .616, .05, .010) + .5 * (noise(f.P[J], .012, 31) - .5) + .5 * (hash3(*f.i[J].T, 8) - .5); m = sh > .52; f.put(J[m], Ta, .008, 32); ey_ = np.nonzero(((x - .031) / .0125) ** 2 + ((y - .7285) / .0050) ** 2 < 1)[0]; ey_ = ey_[(Q[ey_, 2] > .10) & (f.pal[ey_] > 0)]; f.pal[ey_] = b.line
         f.pal[J[(np.abs(((qx - .031) / .0165) ** 2 + ((qy - .7285) / .0072) ** 2 - 1) < .32)]] = b.line; br = np.abs(qy - .749 - .0055 * np.sin((qx - .01) / .044 * 3.1)); f.pal[J[(br < .0022) & (qx > .010) & (qx < .054)]] = b.line; f.pal[J[(qx > .075) & (np.abs(qy % .010 - .005) < .0014)]] = b.line; f.pal[J[(qy > .765) & (np.sin(qx * 420) * np.sin(qy * 520) > .35)]] = b.line; f.W[J] = b.wv(head=1)
 
     def cap(self, style="felt", c=[120, 96, 70], trim=None, seed=0):
@@ -627,10 +630,10 @@ class Gear:
         b = self.b; f = self.head; Rm = b.ramp("antler", c, "horn", .1, .36, 5); rg = np.random.default_rng(seed + 8); W = b.wv(head=1); hc = b.hc
         for sx in (-1, 1):
             K = np.array([[.040, -.022, .010], [.062, .045, -.012], [.115, .120, -.050], [.165, .200, -.060], [.180, .285, -.025], [.160, .350, .020]]) * size; K[:, 0] *= sx; K += [0, b.top, hc[2]]; K += rg.normal(size=K.shape) * .006 * np.linspace(0, 1, 6)[:, None]; t = np.linspace(0, 5, 160); L = np.stack([ndi.map_coordinates(K[:, k], [t], order=2, mode="nearest") for k in range(3)], 1); n = 160 if not (broken and sx > 0) else 118
-            tone = .45 + .25 * (np.sin(t * 40) > .3); b._stamp(f, L[:n], (.0125 - .0065 * t / 5)[:n] * size ** .5, t[:n] / 5, tone[:n], Rm, W, True, False)
+            tone = .45 + .25 * (np.sin(t * 40) > .3); b._stamp(f, L[:n], (.0170 - .0080 * t / 5)[:n] * size ** .5, t[:n] / 5, tone[:n], Rm, W, True, False)
             for k, d, ln in ((14, (.15, .10, 1.0), .105), (40, (.1, .35, .9), .085), (84, (.25, .75, .7), .100), (118, (.7, .7, .1), .075), (138, (-.5, .8, .35), .065)):
                 if k >= n: continue
-                q = np.linspace(0, 1, 44)[:, None]; dv = unit(np.array([d[0] * sx, d[1], d[2]])); b._stamp(f, L[k] + q * dv * ln * size + q ** 2 * np.array([0, .035, -.01]) * size, (.0088 - .0050 * q[:, 0]) * size ** .5, q[:, 0], .45 + .35 * q[:, 0], Rm, W, True, False)
+                q = np.linspace(0, 1, 44)[:, None]; dv = unit(np.array([d[0] * sx, d[1], d[2]])); b._stamp(f, L[k] + q * dv * ln * size + q ** 2 * np.array([0, .035, -.01]) * size, (.0122 - .0068 * q[:, 0]) * size ** .5, q[:, 0], .45 + .35 * q[:, 0], Rm, W, True, False)
         self.lash(c=[112, 84, 58])
 
     def lash(self, c, y=.075):
