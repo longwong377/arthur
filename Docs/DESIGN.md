@@ -143,3 +143,12 @@ Section 9: "Muscles drive a physical skeleton that balances, stumbles, braces, a
 - Which control scheme should be the first one a new player meets?
 - Are fights the right length? Computer duels last 20 to 40 seconds.
 - Is a wound that costs you the fight ten seconds later exciting, or unfair?
+
+## The command view (sections 7.2, 19, 5.3, 5.4, 4.1, 6.2, 6.3)
+
+- "It shows only what your people know." (7.2) Every figure comes from `LampWeek.read(what, side)`. A belief about the enemy carries who said it and how old it is; talk without a witness is marked "only talk".
+- "Alone, you can slow or pause time there." (7.2) Time stands still until you ask for an hour, for the hours until something needs you, or for the hours until dusk.
+- "clear, quick, and calm, with jobs, areas, stores, and people a click or two away" (19). Six leaves on one slate; what waits for an answer and what just happened never leave the screen. Areas are not on it yet.
+- "The four things that decide everything" (5.3) stand at the top: people, food, materials, morale.
+- "Rank decides how much of the place you run" (5.4). The view offers everything and the simulation refuses in plain words. Someone who is not in command speaks up for a plan, offers to go, or takes their own eight.
+- Own idea: the eight days are scratches on the slate, as "Romans scratch the days into the wall" (3.1), and the hours are lamplit or woad blue. It helps running the place and the night: you see how much light is left without reading.
