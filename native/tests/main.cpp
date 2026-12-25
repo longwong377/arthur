@@ -3,6 +3,7 @@
 #include "build.h"
 #include <array>
 #include <chrono>
+#include <array>
 #include <cstdarg>
 #include <cstdio>
 #include <fstream>

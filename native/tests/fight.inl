@@ -28,4 +28,5 @@ static void t_why(int a, int b) { std::map<std::string, int> n; std::map<std::st
   std::vector<std::pair<float, std::string>> v; for (auto &q : lost) v.push_back({q.second, q.first}); std::sort(v.rbegin(), v.rend()); for (auto &q : v) printf("  %4d times %6.0f cm2  %s\n", n[q.second], q.first, q.second.c_str()); printf("WHY won %d lost %d undecided %d\n", win, loss, none); }
 
 #include "hands.inl"
-static void fightTests(const std::string &t, int a, int b) { (void)a; (void)b; if (t == "aim") t_aim(); if (t == "why") t_why(a, b); if (t == "hands") t_hands(); if (t == "point") t_point(); if (t == "poke") t_poke(); if (t == "worth") t_worth(); }
+#include "styles.inl"
+static void fightTests(const std::string &t, int a, int b) { (void)a; (void)b; if (t == "aim") t_aim(); if (t == "why") t_why(a, b); if (t == "hands") t_hands(); if (t == "ways") t_ways(a, b); if (t == "styles") t_styles(a, b); if (t == "point") t_point(); if (t == "poke") t_poke(); if (t == "worth") t_worth(); }
