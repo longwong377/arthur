@@ -193,8 +193,8 @@ def brazier():
 
 
 def dummy():
-    t = Thing(.012); S = ("straw", [204, 168, 92], "straw", 0., .26); t.add(box("post", (.09, 1.15, .09), (0, .55, 0)), WOOD, .03); t.add(box("arm", (1.15, .06, .06), (0, 1.36, 0)), WOOD, .03)
-    st = lambda Q, c, r, l, t: np.where(np.abs(np.sin(Q[:, 1] * 24)) < .13, t.pal.ramp(*LEA)[1], np.where(patch(Q * [1, .22, 1], .012, 4) > .86, r[0], c)); t.add(lathe("torso", [(.13, .82), (.19, .9), (.21, 1.2), (.23, 1.42), (.12, 1.5)], 22), S, .012, 0, st); t.add(lathe("head", [(.05, 1.49), (.115, 1.56), (.13, 1.68), (.10, 1.79), (.03, 1.83)], 20), S, .012, .08, st); return t.build(dict(kind="prop", rooted=1, mass=40))
+    t = Thing(.012); S = ("straw", [204, 168, 92], "straw", 0., .26); ROPE = ("rope", [112, 78, 42], "straw", 0., .2); t.add(box("post", (.09, 1.75, .09), (0, .85, 0)), WOOD, .03); t.add(box("arm", (1.15, .06, .06), (0, 1.36, 0)), WOOD, .03)
+    st = lambda Q, c, r, l, t: np.where(np.abs(np.sin(Q[:, 1] * 24)) < .13, t.pal.ramp(*ROPE)[1], np.where(patch(Q * [1, .22, 1], .012, 4) > .86, r[0], c)); t.add(lathe("torso", [(.13, .82), (.19, .9), (.21, 1.2), (.23, 1.42), (.12, 1.5)], 22), S, .012, 0, st); t.add(lathe("head", [(.05, 1.49), (.115, 1.56), (.13, 1.68), (.10, 1.79), (.03, 1.83)], 20), S, .012, .08, st); return t.build(dict(kind="prop", rooted=1, mass=40))
 
 
 ALL = dict(gladius=lambda: sword("gladius"), spatha=lambda: sword("spatha"), longsword=lambda: sword("longsword"), spear=lambda: spear(False), rattle_spear=lambda: spear(True), shield_oval=lambda: shield("oval"), shield_scutum=lambda: shield("scutum"), shield_north=lambda: shield("north"), barrel=barrel, crate=crate, pot=pot, stool=stool, brazier=brazier, dummy=dummy)

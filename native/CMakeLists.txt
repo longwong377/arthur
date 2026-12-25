@@ -41,6 +41,7 @@ target_compile_options(lamp_sim PRIVATE -O3 -fno-exceptions -fno-rtti -Wall -Wno
 if(LAMP_TESTS)
   file(GLOB TEST_SRC CONFIGURE_DEPENDS tests/*.cpp)
   add_executable(lamp_tests ${TEST_SRC})
+  target_compile_definitions(lamp_sim PRIVATE LAMP_TESTS)
   target_link_libraries(lamp_tests PRIVATE lamp_sim)
   target_compile_options(lamp_tests PRIVATE -O2 -fno-rtti)
 endif()
