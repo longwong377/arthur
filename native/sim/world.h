@@ -11,7 +11,7 @@ namespace lamp {
 using JPH::Body; using JPH::Ref; using JPH::Quat;
 constexpr float DT = 1.f / 120.f;
 enum B { PELVIS, ABDOMEN, CHEST, HEAD, UARM_L, FARM_L, HAND_L, UARM_R, FARM_R, HAND_R, THIGH_L, SHIN_L, FOOT_L, THIGH_R, SHIN_R, FOOT_R, NB };
-enum Ev { EV_SWING, EV_CLASH, EV_CUT, EV_SLAP, EV_ARMOR, EV_SHIELD, EV_STEP, EV_FALL, EV_DEATH, EV_SEVER, EV_BREAK, EV_THUMP, EV_KICK, EV_THRUST, EV_WORLD, EV_GETUP, EV_DROP, EV_GATE, EV_FIRE, EV_SHOUT, EV_BELL, EV_GONE, EV_GRAB, EV_SLIP, EV_TRIP, EV_STOMP, EV_SHOVE, EV_LODGE, EV_FREE, EV_RATTLE, EV_LOOSE, EV_HURL, EV_STICK, EV_POUR, EV_SCALD };
+enum Ev { EV_SWING, EV_CLASH, EV_CUT, EV_SLAP, EV_ARMOR, EV_SHIELD, EV_STEP, EV_FALL, EV_DEATH, EV_SEVER, EV_BREAK, EV_THUMP, EV_KICK, EV_THRUST, EV_WORLD, EV_GETUP, EV_DROP, EV_GATE, EV_FIRE, EV_SHOUT, EV_BELL, EV_GONE, EV_GRAB, EV_SLIP, EV_TRIP, EV_STOMP, EV_SHOVE, EV_LODGE, EV_FREE, EV_RATTLE, EV_LOOSE, EV_HURL, EV_STICK, EV_POUR, EV_SCALD, EV_HILT, EV_BUTT, EV_BITE, EV_GOUGE, EV_CHOKE, EV_SNAP, EV_TACKLE, EV_LEAP };
 struct Event { int type; Vec3 p, d; float e; int a, b, mat, bone; float t; };
 struct V2 { float x = 0, y = 0; V2() {} V2(float a, float b) : x(a), y(b) {} V2 operator+(V2 o) const { return {x + o.x, y + o.y}; } V2 operator-(V2 o) const { return {x - o.x, y - o.y}; } V2 operator*(float s) const { return {x * s, y * s}; } float len() const { return std::sqrt(x * x + y * y); } V2 norm() const { float l = len(); return l > 1e-6f ? V2(x / l, y / l) : V2(0, -1); } };
 
@@ -25,7 +25,7 @@ struct Obj {                                // anything made of voxels
   int kind = 0;                             // 0 prop, 1 person, 2 weapon, 3 shield or bow, 4 building, 5 ladder, 6 gate leaf, 7 ram, 8 timber (rooted: built into something), 9 arrow or shot
   int gate = -1; int who = -1, since = -1; // whose remains these are, by their number in the week; since: the hour it came to lie here
   bool alive = true, rooted = false; float radius = 1; Vec3 centre; int parentObj = -1;
-  float base = 0, tip = 0, width = 0, thick = 0, point = 1, edges = 2, mass = 1; Vec3 pa, pb; bool havePrev = false;
+  float base = 0, tip = 0, width = 0, thick = 0, point = 1, edges = 2, mass = 1, gy = 0; bool flip = false; /* held the other way round, and where along it */ Vec3 pa, pb; bool havePrev = false;
   std::vector<Ref<JPH::Constraint>> joints;
   Vec3 pp[16]; Quat pq[16]; bool hasPrev = false; SkinPose pose() const; SkinPose poseAt(float a) const; // between the last two steps
 };
@@ -44,19 +44,20 @@ struct Intent {                             // the only way anyone, human or not
   bool grab = false; V2 grabAt, haul;       // held: the empty left hand takes hold of what lies nearest that line (same terms as centre) and keeps it; haul drags it: x to the right, y away from you
   bool trip = false, stomp = false;         // the right foot: hook a leg away; come down on whoever is lying there
   int task = 0; float low = 0;               // what the hands are busy with when they are not fighting (enum Busy), and how far down he works, 0 to 1
+  int manner = 0; bool leap = false;         // manner: 1 both hands on the weapon (on a sword, the left takes the blade), 2 the sword turned round and held by the blade. leap: off the ground, with whatever speed he has
   int cast = 0; bool howl = false, rattle = false;
   bool hurl = false; int change = 0; Vec3 mark{0, 0, 0}; bool marked = false, lob = false; /* lob: allow for the fall for me (help, 8.1) */ // hurl: held, whatever is in the right hand is drawn back to be thrown, and let go it flies. With a bow or a sling aim does that. mark: the very place it is meant for. change: reach for something else, 1 whatever comes next, 2 to shoot or throw, 3 to fight with // cast: open the hand, 1 the shield (which frees it to grab), 2 the weapon
 };
 struct Wound { int bone; Vec3 bind, nrm; float flow, area; bool artery; float t; };
 struct Swing { int type = 0, phase = 0; float t = 0, s = 0; V2 dir, centre, from; float power = 1, err = 0; bool hit = false; float wind = 0; bool held = false; }; // wind: how long this one takes to draw back
-struct Hold { Body *b = nullptr; Ref<JPH::Constraint> k; int kind = 0; float t = 0, load = 0, force = 0; Vec3 at{0, 0, 0}, to{0, 0, 0}; bool reaching = false; }; // a hand on something, or a blade stuck in it. kind: 1 limb, 2 shield, 3 weapon, 4 clothes and straps, 5 hair or helmet; at: the place, in that body's own frame; to: where the hand is going
+struct Hold { Body *b = nullptr; Ref<JPH::Constraint> k; int kind = 0; float t = 0, load = 0, force = 0; Vec3 at{0, 0, 0}, to{0, 0, 0}; bool reaching = false; }; // a hand on something, or a blade stuck in it. kind: 1 limb, 2 shield, 3 weapon, 4 clothes and straps, 5 hair or helmet, 6 an arm round the neck; at: the place, in that body's own frame; to: where the hand is going
 
 enum At { T_FACE, T_NECK, T_CHEST, T_BELLY, T_ARMR, T_FORER, T_HANDR, T_ARML, T_FOREL, T_THIGHL, T_THIGHR, T_SHINL, T_SHINR, NT }; // where a blow can be sent
 struct Style {                              // a way of fighting: what someone tends to do, never what he can do (game/data/styles.json)
   std::string name = "soldier"; float gap = .12f, press = .5f, circle = .35f; // how far outside his enemy's reach he waits, how much he walks at him, how much he goes round him
   float thrust = .5f, low = .4f, wide = .5f, board = 0, power = 1, tempo = 1; // what he strikes with and at; board: blows meant for the shield itself
   float feint = .2f, kick = .2f, bash = .2f, step = .5f, combo = .5f;         // step: gives ground rather than block
-  float grab = 0, trip = 0, stomp = .3f, rush = 0, howl = 0, rattle = 0; bool guard = true; std::string kit, note; void load(const Json &j); // rush: comes in at a run, and with the others; howl and rattle: works on the nerves first
+  float grab = 0, trip = 0, stomp = .3f, rush = 0, howl = 0, rattle = 0, tackle = 0, leap = 0, half = 0; bool guard = true; std::string kit, note; void load(const Json &j); // rush: comes in at a run, and with the others; howl and rattle: works on the nerves first
 };
 enum Cue { CUE_DRAW, CUE_SHOVE, CUE_HOLD, CUE_PRESSED, CUE_BUSY, NCUE }; // what a partner's body shows: he draws back; he shoves or kicks the man; he has hold of him; he is the one being struck at; he keeps his man's face, so that man's side is to me
 enum Answer { ANS_STRIKE, ANS_SEIZE };       // go in on that man now, from where I stand; take hold of him
@@ -82,7 +83,8 @@ struct Fighter {
   float gnd = -99, flo = 0, flo0 = 0, gv = 0, air = 0, ladderT = -9, lastPush = -9, fell = -9; bool lame = false; Hold hold, lodge;
   int shot = -1, shots = 0, nocked = -1, changing = -1; float draw = 0, drawT = 0, loadT = 0, whirl = 0, spin = 0, hurl = 0, hurlT = 9, hurlP = 0, changeT = 0, farUp = 0, shaky = 0; Vec3 string{0, 0, 0}; /* shooting and throwing (missile.inl): what flies and how much of it is left, the one on the string, what he is reaching for; draw: 0 to 1; farUp: how far the arms have come up to it; string: where the fingers are */
   int tipping = -1, winding = -1; float tipT = 0, scald = 0, scaldT = -9; int load = -1, puts[2] = {-1, -1}; float heldFor = 0, loadGoT = 0, putT = -1, crushT = -9, crushE = 0; bool loadUp = false, loadGo = false; Vec3 loadV{0, 0, 0}; /* a stone in both hands (heave.inl), and what he hung on himself to have them free */
-  int taking = -1; float takeT = 0; int footDo = 0, heldBy = -1, heldHow = 0; float flow = 0, peril = 0, awe = 0, fame = 0, goodT = -9, steady = -9, dogged = 0; int aweOf = -1, wasPhase = 0; /* nerve.inl: how cleanly it has gone, in how much danger, for this one; how far this one is cowed, and by whom; what is told of them, 0 to 1; until when nothing cows them; and how little they care anyway */ float heldT = -9, fear = 0, lungs = 0, howlT = 9, shook = 0; /* footDo: 0 kick, 1 trip, 2 stomp; lungs: where in a breath he is, under half he is drawing it in; shook: how hard he is being dragged; gnd: the ground under the feet; lame: will not stand again tonight */ int pushedBy = -1;
+  int taking = -1; float takeT = 0; Ref<JPH::Constraint> both; bool toWeapon = false, hiltHit = false, buttHit = false; Vec3 onWeapon{0, 0, 0}; int tooClose = -1, neck = -1; float hiltT = 9, buttT = 9, leapT = 9, turnT = 9, lungeT = 9, neckT = -9, choke = 0, outT = 0, blindT = -9; /* close.inl: the left hand on the weapon; who the hilt or fist is for; whose neck the arm goes round; how long he has had no air; how long he will lie senseless; until when he cannot see */
+  int footDo = 0, heldBy = -1, heldHow = 0; float flow = 0, peril = 0, awe = 0, fame = 0, goodT = -9, steady = -9, dogged = 0; int aweOf = -1, wasPhase = 0; /* nerve.inl: how cleanly it has gone, in how much danger, for this one; how far this one is cowed, and by whom; what is told of them, 0 to 1; until when nothing cows them; and how little they care anyway */ float heldT = -9, fear = 0, lungs = 0, howlT = 9, shook = 0; /* footDo: 0 kick, 1 trip, 2 stomp; lungs: where in a breath he is, under half he is drawing it in; shook: how hard he is being dragged; gnd: the ground under the feet; lame: will not stand again tonight */ int pushedBy = -1;
 };
 struct Gate { std::string name; Vec3 at; int leaf[2] = {-1, -1}; int inward = -1; float bar = 0, barMax = 6500; bool barred = true; };
 struct Haul { int obj = -1, n = 0; Vec3 grip[6]; int man[6] = {-1, -1, -1, -1, -1, -1}; int mode = 0; Vec3 foot, top; float t = 0; bool back = false; float still = 0; }; // 0 carried or lying, 1 being raised, 2 standing
@@ -123,6 +125,7 @@ public:
   float ray(Vec3 a, Vec3 d, Vec3 *n = nullptr, int *obj = nullptr) const; bool way(Vec3 a, Vec3 d) const; void put(Fighter &f, Vec3 p); /* lifts a person and what they hold to another place */ /* room for the shoulders */ bool ends(const Obj &o, Vec3 &foot, Vec3 &top) const;
   int addGate(int leaf, Vec3 mid, float w, int inward, const std::string &name); float gateOpen(int g) const; void unbar(int g, bool broken); bool rebar(int g); void hurtGate(int leaf, float E, Vec3 p); void swingGate(int g, float dir, float force);
   int addLong(int model, int kind, Vec3 pos, Quat rot); void letGoWall(Fighter &f, bool lost);
+  void unhand(Fighter &f); void second(Fighter &f); void turnBlade(Fighter &f, bool over); void upend(Obj &w, bool over); void closeIn(Fighter &f, float legsOk); void fromBelow(Fighter &f); void wring(Fighter &f, Fighter &v, float ql, Vec3 way); void hit(Fighter &f, Fighter &v, int bone, float m, float sp, Vec3 p, Vec3 d, int kind, float hard); float helm(const Fighter &f); Fighter *nearest(const Fighter &f, float far, bool lying); // close.inl
   void release(Fighter &f); void freeBlade(Fighter &f); bool inhaling(const Fighter &f) const { return f.lungs < .5f; }
   void practise(int man, int partner, int cue, int answer, float amount); // a morning in the yard: amount 0..1 of what there is left to learn
   std::vector<Style> styles{Style()}; void loadStyles(const Json &j); int style(const std::string &name) const; void manner(int man, const std::string &style); // ways of fighting; the first is the plain soldier
