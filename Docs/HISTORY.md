@@ -400,6 +400,9 @@ From *Celtic Personal Names of Roman Britain* (CPNRB) [P] unless noted. "North" 
 - **Brica, Senna, Vindex, Marus, Iarhai**: excellent. **Cornelia, Philon**: fine. **Dacus**: a barracks nickname only; such a man needs a real name too, such as Dida or Decibalus.
 - **Cunomar, Taran, Old Mori**: sound right, but constructed. Morirex or Annamoris would be attested bases for Mori.
 
+### 7.4 Names the seeds build
+About 100 Briton warriors need more names than the lists above hold. The rest are **Invented**: a first part seen in attested names (Cuno-, Vindo-, Catu-, Mori-, Rio-, Mapo-, Matu-, Vepo-, Seno-, Dubno-, Riano-, Vello-, Tanco-, Loverno-, Vino-, Annamo-) with an ending seen in them (-vendus, -moltus, -barrus, -genus, -rix, -vassus, -mandus, -morucus; for women -mara, -cuna, -vinda, -vara, -vinna, -riga). Some may by chance be real; most are recorded nowhere. They need a linguist. The lists are in `game/data/names.json`. Clan names (such as the Otter clan) are invented too.
+
 ## 8. What we must not say or show
 **Words**
 
