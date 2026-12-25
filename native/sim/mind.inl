@@ -1,31 +1,116 @@
 // A fighter who isn't you: what he sees, what he decides, how he aims. Part of world.cpp.
-// Hands know where they are: the way to point so that the blade passes through a place in the world.
-V2 World::aimAt(const Fighter &f, Vec3 x, int type, float &along) const {
-  const Obj &o = *f.body; const Model &m = *o.model; if (!o.body[PELVIS] || !f.weapon) { along = 0; return V2(); } const float L = f.weapon->tip;
-  Vec3 pp = Vec3(o.body[PELVIS]->GetCenterOfMassPosition()), q = m.bones[UARM_R].head - o.com[PELVIS]; float ext = type == 2 ? .62f : .50f, base = f.shield ? .30f : .12f; V2 p; Vec3 F = fwd(f.yaw), R = rgt(f.yaw);
-  for (int i = 0; i < 9; ++i) { float tw = type == 2 ? base - .75f : base + .42f * clampf(p.x, -1.6f, 1.6f), y = f.yaw - tw * .8f; Vec3 S = pp - rgt(y) * q.GetX() + Vec3(0, q.GetY(), 0) + fwd(y) * q.GetZ() + F * .07f; // the shoulder, once the hips have turned
-    V2 hp = p * .62f; float hl = hp.len(); if (hl > 1.45f) hp = hp * (1.45f / hl); Vec3 H = S + dirP(hp, f.yaw) * ext; if (p.x < 0) H += R * (p.x * .11f); if (L > 1) H += Vec3(0, -.08f, 0); Vec3 d = x - H; along = d.Length(); p = p * .3f + realP(d / std::max(.05f, along), f.yaw) * .7f; }
+// He moves his body through Intent alone, as you do. He sees late, and only what a body shows: where the blade is cocked,
+// where the eyes look, where the shield hangs. He is never told what the other man means to do.
+
+// ------------------------------------------------------------------ ways of fighting
+void Style::load(const Json &j) {
+  name = j["name"].str(); struct F { const char *k; float *v; } fs[] = {{"gap", &gap}, {"press", &press}, {"circle", &circle}, {"thrust", &thrust}, {"low", &low}, {"wide", &wide}, {"board", &board}, {"power", &power}, {"tempo", &tempo}, {"feint", &feint}, {"kick", &kick}, {"bash", &bash}, {"step", &step}, {"combo", &combo}, {"grab", &grab}, {"trip", &trip}, {"stomp", &stomp}, {"rush", &rush}, {"howl", &howl}, {"rattle", &rattle}};
+  for (auto &f : fs) *f.v = j[f.k].f(*f.v); if (j.has("guard")) guard = j["guard"].i() != 0;
+}
+void World::loadStyles(const Json &j) { for (auto &q : j["styles"].a) { Style s; s.load(q); int i = style(s.name); if (i >= 0) styles[i] = s; else styles.push_back(s); } }
+int World::style(const std::string &n) const { for (size_t i = 0; i < styles.size(); ++i) if (styles[i].name == n) return (int)i; return -1; }
+void World::manner(int man, const std::string &n) { int i = style(n); men[man]->bot.style = i < 0 ? 0 : i; }
+
+// ------------------------------------------------------------------ hands know where they are
+static void handAt(const Fighter &f, V2 p, int type, float ext, Vec3 &H, Vec3 &b) { // where the grip will be and where the blade will point, once the hips have turned
+  const Obj &o = *f.body; const Model &m = *o.model; Vec3 pp = Vec3(o.body[PELVIS]->GetCenterOfMassPosition()), q = m.bones[UARM_R].head - o.com[PELVIS]; float base = f.shield ? .30f : .12f, tw = type == 2 ? base - .75f : base + .42f * clampf(p.x, -1.6f, 1.6f), y = f.yaw - tw * .8f;
+  Vec3 S = pp - rgt(y) * q.GetX() + Vec3(0, q.GetY(), 0) + fwd(y) * q.GetZ() + fwd(f.yaw) * .07f; V2 hp = p * .62f; float hl = hp.len(); if (hl > 1.45f) hp = hp * (1.45f / hl); H = S + dirP(hp, f.yaw) * ext; if (p.x < 0) H += rgt(f.yaw) * (p.x * .11f); if (f.weapon && f.weapon->tip > 1) H += Vec3(0, -.08f, 0); b = dirP(p, f.yaw); }
+
+V2 World::aimAt(const Fighter &f, Vec3 x, int type, float &along) const { // the way to point so that the blade passes through a place in the world
+  if (!f.body->body[PELVIS] || !f.weapon) { along = 0; return V2(); } const float L = f.weapon->tip; V2 p; Vec3 H, b;
+  for (int i = 0; i < 9; ++i) { handAt(f, p, type, type == 2 ? .62f : .50f, H, b); Vec3 d = x - H; along = d.Length(); p = p * .3f + realP(d / std::max(.05f, along), f.yaw) * .7f; }
   if (type == 2 && L < 1) p = V2(p.x * 1.22f - .02f, p.y * 1.12f); /* a short thrust falls a little short of where it is sent: measured */ else if (type == 2) p.x -= .03f;
   return p; }
 
-void World::think(Fighter &f) {
-  Bot &b = f.bot; if (!b.on) return; Intent &in = f.in; in.attack = 0; in.kick = in.bash = in.guard = in.sprint = false; in.move = V2(); if (f.dead) return; auto rnd = [&]() { return (b.rng() % 10000) / 10000.f; };
-  if (b.led && (b.target < 0 || men[b.target]->dead)) { b.mem.clear(); return; } if (b.target < 0 || men[b.target]->dead) { float bd = 1e9; b.target = -1; for (auto &m : men) if (m->side != f.side && !m->dead) { float d = (m->body->centre - f.body->centre).Length(); if (d < bd) { bd = d; b.target = m->id; } } b.mem.clear(); } if (b.target < 0) return; Fighter &t = *men[b.target]; Vec3 tp = t.body->centre, me = f.body->centre;
-  b.mem.push_back({V2(tp.GetX(), tp.GetZ()), t.sw.dir, t.sw.centre, t.sw.phase, t.sw.type, t.sw.s, t.down, t.gp.x, t.gp.y}); int lag = (int)((.30f - .17f * b.skill) * 120); while ((int)b.mem.size() > lag) b.mem.pop_front(); const Bot::Seen &s = b.mem.front(); V2 d = s.pos - V2(me.GetX(), me.GetZ()); float dist = d.len(); in.yaw = std::atan2(d.x, d.y); V2 F = d.norm(), R(-F.y, F.x); // R: to my right
-  float reach = f.weapon ? .50f + f.weapon->tip * .92f : .7f; b.wait -= DT; b.guardT -= DT; b.combo -= b.combo > 0; if (b.passive) return; if (!f.weapon) { in.move = F * -1.f; in.guard = f.shield != nullptr; return; }
-  bool threat = (s.phase == 1 || s.phase == 2 || s.phase == 4) && dist < reach + .8f; bool hurt = f.breath < .25f || f.balance < .4f; float sl = 1 - b.skill;
-  // in and out of measure: press, then give ground, never just stand there
-  if (rnd() < (b.press ? .006f : .012f + .02f * b.aggression)) b.press = !b.press; if (hurt) b.press = false; if (s.down || t.stunned > .1f) b.press = true;
-  float want = b.press ? reach - .18f : reach + .45f; if (s.down) want -= .3f; float push = clampf((dist - want) * 3.f, -1, 1); in.move = F * push + R * (b.circle * (.2f + .4f * b.skill) * (dist < reach + 1 ? 1 : 0)); if (rnd() < .004f) b.circle = rnd() < .5f ? -1 : 1; if (dist > 5) in.sprint = b.aggression > .4f;
-  if (b.skill > .5f && threat && s.phase != 4 && f.sw.phase == 1 && f.sw.t < .13f && f.sw.type != 3 && !b.mem.empty() && rnd() < .22f * b.skill) { f.sw = Swing(); f.breath += .03f; b.plan = 0; b.wait = 0; }
-  if (threat && !f.sw.phase && b.plan <= 0) { b.plan = 1; bool read = rnd() < .12f + .92f * b.skill; float er = sl * 1.1f; /* face to face: their right is my left */ float am = .65f + .55f * b.skill; V2 g(s.dir.x * am - s.centre.x, s.dir.y * -.32f + s.centre.y * 1.4f); if (s.type == 2) g = V2(-s.centre.x - .2f, s.centre.y + .5f); /* measured: any lower and the point slides in over the rim */ if (!read) g = V2(rnd() * 2 - 1, rnd() * 2 - 1); in.guardAt = V2(clampf(g.x + (rnd() - .5f) * er, -1.1f, 1.1f), clampf(g.y + (rnd() - .5f) * er, -1.1f, 1.f)); b.guardT = read ? .45f + .15f * b.skill : .3f; b.wait = std::max(b.wait, .06f + .4f * sl); } if (s.phase == 0 || s.phase == 3) b.plan = 0;
-  if (b.skill > .5f && f.sw.phase == 3 && f.sw.t > .12f && t.stunned <= 0) { b.guardT = std::max(b.guardT, .22f); in.move = in.move + F * -.8f; }
-  if (b.skill > .5f && b.guardT <= 0 && !f.sw.phase && dist < reach + .9f && f.shield) { in.guard = true; in.guardAt = V2(-.08f, .35f); } /* trained men carry the shield up, not hanging */
-  if (b.guardT > 0) { in.guard = true; if (b.skill > .5f) in.move = in.move + F * (in.guardAt.y < -.35f ? -1.3f : -.6f); } /* a shield can't save the shins: give ground */
-  bool open = s.phase == 3 || s.down || (t.stunned > 0 && b.skill > .4f); float eager = b.aggression * (b.skill > .5f ? (open ? 16.f : 1.3f) : (open ? 9.f : 2.6f)) * (.45f + .8f * b.skill) * (hurt ? .3f : 1); bool range = dist < reach + (s.down ? .1f : .05f) + .1f * sl;
-  if (range && b.wait <= 0 && !f.sw.phase && f.breath > .15f && !(threat && !open && b.skill > .5f) && rnd() < eager * DT) {
-    float r = rnd(); in.power = (.75f + .4f * rnd()) * (.66f + .36f * b.skill); /* the untrained swing with the arm, not the hips */ in.edgeErr = (rnd() - .5f) * 2 * sl * 1.55f; b.guardT = 0; in.guard = false; float hi = t.shield ? .16f : -.05f, er = sl * .55f; bool careful = b.skill > .45f; if (r < .10f && f.breath > .4f && !s.down) { if (f.shield && rnd() < .55f) in.bash = true; else in.kick = true; b.wait = .45f; }
-    else if (r < (open && careful ? .55f : .36f) || f.weapon->tip > 1.1f) { in.attack = 2; in.centre = V2(careful ? .16f : 0, careful ? (rnd() < .5f ? .02f : -.62f) : -.15f) + V2((rnd() - .5f) * (.06f + er), (rnd() - .5f) * (.08f + er)); if (s.down) in.centre = V2(0, -.8f); if (careful && t.shield && !s.down) { bool low = s.guardY > -.12f; in.centre = V2(s.guard < -.1f ? -.10f : .18f, low ? -.74f : .17f) + V2((rnd() - .5f) * (.05f + er), (rnd() - .5f) * (.06f + er)); } b.wait = .25f + .5f * sl; }
-    else { float side = rnd() < .6f ? -1.f : 1.f; float where = careful ? (rnd() < .5f ? -.78f : rnd() < .8f ? hi : -.45f) : rnd() * .9f - .6f; if (careful && t.shield && rnd() < .85f) { where = s.guardY > -.12f ? -.80f : hi; side = s.guard < -.1f ? 1.f : -1.f; } if (s.down) where = -.95f; float y = where < -.6f ? -.12f : -.15f - .8f * rnd(); in.dir = V2(side, y).norm(); in.centre = V2((rnd() - .5f) * er, where + (rnd() - .5f) * er * .5f); in.attack = 1; b.wait = (rnd() < b.skill * .6f ? .02f : .4f) + .5f * sl * rnd(); } }
-}
+// ------------------------------------------------------------------ what a body shows
+struct Aim { int bone; float u, worth; };
+static const Aim AT[NT] = {{HEAD, .55f, 9}, {HEAD, -.12f, 9}, {CHEST, .60f, 6}, {ABDOMEN, .40f, 5}, {UARM_R, .60f, 4.5f}, {FARM_R, .50f, 4.5f}, {HAND_R, .50f, 3}, {UARM_L, .50f, 3.5f}, {FARM_L, .50f, 3}, {THIGH_L, .40f, 4.5f}, {THIGH_R, .40f, 4.5f}, {SHIN_L, .40f, 3}, {SHIN_R, .40f, 3}};
 
+const float *World::cover(const Obj &o) { // how much metal lies over each of those places, seen from the front: anyone can see that
+  auto &c = im->cover[o.model]; if (!c.empty()) return c.data(); c.assign(NT, 0); const Model &m = *o.model;
+  for (int t = 0; t < NT; ++t) { const Bone &b = m.bones[AT[t].bone]; Vec3 x = b.head + (b.tail - b.head) * AT[t].u; int hit = 0, metal = 0; for (int i = -3; i <= 3; ++i) for (int j = -3; j <= 3; ++j) { float best = -9; int mat = 0; for (auto &P : m.vol.parts) for (float z = x.GetZ() + .30f; z > x.GetZ() - .1f && z > best; z -= P.v) { int k = P.get((int)std::floor((x.GetX() + i * .012f) / P.v) - P.o[0], (int)std::floor((x.GetY() + j * .012f) / P.v) - P.o[1], (int)std::floor(z / P.v) - P.o[2]); if (k) { best = z; mat = m.pal[k].mat; break; } } if (best > -9) { ++hit; metal += mats.m[mat].cut > 3e5f; } } c[t] = hit ? metal / (float)hit : 0; }
+  return c.data(); }
+
+void World::see(Fighter &f, const Fighter &t) {
+  Bot::Seen &s = f.bot.mem[f.bot.seen++ % Bot::MEM]; const Obj &o = *t.body; const Model &m = *o.model; SkinPose ps_ = o.pose(); Vec3 U(0, 1, 0); s.at = o.body[PELVIS] ? Vec3(o.body[PELVIS]->GetCenterOfMassPosition()) : o.centre; s.vel = t.vel; s.yaw = t.yaw; s.has = 0;
+  for (int i = 0; i < NT; ++i) { const Bone &b = m.bones[AT[i].bone]; bool there = o.body[AT[i].bone] != nullptr; s.part[i] = ps_.m[there ? AT[i].bone : CHEST] * (b.head + (b.tail - b.head) * AT[i].u); if (there) s.has |= 1 << i; }
+  s.boardW = s.boardH = 0; s.guard = false; if (t.shield && t.shield->body[0]) { Mat44 q = t.shield->pose().m[0]; const Json &j = t.shield->model->meta; s.board = q * t.shield->com[0]; s.boardN = q.GetColumn3(2); s.boardU = q.GetColumn3(1); s.boardW = j["w"].f(.6f); s.boardH = j["h"].f(.8f); s.guard = t.in.guard; }
+  s.armed = t.weapon && t.weapon->body[0]; if (s.armed) { s.grip = t.weapon->pose().m[0] * Vec3::sZero(); s.tip = bladeTip(*t.weapon); s.blade = realP((s.tip - s.grip).Normalized(), t.yaw); }
+  Vec3 look = o.body[HEAD] ? o.body[HEAD]->GetRotation() * Vec3(0, 0, 1) : fwd(t.yaw); s.eyes = (.06f + std::asin(clampf(look.GetY(), -1, 1))) * 2; // where he looks, up or down, as the height of a blow
+  s.phase = t.sw.phase; s.type = t.sw.type == 2 ? 2 : 1; s.s = t.sw.t; s.down = t.down; s.reel = !t.down && (t.stunned > .08f || t.balance < .25f); }
+
+// does a straight line meet his shield, as it was seen
+static bool meets(const Bot::Seen &s, Vec3 a, Vec3 b) { if (s.boardW <= 0) return false; float x = (a - s.board).Dot(s.boardN), y = (b - s.board).Dot(s.boardN); if ((x > .03f) == (y > .03f)) return false; Vec3 p = a + (b - a) * (x / (x - y)) - s.board; float v = p.Dot(s.boardU), u = p.Dot(s.boardU.Cross(s.boardN)); return std::abs(u) < s.boardW * .5f + .03f && std::abs(v) < s.boardH * .5f + .03f; }
+
+// ------------------------------------------------------------------ where to strike: every blow he can think of, against what he can see
+Stroke World::choose(Fighter &f, const Bot::Seen &s, float care, bool now) {
+  Bot &b = f.bot; const Style &y = styles[b.style]; const float L = f.weapon->tip; const float *cov = cover(*men[b.target]->body); Stroke best; auto rnd = [&]() { return (b.rng() % 10000) / 10000.f; }; Vec3 F = fwd(f.yaw); bool spear = L > 1; (void)now;
+  static const V2 LINES[7] = {V2(-1, -.12f), V2(1, -.12f), V2(-.7f, -.7f), V2(.7f, -.7f), V2(-.12f, -1), V2(-.75f, .6f), V2(.75f, .6f)};
+  for (int t = 0; t < NT; ++t) { if (!(s.has >> t & 1)) continue; bool leg = t >= T_THIGHL; float worth = AT[t].worth * (leg ? .5f + 1.2f * y.low : 1); if (s.down) worth *= leg ? .4f : t <= T_CHEST ? 1.5f : .8f;
+    for (int type = spear ? 2 : 1; type <= 2; ++type) { float hit = type == 2 ? .30f : .40f; Vec3 rel = s.vel - f.vel; rel.SetY(0); float rl = rel.Length(); if (rl > 1.6f) rel *= 1.6f / rl; Vec3 x = s.part[t] + rel * (hit * .6f * care) - F * (type == 2 ? .12f : .08f); float al; V2 c = aimAt(f, x, type, al); if (c.len() > 2.1f) continue; float far = type == 2 ? 1.02f * L : .97f * L, ideal = type == 2 ? .85f * L : .78f * L;
+      float fit = al > far ? std::exp(-(al - far) * 5) : al < .35f * L ? .15f : 1 - .25f * std::min(1.f, std::abs(al - ideal) / (.5f * L)); float bite = 1 - cov[t] * (type == 2 ? .70f : .93f); float base = worth * bite * fit * (type == 2 ? .5f + y.thrust : 1.5f - y.thrust);
+      auto offer = [&](V2 dir, bool clear) { float q = base * (clear || rnd() > care ? 1 : .10f) * std::exp((rnd() - .5f) * 3.2f * (1.1f - care)); if (q > best.score) { best.type = type; best.where = t; best.dir = dir; best.centre = c; best.score = q; best.along = al; best.clear = clear; } };
+      if (type == 2) { Vec3 H, d; handAt(f, c, 2, .16f, H, d); bool ok = !meets(s, H, s.part[t]); offer(V2(-.7f, -.7f), ok); continue; }
+      for (V2 q : LINES) { V2 dir = q.norm(); if (leg && dir.y > .3f) continue; if (s.down && dir.y > -.3f) continue; bool ok = true; for (float k = -1.3f; k < .05f && ok; k += .26f) { Vec3 H, d; V2 p = c * (k < -.5f ? .8f : 1) + dir * k; handAt(f, p, 1, .36f + .17f * sstep(-1.3f, .1f, k), H, d); ok = !meets(s, H, H + d * std::min(al + .05f, L)); }
+        if (ok) for (auto &m : men) if (m->id != f.id && m->side == f.side && !m->dead && (m->body->centre - f.body->centre).Length() < 1.9f) for (float k = -1.3f; k < 1.f && ok; k += .3f) { Vec3 H, d; handAt(f, c + dir * k, 1, .5f, H, d); Vec3 g = m->body->centre - H; float a = clampf(g.Dot(d), 0, L); ok = (g - d * a).Length() > .30f; } // a friend stands in the way of that one
+        offer(dir, ok); } } }
+  return best; }
+
+// ------------------------------------------------------------------ the shield goes where the blow will come
+void World::parry(Fighter &f, const Bot::Seen &s) {
+  Bot &b = f.bot; Vec3 U(0, 1, 0), hip = Vec3(f.body->body[PELVIS]->GetCenterOfMassPosition()), F = fwd(f.yaw), P; const Model &m = *f.body->model; Mat44 cm = f.body->pose().m[CHEST]; Vec3 C = (cm * m.bones[UARM_L].head + cm * m.bones[UARM_R].head) * .5f;
+  if (s.type == 2) { Vec3 d = (s.tip - s.grip).Normalized(); float go = std::max(.05f, -d.Dot(F)), l = (hip + F * .28f - s.tip).Dot(-F) / go; P = s.tip + d * clampf(l, 0, 1.5f); } // straight down his blade
+  else { float e = clampf(s.eyes, -.9f, .6f); float h = hip.GetY() + .38f + (e < -.38f ? -.85f : e * .9f); P = Vec3(hip.GetX(), h, hip.GetZ()) + F * .2f; V2 from = s.phase == 2 ? s.blade * .5f : s.blade; float l = from.len(); if (l > .8f) from = from * (.8f / l); P += (rgt(s.yaw) * from.x + U * from.y) * .30f; } // from the side the blade is cocked, at the height the eyes give away
+  Vec3 q = P - C + U * .16f; V2 a = realP(q.NormalizedOr(F), f.yaw); f.in.guard = true; f.in.guardAt = V2(clampf(a.x / .7f + b.slip.x, -1.2f, 1.2f), clampf(a.y / .62f + b.slip.y, -1.2f, 1.f)); }
+
+// ------------------------------------------------------------------ deciding
+enum { PLAY_NONE, PLAY_STRIKE, PLAY_FEINT, PLAY_KICK, PLAY_BASH };
+void World::think(Fighter &f) {
+  Bot &b = f.bot; if (!b.on) return;
+#ifdef LAMP_TESTS
+  if (b.brain == 1) { thinkOld(f); return; }
+#endif
+  Intent &in = f.in; in.attack = 0; in.kick = in.bash = in.guard = in.sprint = in.pull = false; in.move = V2(); if (f.dead) return; auto rnd = [&]() { return (b.rng() % 10000) / 10000.f; };
+  if (b.led && (b.target < 0 || men[b.target]->dead)) { b.seen = 0; return; }
+  if (b.target < 0 || men[b.target]->dead) { float bd = 1e9; b.target = -1; for (auto &m : men) if (m->side != f.side && !m->dead) { float d = (m->body->centre - f.body->centre).Length() + (m->down ? .8f : 0); if (d < bd) { bd = d; b.target = m->id; } } b.seen = 0; }
+  if (b.target < 0) return; Fighter &t = *men[b.target]; see(f, t); const float skill = b.skill, sl = 1 - skill, disc = sstep(.25f, .75f, skill); const Style &y = styles[b.style];
+  int lag = std::min((int)((.30f - .17f * skill) * 120), std::min(b.seen, (int)Bot::MEM) - 1); const Bot::Seen &s = b.mem[(b.seen - 1 - lag) % Bot::MEM];
+  Vec3 me = f.body->body[PELVIS] ? Vec3(f.body->body[PELVIS]->GetCenterOfMassPosition()) : f.body->centre, his = s.at + s.vel * (lag * DT * .8f * skill); V2 d(his.GetX() - me.GetX(), his.GetZ() - me.GetZ()); float dist = d.len(); V2 F = d.norm(), R(-F.y, F.x); in.yaw = std::atan2(d.x, d.y);
+  b.wait -= DT; b.guardT -= DT; b.next -= DT; b.go -= DT; b.playT -= DT; b.stepT -= DT; b.thinkT -= DT; if (!f.sw.phase) in.centre = V2(); else if (b.masks) in.centre = V2(); /* trained eyes stay on the chest and give nothing away */
+  if (b.passive) return; if (!f.weapon) { in.move = F * -1.f; in.guard = f.shield != nullptr; return; } if (f.down) { b.go = 0; b.play = 0; return; }
+  const float L = f.weapon->tip, hisL = s.armed ? (s.tip - s.grip).Length() : 0; const float reachT = .74f + L * .92f, reachC = .64f + L * .80f, reach = L > 1 ? reachT : reachC + (reachT - reachC) * y.thrust, hisReach = s.armed ? .80f + hisL * .92f : .6f;
+  bool faces = fwd(s.yaw).Dot(Vec3(-F.x, 0, -F.y)) > .4f, wind = s.phase == 1 || s.phase == 4, threat = s.armed && !s.down && faces && (wind || s.phase == 2) && dist < hisReach + .35f, felt = time - b.felt > .05f + .14f * sl && time - b.felt < .40f; bool open = s.down || s.reel || (s.phase == 3 && s.s < .2f) || (felt && !wind); bool spent = f.breath < .25f || f.balance < .4f;
+  bool ready = !f.sw.phase || (f.sw.phase == 3 && f.sw.t > .11f && rnd() < .3f + .7f * skill);
+
+  // ---- his blow: seen, read, and answered once
+  if (!threat) b.plan = 0; else if (!b.plan) { b.plan = 1; b.read = rnd() < .12f + .92f * skill; float e = .10f + 1.0f * sl; b.slip = V2((rnd() - .5f) * e, (rnd() - .5f) * e); b.held = V2(rnd() * 2 - 1, rnd() * 2 - 1); b.back = rnd() < y.step * disc * 1.4f && dist > hisReach - .42f; b.guardT = b.read ? .30f : .25f; b.wait = std::max(b.wait, .35f * sl);
+    if (f.sw.phase == 1 && f.sw.t < .15f && rnd() < .7f * disc) { in.pull = true; b.go = 0; } }
+  if (y.guard && f.shield) { if (threat || b.guardT > 0) { if (b.read) parry(f, s); else { in.guard = true; in.guardAt = b.held; } } else if (rnd() < 1 && disc > .5f && dist < hisReach + 1.2f) { in.guard = true; in.guardAt = V2(-.05f, L > 1 ? .1f : .28f); } } // trained men carry the shield up
+  else if (threat && b.read) { in.guard = true; in.guardAt = V2(s.blade.x * -.6f, clampf(s.blade.y, -.5f, 1.f)); }
+
+  // ---- where to stand
+  if (rnd() < (b.press ? .006f : .012f + .02f * b.aggression)) b.press = !b.press; if (spent) b.press = false; if (s.down || s.reel) b.press = true; if (rnd() < .004f) b.circle = rnd() < .5f ? -1 : 1;
+  float loose = b.press ? reachC - .12f : reachC + .45f, wise = hisReach + y.gap; float want = loose + (wise - loose) * disc; if (b.go > 0) want = reach - .10f; if (open && !spent) want = reach - .08f;
+  if (s.down) { Vec3 x = s.part[T_CHEST]; V2 e(x.GetX() - me.GetX(), x.GetZ() - me.GetZ()); dist = e.len(); F = e.norm(); in.yaw = std::atan2(e.x, e.y); want = .30f + L * .45f; in.crouch = dist < want + .35f && disc > .3f; } else in.crouch = false;
+  float push = clampf((dist - want) * 3.f, -1, 1); in.move = F * push + R * (b.circle * y.circle * (.3f + skill) * (dist < reach + 1.2f && !s.down ? 1 : 0)); if (dist > hisReach + 2.5f) in.sprint = b.aggression > .4f;
+  if (threat && b.read) in.move = in.move + F * (b.back ? -2.f : -.5f * disc); if (disc > .5f && f.sw.phase == 3 && !open && dist < hisReach) in.move = in.move + F * -1.2f; // out again, before he answers
+  if (threat && !b.back && b.go > 0 && f.sw.phase != 2 && b.read) b.go = 0;
+
+  // ---- a feint in the air: did he fall for it?
+  if (b.play == PLAY_FEINT && f.sw.phase == 1) { bool fell = (s.board - b.boardWas).Length() > .13f; if (fell || f.sw.t > .17f) { in.pull = true; b.play = PLAY_STRIKE; b.playT = .5f; b.wait = 0; } return; }
+
+  // ---- his opening, or mine to make
+  if (!ready || b.wait > 0 || f.breath < .15f || (threat && !open && disc > .4f)) return;
+  if (disc < .5f) { // the untrained: near enough, and he swings
+    float eager = b.aggression * (open ? 9.f : 2.6f) * (.45f + .8f * skill) * (spent ? .3f : 1) * y.tempo; if (!(dist < reach + .18f) || rnd() > eager * DT) return; }
+  else if (!open && b.play == PLAY_NONE) { // the trained: wait for a mistake, and now and then ask for one
+    if (b.go <= 0) { if (b.next > 0 || spent || f.breath < .5f) return; b.next = (.5f + 1.4f * rnd()) / (y.tempo * (.4f + b.aggression)); b.go = 1.f; float q = rnd() * (1 + y.feint + y.kick + y.bash); b.play = q < 1 ? PLAY_STRIKE : q < 1 + y.feint ? PLAY_FEINT : q < 1 + y.feint + y.kick ? PLAY_KICK : PLAY_BASH; b.playT = 1.2f; } else return; }
+  if (b.playT <= 0 && b.play) { b.play = 0; if (!open) return; }
+  if (open && disc >= .5f) b.play = PLAY_STRIKE, b.playT = .3f;
+  if (b.play == PLAY_KICK) { if (dist > 1.02f) return; in.kick = true; b.play = PLAY_NONE; b.wait = .22f; b.go = .8f; return; }
+  if (b.play == PLAY_BASH) { if (!f.shield) { b.play = PLAY_KICK; return; } if (dist > 1.10f) return; in.bash = true; b.play = PLAY_NONE; b.wait = .22f; b.go = .8f; return; }
+  if (disc < .5f && f.breath > .4f && !s.down && rnd() < .10f) { if (f.shield && rnd() < .55f) in.bash = true; else in.kick = true; b.wait = .45f; return; }
+  if (b.thinkT > 0) return; b.thinkT = disc > .5f ? .035f : 0; Stroke q = choose(f, s, .15f + .85f * skill, true); if (q.where < 0) return; float far = q.type == 2 ? 1.05f * L : 1.0f * L; if (disc >= .5f && q.along > far) return; if (disc >= .5f && !open && q.clear < .5f && b.playT > .3f) return; // nothing to hit yet: keep looking while closing
+  in.attack = q.type; in.dir = q.dir; float er = .02f + sl * .50f; in.centre = q.centre + V2((rnd() - .5f) * er, (rnd() - .5f) * er); in.power = (.75f + .4f * rnd()) * (.66f + .36f * skill) * y.power; in.edgeErr = (rnd() - .5f) * 2 * sl * 1.55f; b.st = q; b.masks = rnd() < skill * .9f; b.boardWas = s.board;
+  if (b.play == PLAY_FEINT) { b.wait = 0; return; } b.play = PLAY_NONE; b.wait = disc > .5f ? (rnd() < y.combo ? 0 : .25f) : .30f + .5f * sl * rnd(); b.next = std::max(b.next, .35f);
+}

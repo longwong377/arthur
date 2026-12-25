@@ -39,7 +39,7 @@ struct Listener final : public ContactListener { std::vector<Touch> t;
   void OnContactAdded(const Body &a, const Body &b, const ContactManifold &m, ContactSettings &s) override {
     Vec3 p = Vec3(m.GetWorldSpaceContactPointOn1(0)); float v = (b.GetPointVelocity(RVec3(p)) - a.GetPointVelocity(RVec3(p))).Dot(m.mWorldSpaceNormal); if (-v > .8f || v > .8f) t.push_back({a.GetUserData(), b.GetUserData(), p, m.mWorldSpaceNormal, std::abs(v)}); } };
 struct World::Impl {
-  std::unique_ptr<TempAllocatorImpl> tmp; std::unique_ptr<JobSystemSingleThreaded> jobs; BroadPhaseLayerInterfaceTable bp{NL, 2}; ObjectLayerPairFilterTable pair{NL}; std::unique_ptr<ObjectVsBroadPhaseLayerFilterTable> obp; PhysicsSystem ps; Listener lis; Ref<SameGroup> grp = new SameGroup; std::vector<Hit> hits; std::map<const Model *, std::unique_ptr<SweepIndex>> index; int nextGroup = 1; };
+  std::unique_ptr<TempAllocatorImpl> tmp; std::unique_ptr<JobSystemSingleThreaded> jobs; BroadPhaseLayerInterfaceTable bp{NL, 2}; ObjectLayerPairFilterTable pair{NL}; std::unique_ptr<ObjectVsBroadPhaseLayerFilterTable> obp; PhysicsSystem ps; Listener lis; Ref<SameGroup> grp = new SameGroup; std::vector<Hit> hits; std::map<const Model *, std::unique_ptr<SweepIndex>> index; std::map<const Model *, std::vector<float>> cover; int nextGroup = 1; };
 
 static bool g_init = false;
 World::World() {
@@ -170,6 +170,7 @@ void World::swing(Fighter &f) {
   if (!able) { s.phase = 0; s.type = 0; }
   if (able && in.attack && (s.phase == 0 || (s.phase == 3 && s.t > .10f)) && f.breath > .04f) {
     s = Swing(); s.type = in.attack; s.phase = in.attack == 3 ? 4 : 1; s.dir = in.dir.norm(); s.centre = in.centre; s.power = clampf(in.power, .4f, 1.2f); s.from = f.p; s.err = in.edgeErr; f.steerP = f.p; if (in.attack != 3) f.breath -= (in.attack == 2 ? .055f : .085f) * s.power * (f.weapon->mass > 1.4f ? 1.2f : 1); }
+  if (in.pull && s.phase == 1) { f.breath -= .02f; s = Swing(); } // taken back; the hand stays where it got to
   if (s.phase) s.t += DT;
   V2 ready(.12f, .62f); if (in.guard && !f.shield) ready = in.guardAt * .55f + V2(.1f, .35f);
   float hgt = f.weapon && f.weapon->tip > 1.0f ? 1 : 0; // long weapons are held level
@@ -297,7 +298,7 @@ void World::strike(Obj &w, const Sweep &sw, bool thrust) {
         if ((mm.flesh || mm.bone) && t.kind == 1) for (int j = 0; j < 5; ++j) { uint32_t u = rng(); int R = P.v < .005f ? 7 : 5; int a = x + (int)(u % (2 * R + 1)) - R, b = y + (int)(u / 32 % (2 * R + 1)) - R - 1, c2 = z + (int)(u / 1024 % (2 * R + 1)) - R; if (P.get(a, b, c2)) { Chunk *s = P.edit(P.ci(a >> 4, b >> 4, c2 >> 4)); uint8_t &sv = s->stain[Part::vi(a, b, c2)]; sv = (uint8_t)std::min(255, sv + 150); P.ch[P.ci(a >> 4, b >> 4, c2 >> 4)]->labOk = false; } } }
       float area = 0; for (auto &q : mine) area += t.vol.parts[q.part].v * t.vol.parts[q.part].v; if (area > .00004f) { ev(fl ? EV_CUT : mats.m[fm].sound >= 4 && mats.m[fm].sound <= 5 ? EV_ARMOR : t.kind == 3 ? EV_SHIELD : EV_THUMP, fp, n, area * 1e4f, by, t.fighter >= 0 ? t.fighter : -1 - t.id, fm, bone); if (fl) ++stats.cuts; }
       if (solid > 6) apart(t, n, by); } }
-  if (blocked || !sharp) { float be = lost > 0 ? lost : E; if (o.owner >= 0 && o.kind == 3) { Fighter &d = *men[o.owner]; d.balance -= clampf(be / 260.f, 0, .3f); if (be > 3 && (time - d.lastTouch > .14f || be > d.lastE * 2)) { ev(EV_SHIELD, p, n, be, by, o.owner, o.model->pal[H0.pal].mat); ++stats.shield; d.lastTouch = time; d.lastE = be; } d.breath = std::max(.05f, d.breath - be * .00025f); if (!live) return; if (be > 14 && me) { me->sw.t += .02f; } }
+  if (blocked || !sharp) { float be = lost > 0 ? lost : E; if (o.owner >= 0 && o.kind == 3) { Fighter &d = *men[o.owner]; if (live) d.bot.felt = time; d.balance -= clampf(be / 260.f, 0, .3f); if (be > 3 && (time - d.lastTouch > .14f || be > d.lastE * 2)) { ev(EV_SHIELD, p, n, be, by, o.owner, o.model->pal[H0.pal].mat); ++stats.shield; d.lastTouch = time; d.lastE = be; } d.breath = std::max(.05f, d.breath - be * .00025f); if (!live) return; if (be > 14 && me) { me->sw.t += .02f; } }
     else if (o.fighter >= 0 && sp > 1.5f) { bool arm = sm.sound == 4 || sm.sound == 5; Fighter &d = *men[o.fighter]; if (be > 2.5f && (time - d.lastTouch > .12f || be > d.lastE * 2)) { d.lastTouch = time; d.lastE = be; ev(arm ? EV_ARMOR : sharp ? EV_CUT : EV_SLAP, p, n, sharp && !arm ? 1.f : be, by, o.fighter, sharp ? (int)(&sm - &mats.m[0]) : (int)(&m0 - &mats.m[0]), bone); if (arm) ++stats.armor; else if (!sharp) ++stats.slaps; } blunt(*men[o.fighter], bone, be * (arm ? .8f : .6f), p, n, by); }
     else if (o.fighter < 0) { ev(EV_THUMP, p, n, be, by, -1 - o.id, o.model->pal[H0.pal].mat); if (o.kind == 6) hurtGate(o.id, be * 1.5f, p); else if (be > (o.kind == 5 ? 90 : 9) && o.kind != 3 && o.kind != 7 && !o.rooted) smash(o.id, p, n, be); /* a rooted post is hacked away, never shattered */ }
     if (me && blocked && live && sp > 2.5f && (thrust || me->sw.type != 2)) { /* a thrust slides past what its flat brushes against */ me->stuck = used > 8 ? .11f : .05f; me->sw.phase = me->sw.phase == 4 ? 4 : 3; me->sw.t = 0; V2 rp = realP(bl, me->yaw); me->sw.from = rp; if (me->sw.type != 2) me->p = rp; me->pv = V2(); Vec3 tw = tb ? tb->GetAngularVelocity() : Vec3::sZero(); wb->SetAngularVelocity(tw + (wb->GetAngularVelocity() - tw) * .3f); } }
@@ -395,5 +396,8 @@ void World::step() {
   if (events.size() > 4096) events.erase(events.begin(), events.begin() + 2048); msStep += now() - t0;
 }
 #include "mind.inl"
+#ifdef LAMP_TESTS
+#include "old_mind.inl"
+#endif
 #include "siege.inl"
 } // namespace lamp
