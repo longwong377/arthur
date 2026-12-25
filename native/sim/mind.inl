@@ -68,6 +68,20 @@ void World::parry(Fighter &f, const Bot::Seen &s) {
   float x = (P - C).Dot(R), y = P.GetY() - C.GetY() + .16f + big; float cx = .03f, cy = .06f; x = clampf(cx, x - W, x + W); y = clampf(cy, y - H, y + H);
   f.in.guard = true; f.in.guardAt = V2(clampf(std::asin(clampf(x / .42f, -1, 1)) / .7f + b.slip.x, -1.2f, 1.2f), clampf(std::asin(clampf(y / .42f, -1, 1)) / .62f + b.slip.y, -1.2f, 1.f)); }
 
+// ------------------------------------------------------------------ people who have done this together (13.2)
+void World::practise(int man, int partner, int cue, int answer, float amount) { auto &hs = men[man]->habits; for (auto &h : hs) if (h.partner == partner && h.cue == cue && h.answer == answer) { h.practice += (1 - h.practice) * amount; return; } Habit h; h.partner = partner; h.cue = cue; h.answer = answer; h.practice = amount; hs.push_back(h); }
+
+// Is a partner giving a sign I know, and can I see it? Everybody sees a friend draw back; only who has practised with him knows what comes next, and is moving before it lands.
+bool World::together(Fighter &f, int &foe, int &answer) {
+  Bot &b = f.bot; Vec3 me = f.body->centre, look = fwd(f.yaw);
+  auto sign = [&](const Fighter &p, int cue, int &x) { x = p.bot.on ? p.bot.target : -1; if (!p.bot.on) { float bd = 2.2f; for (auto &m : men) if (m->side != p.side && !m->dead) { Vec3 d = m->body->centre - p.body->centre; float l = d.Length(); if (l < bd && d.Dot(fwd(p.yaw)) > .5f * l) { bd = l; x = m->id; } } } // the man he is facing
+    if (cue == CUE_DRAW) return x >= 0 && (p.sw.phase == 1 || p.sw.phase == 2) && !p.in.pull; if (cue == CUE_SHOVE) return x >= 0 && (p.bashT < .35f || p.kickT < .35f); if (cue == CUE_HOLD) { if (!p.hold.b) return false; Obj &g = *objs[p.hold.b->GetUserData() >> 8]; x = g.fighter >= 0 ? g.fighter : g.owner; return x >= 0; }
+    for (auto &m : men) if (m->side != p.side && !m->dead && (m->sw.phase == 1 || m->sw.phase == 2)) { Vec3 d = p.body->centre - m->body->centre; float l = d.Length(); if (l < 2.1f && d.Dot(fwd(m->yaw)) > .8f * l) { x = m->id; return true; } } return false; };
+  bool go = false; for (auto &h : f.habits) { if (h.partner < 0 || h.partner >= (int)men.size()) continue; const Fighter &p = *men[h.partner]; if (p.dead || p.down || p.side != f.side) { h.on = false; continue; } Vec3 d = p.body->centre - me; float l = d.Length(); int x = -1; bool now = l < 6 && sign(p, h.cue, x); bool sees = !b.cuesHidden && l < 4.5f && d.Dot(look) > -.35f * l;
+    if (!now) { h.on = false; h.at = -9; continue; } if (!h.on) { h.on = true; if (!sees) { ++h.unseen; h.at = -9; continue; } h.at = (b.rng() % 1000) / 1000.f < h.practice ? time + .07f + .24f * (1 - h.practice) : -9; } // the better they know each other, the more often he takes it up, and the sooner
+    if (h.at > 0 && time >= h.at && x >= 0 && !men[x]->dead && (men[x]->body->centre - me).Length() < 2.5f) { h.at = -9; if (f.sw.phase == 1 || f.sw.phase == 2) continue; /* already at it */ ++h.tried; foe = x; answer = h.answer; b.with = h.partner; b.withT = time; go = true; } }
+  return go; }
+
 // ------------------------------------------------------------------ deciding
 enum { PLAY_NONE, PLAY_STRIKE, PLAY_FEINT, PLAY_KICK, PLAY_BASH, PLAY_GRAB, PLAY_STOMP };
 void World::think(Fighter &f) {
@@ -78,7 +92,9 @@ void World::think(Fighter &f) {
   Intent &in = f.in; in.attack = 0; in.kick = in.bash = in.guard = in.sprint = in.pull = in.grab = in.trip = in.stomp = in.howl = in.rattle = in.aim = false; in.haul = V2(); in.move = V2(); if (f.dead) return; auto rnd = [&]() { return (b.rng() % 10000) / 10000.f; };
   if (b.led && (b.target < 0 || men[b.target]->dead)) { b.seen = 0; return; }
   if (b.target < 0 || men[b.target]->dead) { float bd = 1e9; b.target = -1; for (auto &m : men) if (m->side != f.side && !m->dead) { float d = (m->body->centre - f.body->centre).Length() + (m->down ? .8f : 0); if (d < bd) { bd = d; b.target = m->id; } } b.seen = 0; }
-  if (b.target < 0) return; Fighter &t = *men[b.target]; see(f, t); const float skill = b.skill, sl = 1 - skill, disc = sstep(.25f, .75f, skill); const Style &y = styles[b.style];
+  if (b.target < 0) return; int foe = -1, answer = 0; bool joined = !f.habits.empty() && !b.passive && !f.down && together(f, foe, answer);
+  if (joined && foe != b.target) { const Bot::Seen &q = b.mem[(b.seen - 1 + Bot::MEM) % Bot::MEM]; if (!b.led && !(b.seen > 0 && (q.phase == 1 || q.phase == 2) && (q.at - f.body->centre).Length() < 1.9f)) { b.target = foe; b.seen = 0; b.wait = std::max(b.wait, .30f - .17f * b.skill); } else joined = false; } // turn on his man, unless mine is at my throat; it takes a moment to see what he is doing
+  Fighter &t = *men[b.target]; see(f, t); const float skill = b.skill, sl = 1 - skill, disc = sstep(.25f, .75f, skill); const Style &y = styles[b.style];
   int lag = std::min((int)((.30f - .17f * skill) * 120), std::min(b.seen, (int)Bot::MEM) - 1); const Bot::Seen &s = b.mem[(b.seen - 1 - lag) % Bot::MEM];
   Vec3 me = f.body->body[PELVIS] ? Vec3(f.body->body[PELVIS]->GetCenterOfMassPosition()) : f.body->centre, his = s.at + s.vel * (lag * DT * .8f * skill); V2 d(his.GetX() - me.GetX(), his.GetZ() - me.GetZ()); float dist = d.len(); V2 F = d.norm(), R(-F.y, F.x); in.yaw = std::atan2(d.x, d.y);
   b.wait -= DT; b.guardT -= DT; b.next -= DT; b.go -= DT; b.playT -= DT; b.stepT -= DT; b.thinkT -= DT; if (!f.sw.phase) in.centre = V2(); else if (b.masks) in.centre = V2(); /* trained eyes stay on the chest and give nothing away */
@@ -121,13 +137,18 @@ void World::think(Fighter &f) {
 
   if (charge) { in.sprint = false; in.move = F * -.5f + R * (b.circle * .9f * disc); if (dist < reach + 1.1f && rnd() < .10f * skill * skill && b.play != PLAY_STRIKE) { b.go = .5f; b.play = PLAY_STRIKE; b.playT = .5f; } }
 
+  if (joined && !f.sw.phase && f.breath > .2f) { if (answer == ANS_SEIZE && !f.shield) { b.handT = 1.2f; b.play = PLAY_GRAB; b.playT = 1.2f; } else { b.play = PLAY_STRIKE; b.playT = .8f; } b.go = .8f; b.wait = std::min(b.wait, .02f); }
+  const bool pairing = time - b.withT < .8f && b.go > 0;
+  if (!b.cuesHidden && !s.down) for (auto &h : f.habits) { if (h.practice < .3f || h.partner < 0 || h.partner >= (int)men.size()) continue; const Fighter &p = *men[h.partner]; if (p.dead || p.down || p.bot.target != b.target) continue; // two on one man: each knows to leave the other room and take the far side of him
+    V2 m(p.body->centre.GetX() - his.GetX(), p.body->centre.GetZ() - his.GetZ()); float l = m.len(); if (l > 3.2f || l < .1f) break; m = m * (1 / l); V2 u = F * -1.f; float c = u.x * m.x + u.y * m.y, turn = u.x * m.y - u.y * m.x; /* between us, seen from him */ if (c > -.55f) { V2 side = (turn > 0 ? V2(u.y, -u.x) : V2(-u.y, u.x)); in.move = in.move + side * (1.1f * h.practice * (threat ? .4f : 1)); } break; }
+
   // ---- a feint in the air: did he fall for it?
   if (b.play == PLAY_FEINT && f.sw.phase == 1) { bool fell = (s.board - b.boardWas).Length() > .13f; if (fell || f.sw.t > .17f) { in.pull = true; b.play = PLAY_STRIKE; b.playT = .5f; b.wait = 0; } return; }
 
   // ---- his opening, or mine to make
-  if (!ready || b.wait > 0 || f.breath < .15f || (threat && !open && disc > .4f)) return;
+  if (!ready || b.wait > 0 || f.breath < .15f || (threat && !open && !pairing && disc > .4f)) return;
   if (disc < .5f) { // the untrained: near enough, and he swings
-    float eager = heart * (open || meek ? 9.f : 2.6f) * (.45f + .8f * skill) * (spent ? .3f : 1) * y.tempo; if (!(dist < reach + .18f) || rnd() > eager * DT) return; }
+    float eager = heart * (open || meek ? 9.f : 2.6f) * (.45f + .8f * skill) * (spent ? .3f : 1) * y.tempo; if (!(dist < reach + .18f) || (!pairing && rnd() > eager * DT)) return; }
   else if (!open && b.play == PLAY_NONE) { // the trained: wait for a mistake, and now and then ask for one
     if (b.go <= 0) { if (b.next > 0 || spent || f.breath < .5f) return; b.next = (.5f + 1.4f * rnd()) / (y.tempo * (.4f + heart)); b.go = 1.f; float q = rnd() * (1 + y.feint + y.kick + y.bash); b.play = q < 1 ? PLAY_STRIKE : q < 1 + y.feint ? PLAY_FEINT : q < 1 + y.feint + y.kick ? PLAY_KICK : PLAY_BASH; b.playT = 1.2f; } else return; }
   if (b.playT <= 0 && b.play) { b.play = 0; if (!open) return; }
@@ -135,7 +156,8 @@ void World::think(Fighter &f) {
   if (b.play == PLAY_KICK) { if (dist > 1.02f) return; in.kick = true; b.play = PLAY_NONE; b.wait = .22f; b.go = .8f; return; }
   if (b.play == PLAY_BASH) { if (!f.shield && (y.bash < .3f || f.hold.b)) { b.play = PLAY_KICK; return; } if (dist > 1.10f) return; in.bash = true; b.play = PLAY_NONE; b.wait = .22f; b.go = .8f; return; }
   if (disc < .5f && f.breath > .4f && !s.down && rnd() < .25f * (y.kick + y.bash)) { if (rnd() * (y.kick + y.bash) < y.bash * 1.1f && (f.shield || y.bash > .3f)) in.bash = true; else in.kick = true; b.wait = .45f; return; }
-  if (b.thinkT > 0) return; b.thinkT = disc > .5f ? .035f : 0; Stroke q = choose(f, s, std::min(1.f, .15f + .85f * skill + (meek ? .3f : 0)), true); if (q.where < 0) return; float far = q.type == 2 ? 1.05f * L : 1.0f * L; if (disc >= .5f && q.along > far + (charge ? .7f : 0)) return; if (disc >= .5f && !open && q.clear < .5f && b.playT > .3f) return; // nothing to hit yet: keep looking while closing
+  if (b.thinkT > 0) return; b.thinkT = disc > .5f ? .035f : 0; Stroke q = choose(f, s, std::min(1.f, .15f + .85f * skill + (meek ? .3f : 0)), true); if (q.where < 0) return; float far = q.type == 2 ? 1.05f * L : 1.0f * L; if (disc >= .5f && q.along > far + (charge ? .7f : 0)) return; if (pairing && !open && q.clear < .5f) return; if (disc >= .5f && !open && q.clear < .5f && b.playT > .3f) return; // nothing to hit yet: keep looking while closing
   in.attack = q.type; in.dir = q.dir; float er = .02f + sl * (meek ? .25f : .50f); in.centre = q.centre + V2((rnd() - .5f) * er, (rnd() - .5f) * er); in.power = (.75f + .4f * rnd()) * (.66f + .36f * skill) * y.power; in.edgeErr = (rnd() - .5f) * 2 * sl * 1.55f; b.st = q; b.masks = rnd() < skill * .9f; b.boardWas = s.board;
+  for (auto &m : men) if (m->id != f.id && m->side == f.side && !m->dead && (m->sw.phase == 1 || m->sw.phase == 2) && m->bot.target == b.target && (m->body->centre - f.body->centre).Length() < 2.6f && !b.cuesHidden) practise(f.id, m->id, CUE_DRAW, ANS_STRIKE, .015f); // it happened to come together: that is how it starts
   if (b.play == PLAY_FEINT) { b.wait = 0; return; } b.play = PLAY_NONE; b.wait = meek || (disc > .5f && rnd() < y.combo) ? 0 : disc > .5f ? .25f : .30f + .5f * sl * rnd(); b.next = std::max(b.next, .35f);
 }

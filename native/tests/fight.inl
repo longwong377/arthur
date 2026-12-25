@@ -29,4 +29,5 @@ static void t_why(int a, int b) { std::map<std::string, int> n; std::map<std::st
 
 #include "hands.inl"
 #include "styles.inl"
-static void fightTests(const std::string &t, int a, int b) { (void)a; (void)b; if (t == "aim") t_aim(); if (t == "why") t_why(a, b); if (t == "hands") t_hands(); if (t == "ways") t_ways(a, b); if (t == "styles") t_styles(a, b); if (t == "point") t_point(); if (t == "poke") t_poke(); if (t == "worth") t_worth(); }
+#include "pairs.inl"
+static void fightTests(const std::string &t, int a, int b) { (void)a; (void)b; if (t == "aim") t_aim(); if (t == "why") t_why(a, b); if (t == "hands") t_hands(); if (t == "pairs") t_pairs(a, b); if (t == "ways") t_ways(a, b); if (t == "styles") t_styles(a, b); if (t == "point") t_point(); if (t == "poke") t_poke(); if (t == "worth") t_worth(); }
