@@ -26,6 +26,8 @@ struct Obj {                                // anything made of voxels
   Vec3 pp[16]; Quat pq[16]; bool hasPrev = false; SkinPose pose() const; SkinPose poseAt(float a) const; // between the last two steps
 };
 
+void sweepFast(const Volume &v, const SkinPose &pose, const Sweep &s, int obj, std::vector<Hit> &out); // sweep.cpp: the same hits as sweepVoxels, sooner
+
 struct Intent {                             // the only way anyone, human or not, moves a body
   V2 move; float yaw = 0; bool sprint = false, crouch = false;
   int attack = 0;                           // 1 tap cut, 2 thrust, 3 steer
