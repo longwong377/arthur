@@ -44,7 +44,7 @@ public:
   void step();                                // called by the world between thinking and moving
   void order(int byMan, int kind); std::string use(int man); std::string canUse(int man) const; bool take(int man); void leave(); int next(int man) const; // take: carry on as this man
   float watched(int man) const;            // how sure the other side is that you are there, 0 to 1
-  float light(Vec3 p) const; float nerveOf(int man) const; int mindOf(int man) const; int nearest(Vec3 p) const;
+  float light(Vec3 p) const; bool lampBroken() const; float nerveOf(int man) const; int mindOf(int man) const; int nearest(Vec3 p) const;
   void walkTo(Mind &m, Vec3 p, bool run, bool low); bool follow(Mind &m, int goal, bool run, bool low); void polite(Mind &m);
   // ---- the Britons' own ground, and Rome in it (raid.inl). A attacks, D lives here
   enum RaidAim { R_BURN, R_STEAL, R_KILL, R_FREE }; struct Goal { std::string place; Vec3 at{0, 0, 0}, face{0, 0, 0}; float work = 0, much = 0; bool done = false; };

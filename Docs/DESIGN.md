@@ -235,7 +235,9 @@ Section 9: "Muscles drive a physical skeleton that balances, stumbles, braces, a
 - They hold back "from fear, lack of space, or worry about hitting a friend" (11.1): nobody looses while one of their own stands in the line of the shot.
 - "Help reads your intent for aim" (8.1): help allows for the fall of the shot, so it goes where you look. It can be turned off in the settings, and then you aim above the target yourself. A small aiming mark is there for those who want it, and is off (19: nothing on the screen in a fight by default).
 - The camera comes up behind the drawing hand and narrows its view while you aim (own idea, for the fight: you see along the shaft and lose sight of the flanks).
-- Not there yet: catching or batting away what is thrown (8.2), one spear through two people (8.3), arrows that are fire arrows (6.5), a Roman slinger with whistling lead (10; the sound is made, nobody carries it), thrown axes and swords that bite. They hit, and only bruise.
+- "Impossible saves: bat a knife from the air, or catch a spear and send it back." (8.2) A guarding or swinging blade that meets a missile knocks it aside, and an empty left hand that is grabbing at the right moment closes on it. "One spear can take two men if they stand badly" (8.3): what still has speed after the first body goes on. Neither has been seen in a picture yet.
+- "Light pushes it back, so Britons put lights out and Romans keep them burning." (12.1) The great lamp stands on an iron let into the walk. Only a hand or a blade puts it out; attackers who reach it do, and a Roman can light it again unless the iron is cut through. Darkness wears nerve away more slowly than it did: a garrison used to run from a wall nobody had reached.
+- Not there yet: arrows that are fire arrows (6.5), a Roman slinger with whistling lead (10; the sound is made, nobody carries it).
 
 ## The place remembers (sections 7.6, 2, 13.6, 7.2)
 

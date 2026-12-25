@@ -29,7 +29,7 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 | Thrust on its own input, hold to aim, release to drive | Partial | Thrust works; hold-to-aim missing |
 | Spear: tapping attack also thrusts | Not started | Spear models exist, not in the cast yet |
 | Guard steers shield or off hand; last pressed is steered | Partial | Guard is steered; the "other hand keeps its place" rule is not checked |
-| Bows, slings, throws: hold to aim, release to loose | Working | Bow, sling, javelin, spear and anything else in the hand, for you and for the bots. Seen in pictures. Thrown axes and swords bruise but do not cut yet |
+| Bows, slings, throws: hold to aim, release to loose | Working | Bow, sling, javelin, spear and anything else in the hand, for you and for the bots. Seen in pictures. A thrown blade tumbles, and cuts if it comes round edge first |
 | Separate inputs for grab, kick or shove, change edge or grip | Partial | Kick and shield bash only |
 | Soft focus, never a lock-on | Working | |
 | Three or more switchable control schemes | Working | Steered blade, Drawn strokes, Simple |
