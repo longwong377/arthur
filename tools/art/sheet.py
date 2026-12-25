@@ -28,9 +28,9 @@ def head(name):
 
 def turn(out, names, size=(420, 900), views=(0, 90, 180), **kw):
     """All people in one scene, far apart, each photographed alone."""
-    men = [dict(model=n, pos=[i * 6.0, 0], yaw=0) for i, n in enumerate(names)]; shots = []
+    men = [dict(model=n, pos=[(i - (len(names) - 1) / 2) * 5.0, 0], yaw=0) for i, n in enumerate(names)]; shots = []
     for i, n in enumerate(names):
-        for a in views: r = math.radians(a); shots.append(dict(name=f"{n}_{a}", cam=[i * 6 + 5.2 * math.sin(r), 1.25, 5.2 * math.cos(r)], at=[i * 6, .96, 0], fov=23.5))
+        for a in views: r = math.radians(a); shots.append(dict(name=f"{n}_{a}", cam=[(i - (len(names) - 1) / 2) * 5.0 + 5.2 * math.sin(r), 1.25, 5.2 * math.cos(r)], at=[(i - (len(names) - 1) / 2) * 5.0, .96, 0], fov=23.5))
     P = shoot(out, dict(size=list(size), men=men, shots=shots, **kw), "turn_" + names[0]); W, H = size; k = len(views); I = Image.new("RGB", (W * k * len(names), H))
     for i, n in enumerate(names):
         for j, a in enumerate(views): I.paste(P[f"{n}_{a}"], ((i * k + j) * W, 0))
@@ -38,21 +38,21 @@ def turn(out, names, size=(420, 900), views=(0, 90, 180), **kw):
 
 
 def faces(out, names, size=(480, 560), views=(25,), dist=1.15, cols=6, **kw):
-    men = [dict(model=n, pos=[i * 6.0, 0], yaw=0) for i, n in enumerate(names)]; shots = []
+    men = [dict(model=n, pos=[(i - (len(names) - 1) / 2) * 5.0, 0], yaw=0) for i, n in enumerate(names)]; shots = []
     for i, n in enumerate(names):
         y = head(n)[1]
-        for a in views: r = math.radians(a); shots.append(dict(name=f"f_{n}_{a}", cam=[i * 6 - .04 + dist * math.sin(r), y - .02, .08 + dist * math.cos(r)], at=[i * 6 - .04, y - .05, .07], fov=24))
+        for a in views: r = math.radians(a); shots.append(dict(name=f"f_{n}_{a}", cam=[(i - (len(names) - 1) / 2) * 5.0 - .04 + dist * math.sin(r), y - .02, .08 + dist * math.cos(r)], at=[(i - (len(names) - 1) / 2) * 5.0 - .04, y - .05, .07], fov=24))
     P = shoot(out, dict(size=list(size), men=men, shots=shots, **kw), "faces_" + names[0]); W, H = size; L = list(P.values()); c = min(cols, len(L)); I = Image.new("RGB", (W * c, H * math.ceil(len(L) / c)))
     for i, im in enumerate(L): I.paste(im, (i % c * W, i // c * H))
     return I
 
 
-def line(out, names, size=(400, 760), views=(20,), cols=11, tag="line", **kw):
+def line(out, names, size=(400, 760), views=(-38,), cols=11, tag="line", **kw):
     """each person with what fighters.json gives them, front and a little to the side"""
     C = {v["model"]: v for v in json.load(open(f"{ROOT}/game/data/fighters.json")).values() if "model" in v}
-    men = [dict(model=n, pos=[i * 7.0, 0], yaw=0, weapon=C.get(n, {}).get("weapon", ""), shield=C.get(n, {}).get("shield", "")) for i, n in enumerate(names)]; shots = []
+    men = [dict(model=n, pos=[(i - (len(names) - 1) / 2) * 5.0, 0], yaw=0, weapon=C.get(n, {}).get("weapon", ""), shield=C.get(n, {}).get("shield", "")) for i, n in enumerate(names)]; shots = []
     for i, n in enumerate(names):
-        for a in views: r = math.radians(a); shots.append(dict(name=f"{tag}_{n}_{a}", cam=[i * 7 + 6.2 * math.sin(r), 1.35, 6.2 * math.cos(r)], at=[i * 7, 1.06, 0], fov=21.5))
+        for a in views: r = math.radians(a); shots.append(dict(name=f"{tag}_{n}_{a}", cam=[(i - (len(names) - 1) / 2) * 5.0 + 6.2 * math.sin(r), 1.35, 6.2 * math.cos(r)], at=[(i - (len(names) - 1) / 2) * 5.0, 1.06, 0], fov=21.5))
     P = list(shoot(out, dict(size=list(size), men=men, shots=shots, **kw), f"{tag}_{names[0]}").values()); W, H = size; c = min(cols, len(P)); I = Image.new("RGB", (W * c, H * math.ceil(len(P) / c)))
     for i, im in enumerate(P): I.paste(im, (i % c * W, i // c * H))
     return I

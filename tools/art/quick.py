@@ -57,7 +57,7 @@ def draw(S, yaw, lo, hi, ppm, black=False, sun=(-.5, .62, .62), bg=(112, 122, 13
             for dy in range(r):
                 x, y = x0 + dx, y0 + dy; ok = (x >= 0) & (x < W) & (y >= 0) & (y < H); zz = np.full((H, W), -1e9); idx = np.zeros((H, W), int); zz[y[ok], x[ok]] = z[ok]; idx[y[ok], x[ok]] = np.nonzero(ok)[0]; u = zz > Z; Z[u] = zz[u]; K[u] = l[idx[u]]
     bg_ = Z < -1e8; im = np.where(bg_[..., None], (np.array(bg) / 255.) ** 2.2, K)
-    if black: im = np.where(bg_[..., None], .8, .02)
+    if black: im = np.repeat(np.where(bg_[..., None], .8, .02), 3, 2)
     else:
         w = max(1, int(round(ppm * .0022))); Zs = np.where(bg_, -3, Z); e = (ndi.maximum_filter(Zs, 2 * w + 1) - Zs) > .035; im[e] = .004
     return Image.fromarray((np.clip(im, 0, 1) ** (1 / 2.2) * 255).astype(np.uint8)[::-1])

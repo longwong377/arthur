@@ -259,8 +259,8 @@ class Gear:
         """woven rings: alternate rows lean opposite ways; rust gathers low and in the folds"""
         R = self.R_mail; a = np.floor(v / f.v).astype(int); c = np.floor(u / f.v + .5 * (a % 2)).astype(int); q = 1 + (c % 2) + (a % 3 == 0) * -1 + (F > .62) + (patch(f.P[I], .028, 80) > .74) - (noise(f.P[I], .05, 81) > .68) + bias; f.pal[I] = R[np.clip(q, 0, 4).astype(int)]; ru = noise(f.P[I], .022, 83) + .12 * (F < .3) + .30 * hash3(*f.i[I].T, 4) > 1.12 - self.rust * .22; f.pal[I[ru]] = self.R_rust[(c[ru] + a[ru]) % 2]
 
-    def mail(self, hem=.20, sleeve=.62, c=[92, 95, 100], doubled=True, patches=1, dags=True, rust=.3, seed=0, trim=LEA, amp=.005, bag=.013):
-        b = self.b; self.R_mail = b.ramp("mail", c, "mail", .55, .36, 5); self.R_rust = b.ramp("mailrust", [92, 70, 56], "mail", .15, .3, 2); self.rust = rust; T = b.ramp(f"trim{trim[0]}", trim, "leather", .1, .22); hemy = self.y_knee + hem * self.H; rg = np.random.default_rng(seed + b.seed + 40); P = [(rg.uniform(-.25, .25), rg.uniform(self.y_waist + .06, self.y_arm - .06), rg.uniform(.012, .020)) for _ in range(patches)]; Br = b.ramp("mailbronze", [150, 128, 88], "mail", .5, .3)
+    def mail(self, hem=.20, sleeve=.62, c=[102, 98, 92], doubled=True, patches=1, dags=True, rust=.3, seed=0, trim=LEA, amp=.005, bag=.013):
+        b = self.b; self.R_mail = b.ramp("mail", c, "mail", .55, .36, 5); self.R_rust = b.ramp("mailrust", [80, 68, 60], "mail", .15, .3, 2); self.rust = rust; T = b.ramp(f"trim{trim[0]}", trim, "leather", .1, .22); hemy = self.y_knee + hem * self.H; rg = np.random.default_rng(seed + b.seed + 40); P = [(rg.uniform(-.25, .25), rg.uniform(self.y_waist + .06, self.y_arm - .06), rg.uniform(.012, .020)) for _ in range(patches)]; Br = b.ramp("mailbronze", [150, 128, 88], "mail", .5, .3)
 
         def paint(f, I, u, v, F, part, e):
             self.rings(f, I, u, v, F)
@@ -332,8 +332,8 @@ class Gear:
                 def pt(J, m): metal(f, J, (fr[m] > .5) * .9, 99); f.pal[J[(fr[m] < .13) | (o[m] < .19)]] = b.line; f.put(J[(np.abs(f.z[J] - zc) < .010) & (np.abs(fr[m] - .72) < .16)], Br, .005, 95); f.pal[J[(np.abs(np.abs(f.z[J] - zc) - .045) < .004) & (np.abs(fr[m] - .72) < .09)]] = lea[0]
                 self.lay(f, I, f.d[I], f.top[I] + .0085 + .0065 * (fr > .42), pt)
 
-    def greaves(self, c=BRZ):
-        b = self.b; R = b.ramp("greave", c, "bronze", .65, .3, 5); f = self.body; t, a, _ = f.limb("shin"); I = np.nonzero((f.pal == 0) & f.is_b("shin_l", "shin_r", "thigh_l", "thigh_r") & (t > -.10) & (t < .90) & (np.abs(a) < 1.9) & (f.d < .05))[0]; t, a = t[I], a[I]; kn = np.exp(-((t + .01) / .06) ** 2)
+    def greaves(self, c=[96, 94, 92], mat="plate"):
+        b = self.b; R = b.ramp("greave", c, mat, .5, .3, 5); f = self.body; t, a, _ = f.limb("shin"); I = np.nonzero((f.pal == 0) & f.is_b("shin_l", "shin_r", "thigh_l", "thigh_r") & (t > -.10) & (t < .90) & (np.abs(a) < 1.9) & (f.d < .05))[0]; t, a = t[I], a[I]; kn = np.exp(-((t + .01) / .06) ** 2)
 
         def pt(J, m): f.put(J, R, .02, 60, .15 * (np.abs(a[m]) < .2) if False else 0); f.pal[J[(np.abs(a[m]) < .09)]] = R[4]; f.pal[J[(np.abs(a[m]) > 1.78) | (np.abs(t[m] - .09) < .012) | (t[m] > .885)]] = b.line; f.pal[J[(np.abs(np.abs(a[m]) - .55 - .3 * np.sin(t[m] * 9)) < .08) & (t[m] > .15)]] = R[0]
         self.lay(f, I, f.d[I], f.top[I] + .007 + .012 * kn * (np.abs(a) < .9) + .004 * (np.abs(a) < .12), pt)
@@ -444,7 +444,7 @@ class Gear:
 
     def _tuft(self, f, J, d, L, R, rg):
         n = max(6, int(np.max(L) / .0065)); t = np.linspace(0, 1, n); p = f.P[J][:, None] + d[:, None] * (t[None, :, None] * L[:, None, None]) + np.array([0, -1, 0]) * (t[None, :, None] ** 2 * L[:, None, None] * .35); r = np.maximum((.0180 if not f.fine else .0140) * (1 - .62 * t[None]) * np.ones((len(J), 1)), f.v * .78); tone = rg.random(len(J)) * .55 + .12; q = p.reshape(-1, 3); base = np.repeat(J, n)
-        before = f.pal.copy(); self.b._stamp(f, q, r.ravel(), np.tile(t, len(J)), np.repeat(tone, n) + np.tile(t, len(J)) * .25, R, None, False, False); self.close(f, None, R, 2, f.D > .004); new = np.nonzero((before == 0) & (f.pal > 0))[0]
+        before = f.pal.copy(); self.b._stamp(f, q, r.ravel(), np.tile(t, len(J)), np.repeat(tone, n) + np.tile(t, len(J)) * .25, R, None, False, False); g = np.zeros(f.g.n, np.float32); T = tuple(f.i.T); g[T] = np.isin(f.pal, R); self.close(f, None, R, 2, (f.D > .004) & (ndi.uniform_filter(g, 5)[T] > .22)); new = np.nonzero((before == 0) & (f.pal > 0))[0]
         if len(new): from scipy.spatial import cKDTree; _, i = cKDTree(f.P[J]).query(f.P[new]); f.W[new] = f.W[J[i]]
 
     def tassels(self, y, C, seed): pass
@@ -514,7 +514,7 @@ class Gear:
         ng = .050 if style == "gallic" else .046 if deep else .026 if style == "cavalry" else 0
         if ng: slope = rim - .010 - .40 * np.clip(ds, 0, .1); reach = ng * sstep(.02, -.055, zz) + .008; g = (zz < .012) & (ds > .003) & (ds < reach); J = np.nonzero(g & (np.abs(y - slope) < .0062))[0]; metal(J); f.pal[J[(np.abs((ds[J] / .016) % 1 - .5) < .10) & (y[J] > slope[J])]] = b.line; f.put(J[ds[J] > reach[J] - .005], Br, .006, 114); metal(np.nonzero((zz < 0) & (ds > .003) & (ds < .0115) & (y > slope) & (y <= rim) & (f.pal == 0))[0])
         if style == "cone":                                                                   # a curtain of rings to the shoulders
-            self.R_mail = b.ramp("mail", [92, 95, 100], "mail", .55, .36, 5); self.R_rust = b.ramp("mailrust", [92, 70, 56], "mail", .15, .3, 2); self.rust = .3; I = np.nonzero((f.pal == 0) & (y <= rim + .004) & (y > b.neck[1] + .008) & (np.abs(a) > .95) & (f.D < .06) & (ds < .017 + .10 * np.clip(rim - y, 0, .2) + .004 * np.sin(a * 11)) & (ds > .003))[0]; self.rings(f, I, a[I] * .1, y[I], .5 + .5 * np.sin(a[I] * 11)); f.W[I] = b.wv(head=.75, chest=.25)
+            self.R_mail = b.ramp("mail", [92, 95, 100], "mail", .55, .36, 5); self.R_rust = b.ramp("mailrust", [80, 68, 60], "mail", .15, .3, 2); self.rust = .3; I = np.nonzero((f.pal == 0) & (y <= rim + .004) & (y > b.neck[1] + .008) & (np.abs(a) > .95) & (f.D < .06) & (ds < .017 + .10 * np.clip(rim - y, 0, .2) + .004 * np.sin(a * 11)) & (ds > .003))[0]; self.rings(f, I, a[I] * .1, y[I], .5 + .5 * np.sin(a[I] * 11)); f.W[I] = b.wv(head=.75, chest=.25)
         if cheeks:
             my = b.mouth[1]; full = 1.0 if deep else 0.0; edge = hc[2] + .064 + .012 * full - .030 * (1 - .6 * full) * np.exp(-((y - my) / .014) ** 2) - .034 * np.exp(-((y - ey) / .017) ** 2) - .3 * np.clip(my - .02 - y, 0, .05); ck = (f.ax > .02) & (f.z > hc[2] - .014 - .012 * full) & (f.z < edge) & (y <= rim + .004) & (y > my - .054) & (f.d > .0005) & (ds < .0125 + .003 * full) & (ds > -.012); J = np.nonzero(ck)[0]; J = J[(f.pal[J] == 0) | np.isin(f.pal[J], b.hair)]; metal(J); e = edge[J]; f.pal[J[(np.abs(f.z[J] - e) < .0030) | (f.z[J] < hc[2] - .010 - .012 * full)]] = M[0]; f.put(J[(np.abs(f.z[J] - e + .0075) < .0026)], Br, .005, 117); f.put(J[(np.hypot(f.z[J] - hc[2] - .022, y[J] - my - .012) < .0075)], Br, .005, 118)
             for sx in (-1, 1): t = np.linspace(0, 1, 20)[:, None]; b._stamp(f, b.chin + [sx * .045, .012, -.030] + t * [-sx * .043, -.024, .010], np.full(20, .0036), t[:, 0], .5, lea, W, False, False)
