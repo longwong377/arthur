@@ -29,6 +29,7 @@ var running := ""               ## "", "need" or "dusk"
 var pace := 0.14                ## seconds between two hours while time runs
 var status := {}
 var names := {}                 ## place id -> what people call it
+var tags := {}                  ## place id -> what kind of place it is
 var folk := {}                  ## person id -> what people(side) says of them
 var title_font: Font = load("res://ui/fonts/Marcellus-Regular.ttf")
 var body_font: Font = load("res://ui/fonts/AlegreyaSans-Medium.ttf")
@@ -42,7 +43,7 @@ var news := VBoxContainer.new()
 var foot := HBoxContainer.new()
 var said := Label.new()
 var why := VBoxContainer.new()
-var why_box := PanelContainer.new()
+var why_box := CenterContainer.new()
 var flame := Ui.Flame.new()
 var wait_t := 0.0
 var asked_n := 0
@@ -71,6 +72,7 @@ class Notches extends Control: ## how much of something there is, counted in sma
 		for i in of: draw_rect(Rect2(i * w, size.y * 0.5 - 6, w - 3, 12), Color(tint, lerpf(0.17, 1.0, clampf(n - i, 0, 1))))
 
 func _ready() -> void:
+	var even := FontVariation.new(); even.base_font = body_font; var ts := TextServerManager.get_primary_interface(); even.opentype_features = {ts.name_to_tag("lnum"): 1, ts.name_to_tag("tnum"): 1}; body_font = even # figures of one height and one width, so that columns can be read down
 	layer = 8; root.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(root)
 	var slate := ColorRect.new(); slate.set_anchors_preset(Control.PRESET_FULL_RECT); var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/slate.gdshader"); slate.material = sm; root.add_child(slate); slate.resized.connect(func() -> void: sm.set_shader_parameter("size", slate.size))
 	var edge := MarginContainer.new(); edge.set_anchors_preset(Control.PRESET_FULL_RECT); for m: Array in [["left", 40], ["right", 40], ["top", 22], ["bottom", 20]]: edge.add_theme_constant_override("margin_" + m[0], m[1])
@@ -81,8 +83,8 @@ func _ready() -> void:
 	_scroller(scroll, sheet, body, 1.9); var right := VBoxContainer.new(); right.size_flags_horizontal = Control.SIZE_EXPAND_FILL; right.size_flags_stretch_ratio = 1.0; right.add_theme_constant_override("separation", 10); body.add_child(right)
 	right.add_child(asks); asks.add_theme_constant_override("separation", 4); _scroller(ScrollContainer.new(), news, right, 1.0); news.add_theme_constant_override("separation", 7)
 	all.add_child(_rule()); foot.add_theme_constant_override("separation", 8); all.add_child(foot)
-	why_box.set_anchors_preset(Control.PRESET_CENTER); why_box.grow_horizontal = Control.GROW_DIRECTION_BOTH; why_box.grow_vertical = Control.GROW_DIRECTION_BOTH; why_box.custom_minimum_size = Vector2(960, 0); why_box.visible = false
-	var sb := StyleBoxFlat.new(); sb.bg_color = Color(SOOT, 0.985); sb.border_width_left = 5; sb.border_color = OCHRE; sb.set_content_margin_all(30); sb.shadow_color = Color(0, 0, 0, 0.6); sb.shadow_size = 40; why_box.add_theme_stylebox_override("panel", sb); root.add_child(why_box); why_box.add_child(why); why.add_theme_constant_override("separation", 6)
+	why_box.set_anchors_preset(Control.PRESET_FULL_RECT); why_box.mouse_filter = Control.MOUSE_FILTER_STOP; why_box.visible = false; var card := PanelContainer.new(); why_box.add_child(card); why.custom_minimum_size.x = 900
+	var sb := StyleBoxFlat.new(); sb.bg_color = Color(SOOT, 0.985); sb.border_width_left = 5; sb.border_color = OCHRE; sb.set_content_margin_all(30); sb.shadow_color = Color(0, 0, 0, 0.6); sb.shadow_size = 40; card.add_theme_stylebox_override("panel", sb); root.add_child(why_box); card.add_child(why); why.add_theme_constant_override("separation", 6)
 	flame.size = Vector2(18, 20); flame.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(flame); visible = false
 
 # ---------------------------------------------------------------- small pieces
@@ -206,7 +208,7 @@ func _light(key: String) -> void: ## put the lamp on the thing with this name
 
 func refresh() -> void: ## read everything again and keep the lamp where it was
 	var f := get_viewport().gui_get_focus_owner(); var key := str(f.get_meta("key", "")) if f and root.is_ancestor_of(f) else ""; var at := scroll.scroll_vertical
-	status = dict(ask("status")); me = int(status.get("player", -1)); names.clear(); for p: Dictionary in list(ask("places")): names[p.id] = p.say
+	status = dict(ask("status")); me = int(status.get("player", -1)); names.clear(); for p: Dictionary in list(ask("places")): names[p.id] = p.say; tags[p.id] = p.get("tag", "")
 	folk.clear(); for p: Dictionary in list(dict(ask("people")).get("ours", [])): folk[int(p.id)] = p
 	_head(); _tabs(); _wipe(sheet); sheet.add_theme_constant_override("separation", 5); call("_leaf_" + leaf); _asks(); _news(); _foot(); scroll.set_deferred("scroll_vertical", at)
 	if key != "" and not why_box.visible: _light(key)
@@ -215,7 +217,7 @@ func refresh() -> void: ## read everything again and keep the lamp where it was
 func _head() -> void:
 	_wipe(head); var s := status; var dark := int(s.get("dark", 0)) == 1
 	var a := VBoxContainer.new(); a.custom_minimum_size.x = 560; a.add_theme_constant_override("separation", 0); head.add_child(a)
-	var r := row(a, 16); say(r, "Day %d" % int(s.get("day", 1)), 46, BONE, title_font, false); var c := VBoxContainer.new(); c.alignment = BoxContainer.ALIGNMENT_CENTER; c.add_theme_constant_override("separation", -4); c.size_flags_horizontal = Control.SIZE_EXPAND_FILL; r.add_child(c)
+	var r := row(a, 16); say(r, "Day %d" % int(s.get("day", 1)), 46, BONE, title_font, false); var c := VBoxContainer.new(); c.alignment = BoxContainer.ALIGNMENT_CENTER; c.add_theme_constant_override("separation", 0); c.size_flags_horizontal = Control.SIZE_EXPAND_FILL; r.add_child(c)
 	say(c, "%s,  %s" % [hour_say(int(s.get("hour", 0))), _sky()], 21, WOAD if dark else OCHRE); var left := int(s.get("left", 0)); say(c, "%d hours until the soldiers come up the road" % left if side == 0 else "%d hours before their soldiers come" % left, SMALL, DIM)
 	var h := Hours.new(); h.custom_minimum_size = Vector2(540, 32); h.day = int(s.get("day", 1)); h.hour = int(s.get("hour", 0)); h.rise = posmod(h.hour - int(s.get("t", 0)), 24); h.length = {"winter": 8, "spring": 13, "summer": 17, "autumn": 11}.get(str(s.get("season", "")), 11); a.add_child(h)
 	var food := float(s.get("foodDays", 0)); var m := float(s.get("mood", 0.5)); var goods := {}; for g: Dictionary in list(dict(ask("stores")).get("goods", [])): goods[g.id] = float(g.have)
@@ -238,6 +240,7 @@ func _tabs() -> void:
 	_wipe(tabs); var n := 1; for l: Array in LEAVES: press(tabs, l[1], "tab_" + l[0], turn.bind(l[0]), 25, DIM, leaf == l[0]).add_theme_font_override("font", title_font); n += 1
 	space(tabs, 14); say(tabs, str(status.get("title", "")), SMALL, DIM); say(tabs, "You are %s." % ("the " + str(status.get("rank", "")) if str(status.get("rank", "")) in ["commander", "second in command", "war leader"] else "a " + str(status.get("rank", ""))) if status.has("rank") else "%s commands." % status.get("leaderName", "Nobody"), SMALL, DIM)
 	if int(status.get("placesLost", 0)) > 0: say(tabs, "%d places are in %s hands." % [int(status.placesLost), "their" if side == 0 else "your"], SMALL, RED if side == 0 else OCHRE)
+	var air := Control.new(); air.size_flags_vertical = Control.SIZE_EXPAND_FILL; tabs.add_child(air); say(tabs, "1 to 6: the leaves\nH: one hour\nN: until needed\nJ: until dusk\nEsc: back" if Input.get_connected_joypads().is_empty() else "LB, RB: the leaves\nY: until needed\nX: until dusk\nB: back", SMALL, Color(DIM, 0.62))
 
 func _asks() -> void:
 	_wipe(asks); var all := list(ask("asks")); title(asks, "Waiting for an answer", "nobody, for now" if all.is_empty() else ""); var shown := 0
@@ -254,12 +257,13 @@ func _news() -> void:
 	_wipe(news); title(news, "What just happened"); var all := list(ask("log", 0)); var n := 0
 	for i in range(all.size() - 1, -1, -1):
 		var e: Dictionary = all[i]; if n >= 14: break
-		n += 1; told_from = maxi(told_from, int(e.n) + 1); var w := int(e.get("weight", 1)); var r := row(news, 8); var c := say(r, "%s\nday %d" % [e.clock, int(e.day)] if n == 1 or int(all[mini(i + 1, all.size() - 1)].day) != int(e.day) else str(e.clock), SMALL, DIM, null, false); c.custom_minimum_size.x = 52
-		say(r, str(e.say), 19, RED if w >= 4 else BONE if w >= 2 else DIM); why_mark(r, int(e.n), "why_%d" % int(e.n))
+		n += 1; told_from = maxi(told_from, int(e.n) + 1); var w := int(e.get("weight", 1)); var r := row(news, 8); var c := say(r, "%s\nday %d" % [e.clock, int(e.day)] if n == 1 or int(all[mini(i + 1, all.size() - 1)].day) != int(e.day) else str(e.clock), SMALL, DIM, null, false); c.custom_minimum_size.x = 56; c.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		say(r, str(e.say), 19, RED if w >= 4 else BONE if w >= 2 else DIM).size_flags_vertical = Control.SIZE_SHRINK_BEGIN; why_mark(r, int(e.n), "why_%d" % int(e.n))
 	if n == 0: say(news, "Nothing yet. The first morning is quiet.", 19, DIM)
 
 func _foot() -> void:
-	_wipe(foot); var f := said.get_parent(); if f: f.remove_child(said)
+	if said.get_parent(): said.get_parent().remove_child(said)
+	_wipe(foot)
 	press(foot, "Hold" if running != "" else "One hour", "one", (func() -> void: run(running)) if running != "" else one_hour, 22); press(foot, "Until something needs you", "run_need", run.bind("need"), 22, BONE, running == "need"); press(foot, "Until dusk", "run_dusk", run.bind("dusk"), 22, BONE, running == "dusk")
 	_type(said, 21, BONE); said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; said.size_flags_horizontal = Control.SIZE_EXPAND_FILL; said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; said.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; said.custom_minimum_size.y = 52; foot.add_child(said); press(foot, "Back to your own two hands", "close", close, 22)
 
@@ -269,15 +273,17 @@ func explain(entry: int) -> void: ## why it happened, step by step
 		if n == 11: say(why, "and further back than anyone can say.", SMALL, DIM); break
 		var deep := 0; while deep < l.length() and l[deep] == " ": deep += 1
 		var r := row(why, 0); wide(Control.new(), 0); var pad := Control.new(); pad.custom_minimum_size.x = mini(deep, 16) * 13; r.add_child(pad); say(r, big(l.strip_edges()), 21 if deep == 0 else 19, BONE if deep == 0 else DIM); n += 1
-	space(why, 6); press(why, "I see", "hush", hush, 22, OCHRE).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; why_box.visible = true; why_box.reset_size(); _light("hush")
+	space(why, 6); press(why, "I see", "hush", hush, 22, OCHRE).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; why_box.visible = true; _light("hush")
 
 func hush() -> void: why_box.visible = false; _light(str(why_box.get_meta("key", "one")))
 
 # ---------------------------------------------------------------- the leaves
-func _wounds(p: Dictionary) -> String:
-	var w := PackedStringArray(); for x: Dictionary in list(p.get("wounds", [])): w.append("%s wound, %s%s" % [x.how, x.part, " (bleeding)" if int(x.bleeding) else " (gone bad)" if int(x.bad) else "" if int(x.dressed) else " (not dressed)"])
+func _wounds(p: Dictionary, most := 1) -> String: ## the worst first
+	var w := PackedStringArray(); var all := list(p.get("wounds", [])).duplicate(); all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.deep) + int(a.bleeding) + int(a.bad) > float(b.deep) + int(b.bleeding) + int(b.bad))
+	for x: Dictionary in all.slice(0, most): w.append("%s, %s%s" % [x.part, x.how, ", bleeding" if int(x.bleeding) else ", gone bad" if int(x.bad) else "" if int(x.dressed) else ", not dressed"])
+	if all.size() > most: w[-1] += ", and %d more" % (all.size() - most)
 	if str(p.get("ill", "")) != "": w.append(str(p.ill))
-	return ",  ".join(w)
+	return ".  ".join(w)
 
 func _group(p: Dictionary) -> String: return str(p.get("clan", "")) if side == 1 and str(p.get("clan", "")) != "" else ["The first eight", "The second eight", "The third eight"][int(p.get("band", 0))] if side == 0 and int(p.get("band", -1)) in [0, 1, 2] and int(p.get("fighter", 0)) else "The others"
 
@@ -296,19 +302,21 @@ func _leaf_people() -> void:
 			var m := float(p.mood); var fear := fear_say(float(p.get("fear", 0))); wide(say(r, fear if fear != "" else mood_say(m), 19, tint(1.0 - float(p.fear)) if fear != "" else tint(m), null, false), 118)
 	if not lost.is_empty(): space(sheet); title(sheet, "Not here any more"); for p: Dictionary in lost: var r := row(sheet, 10); wide(say(r, str(p.name), 20, DIM, null, false), 178); say(r, big(str(p.get("end", p.state))), 19, DIM); why_mark(r, int(p.get("endEntry", -1)), "end_%d" % int(p.id))
 
-func pick(id: int) -> void: chosen = -1 if chosen == id else id; scroll.scroll_vertical = 0; refresh(); _light("job_" if chosen >= 0 else "who_%d" % id)
+func pick(id: int) -> void:
+	if int(status.get("playerDead", 0)) == 1: order("carryOn", [id], "You go on as %s." % folk.get(id, {}).get("name", "one of your own")); return
+	chosen = -1 if chosen == id else id; scroll.scroll_vertical = 0; refresh(); _light("job_" if chosen >= 0 else "who_%d" % id)
 
 func _card(short: Dictionary) -> void: ## one person, and what you can ask of them
 	var p := dict(ask("person", int(short.id))); if p.is_empty(): p = short
 	title(sheet, str(p.name), "%s, %d, %s.  In %s." % [p.role if str(p.role) != "" else p.rank, int(p.age), p.from if str(p.clan) == "" else p.clan, p.place])
-	var w := _wounds(p); if w != "": say(sheet, big(w), 19, OCHRE)
+	var w := _wounds(p, 9); if w != "": say(sheet, "Hurt:  " + w, 19, OCHRE)
 	var about := PackedStringArray(list(p.get("traits", [])).map(func(t: String) -> String: return big(t))); if not about.is_empty(): say(sheet, ".  ".join(about) + ".", 19, DIM)
 	var close_ := PackedStringArray(list(p.get("close", [])).slice(0, 4).map(func(c: Dictionary) -> String: return "%s %s" % [big(str(c.how)), c.name])); if not close_.is_empty(): say(sheet, ".  ".join(close_) + ".", 19, DIM)
 	var mem := list(p.get("memories", [])); if not mem.is_empty(): say(sheet, "Remembers: " + str(mem[-1].say), 19, DIM)
 	var good := PackedStringArray(); for k: String in dict(p.get("skills", {})): if p.skills[k] in ["a master", "very good", "good"]: good.append("%s (%s)" % [k, p.skills[k]])
 	if not good.is_empty(): say(sheet, "Best at " + ", ".join(good), 19, DIM)
-	say(sheet, "Set to work at", SMALL, DIM); var f := flow(sheet, 0); press(f, "whatever is needed", "job_", order.bind("setJob", [me, int(p.id), ""], "%s goes where the need is." % p.name), 19)
-	for j: Dictionary in list(dict(ask("board")).get("jobs", [])): press(f, str(j.say), "job_" + str(j.id), order.bind("setJob", [me, int(p.id), j.id], "%s: %s." % [p.name, j.say]), 19, BONE, str(p.job) == str(j.id))
+	say(sheet, "Set to work at", SMALL, DIM); var f := flow(sheet, 0); var own := int(p.id) == me; press(f, "whatever is needed", "job_", order.bind("chooseJob" if own else "setJob", [me, ""] if own else [me, int(p.id), ""], "%s goes where the need is." % p.name), 19)
+	for j: Dictionary in list(dict(ask("board")).get("jobs", [])): press(f, str(j.say), "job_" + str(j.id), order.bind("chooseJob" if own else "setJob", [me, j.id] if own else [me, int(p.id), j.id], "%s: %s." % [p.name, j.say]), 19, BONE, str(p.job) == str(j.id))
 	say(sheet, "Stands watch in the", SMALL, DIM); f = flow(sheet, 0); for i in 4: press(f, WATCHES[i], "shift_%d" % i, order.bind("setShift", [me, int(p.id), i], "%s takes the %s watch." % [p.name, WATCHES[i]]), 19)
 	press(sheet, "Put the slate back", "who_x", pick.bind(int(p.id)), 19, DIM).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; space(sheet)
 
@@ -328,12 +336,15 @@ func _leaf_work() -> void:
 	for k: String in rules: var r := row(sheet, 2); wide(say(r, big(k), 20, BONE, null, false), 170); for i in 3: press(r, ["hard", "fair", "generous"][i], "rule_%s_%d" % [k, i], order.bind("setRule", [me, k, i], "%s: %s from now on." % [big(k), ["hard", "fair", "generous"][i]]), 20, DIM, int(rules[k]) == i)
 
 func _leaf_stores() -> void:
+	sheet.add_theme_constant_override("separation", 9)
 	var s := dict(ask("stores")); var food := float(s.get("foodDays", 0)); title(sheet, "Stores", "There is food for %s days." % num(food) if food >= 0.05 else "There is nothing left to eat."); sheet.add_child(Notches.new(food, 8, tint(food / 6.0), 40))
 	for g: Dictionary in list(s.get("goods", [])):
 		var r := row(sheet, 12); var have := float(g.have); wide(say(r, big(str(g.say)), 20, BONE if have > 0.05 else DIM, null, false), 236); wide(say(r, "%s %s" % [num(have), g.unit] if have > 0.05 else "none", 20, OCHRE if have > 0.05 else RED, null, false), 118)
-		var at := PackedStringArray(); var wh := dict(g.get("where", {})); for k: String in wh: at.append(str(names.get(k, k)) + (" " + num(wh[k]) if wh.size() > 1 else "")); if float(g.get("atHome", 0)) > 0.05: at.append("%s at home" % num(g.atHome))
+		var at := PackedStringArray(); var wh := dict(g.get("where", {})); for k: String in wh: at.append(str(names.get(k, k)) + (" " + num(wh[k]) if wh.size() > 1 else ""))
+		if float(g.get("atHome", 0)) > 0.05: at.append("%s at home" % num(g.atHome))
 		say(r, ",  ".join(at), 19, DIM)
-	var made := dict(s.get("made", {})); if not made.is_empty(): var m := PackedStringArray(); for k: String in made: m.append("%d %s" % [int(made[k]), k]); space(sheet); say(sheet, "Made and ready:  " + ",  ".join(m), 20)
+	var made := dict(s.get("made", {}))
+	if not made.is_empty(): space(sheet); say(sheet, "Made and ready:  " + ",  ".join(PackedStringArray(made.keys().map(func(k: String) -> String: return "%d %s" % [int(made[k]), k]))), 20)
 
 func _here(text: String, place: String) -> String: return big(text.replace("on here", "on " + place).replace("behind here", "behind " + place).replace("below here", "below " + place).replace(" here", " " + place))
 
@@ -345,9 +356,10 @@ func _leaf_build() -> void:
 	space(sheet); title(sheet, "What could be done", "hours of work, hands, and what it takes")
 	for b: Dictionary in list(w.get("could", [])):
 		var where := list(b.get("where", [])); if where.is_empty(): continue
-		var can := int(b.materials) == 1; var r := row(sheet, 10); var text := str(b.say); var one := _here(text, str(names.get(where[0], where[0]))) if where.size() == 1 else big(text.replace(" on here", "").replace(" behind here", "").replace(" below here", "").replace(" here", ""))
+		var can := int(b.materials) == 1; var r := row(sheet, 10); var text := str(b.say); var tag := str(tags.get(where[0], "place")); var same := where.all(func(x: String) -> bool: return tags.get(x, "") == tag); var one := _here(text, str(names.get(where[0], where[0])) if where.size() == 1 else "a " + tag if same and tag in ["wall", "gate", "tower", "ditch"] else "a building")
 		var bt := press(r, one, "build_" + str(b.id), site.bind(str(b.id)), 20, BONE if can else DIM, building == str(b.id)); bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL; bt.clip_text = true; bt.size_flags_stretch_ratio = 1.5
-		var need := PackedStringArray(); var needs := dict(b.needs); for k: String in needs: need.append("%s %s" % [num(needs[k]), goods.get(k, {}).get("say", k)]); wide(say(r, "%d h, %d" % [int(b.hours), int(b.crew)], 19, DIM, null, false), 72); say(r, ", ".join(need), 19, DIM if can else RED)
+		var need := PackedStringArray(); var needs := dict(b.needs); for k: String in needs: need.append("%s %s" % [num(needs[k]), goods.get(k, {}).get("say", k)])
+		wide(say(r, "%d h, %d" % [int(b.hours), int(b.crew)], 19, DIM, null, false), 72); say(r, ", ".join(need), 19, DIM if can else RED)
 		if building == str(b.id): var f := flow(sheet, 0); say(f, "      Where?", 19, DIM, null, false); for p: String in where: press(f, str(names.get(p, p)), "at_" + p, func() -> void: building = "" ; order("startWork", [me, b.id, p], "They start on it: %s." % names.get(p, p)), 20, OCHRE)
 
 func site(id: String) -> void: building = "" if building == id else id; refresh(); if building != "": for p: Dictionary in list(dict(ask("works")).get("could", [])): if p.id == id: _light("at_" + str(p.where[0]))
@@ -366,11 +378,20 @@ func _leaf_plan() -> void:
 	say(sheet, str(p.get("counsel", "")), 21); space(sheet, 4); title(sheet, "What could be done")
 	for o: Dictionary in list(p.get("could", [])):
 		var can := int(o.can) == 1; var id := str(o.id); var r := row(sheet, 10); var b := press(r, big(str(o.say)), "op_" + id, settle_op.bind(id), 20, BONE if can else Color(BONE, 0.45), op_id == id); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.clip_text = true
-		var note := "everyone" if int(o.everyone) else "%d to %d go" % [int(o.least), int(o.most)] if int(o.most) < 900 else "at least %d" % int(o.least) if int(o.least) > 1 else ""; if int(o.get("tried", 0)) > 0: note += ("" if note == "" else ", ") + "tried %s" % ("once" if int(o.tried) == 1 else "%d times" % int(o.tried)); wide(say(r, note if can else "not possible now", 19, DIM, null, false), 190)
+		var note := "everyone" if int(o.everyone) else "%d to %d go" % [int(o.least), int(o.most)] if int(o.most) < 900 else "at least %d" % int(o.least) if int(o.least) > 1 else ""; if int(o.get("tried", 0)) > 0: note += ("" if note == "" else ", ") + "tried %s" % ("once" if int(o.tried) == 1 else "%d times" % int(o.tried))
+		wide(say(r, note if can else "not possible now", 19, DIM, null, false), 190)
 		if op_id == id:
-			var f := flow(sheet, 0); say(f, "      When?", 19, DIM, null, false); press(f, "you choose", "hr_-1", _set_op.bind(id, -1), 20, OCHRE); var dusk := 18; var rise := posmod(int(status.get("hour", 0)) - int(status.get("t", 0)), 24)
-			for h in 24: var c := posmod(rise + h, 24); if (int(o.byDay) == 1) == (h < 9): press(f, hour_say(c), "hr_%d" % c, _set_op.bind(id, c), 20, WOAD); dusk = c
+			var f := flow(sheet, 0)
+			if int(status.get("leader", -1)) != me: # not yours to settle: speak for it, offer to go, or take your own few (5.4)
+				press(f, "Speak up for it", "hr_-1", order.bind("speakUp", [me, id], "You have said what you think."), 20, OCHRE); press(f, "Offer to go", "go", order.bind("volunteer", [me, id], "You will be asked first."), 20, OCHRE)
+				if int(o.raid) == 1: press(f, "Take your own eight", "mine", order.bind("raid", [me, id, "", _own(int(o.most))], "Your people know. They are getting ready."), 20, OCHRE)
+				continue
+			say(f, "      When?", 19, DIM, null, false); press(f, "let me judge the hour", "hr_-1", _set_op.bind(id, -1), 20, OCHRE); var rise := posmod(int(status.get("hour", 0)) - int(status.get("t", 0)), 24)
+			for h in 24: var c := posmod(rise + h, 24); if (int(o.byDay) == 1) == (h < 9): press(f, hour_say(c), "hr_%d" % c, _set_op.bind(id, c), 20, WOAD)
 	space(sheet); title(sheet, "The way you mean to win"); for d: Dictionary in list(p.get("ways", [])): var b := press(sheet, str(d.say), "way_" + str(d.id), order.bind("doctrine", [me, d.id], "That is how it will be done."), 20, DIM, str(p.get("way", "")) == str(d.id)); b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+func _own(most: int) -> Array: ## the fit people of your own eight, yourself among them
+	var band := int(folk.get(me, {}).get("band", -1)); var v: Array = folk.values().filter(func(p: Dictionary) -> bool: return int(p.id) != me and int(p.get("band", -2)) == band and int(p.get("fit", 0)) == 1).map(func(p: Dictionary) -> int: return int(p.id)); return [me] + v.slice(0, maxi(0, mini(most, 8) - 1))
 
 func settle_op(id: String) -> void: op_id = "" if op_id == id else id; refresh(); _light("hr_-1")
 func _set_op(id: String, hour: int) -> void: op_id = ""; order("tonight", [me, id, "", hour], "It is settled. Everyone will be told.")
