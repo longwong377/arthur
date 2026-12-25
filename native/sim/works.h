@@ -2,6 +2,7 @@
 // needs, is lifted into its place by their arms, and is fixed with a joint that holds so much and no more.
 // What is fixed stands still and is worked out by Frame; what gives way is a loose object again.
 #pragma once
+#include <map>
 #include "frame.h"
 #include "world.h"
 namespace lamp {
@@ -9,10 +10,10 @@ struct Joinery { int other = -1; Vec3 at, n{0, 1, 0}; bool ground = false; }; //
 struct Aim { bool hit = false; Vec3 at, n; int timber = -1; float s = 0; }; // what the eye rests on; s runs along a timber from 0 to 1
 struct Task {                                // one timber somebody wants somewhere
   int id = 0, kind = 0, tie = 0, side = 0; Vec3 a, b; Quat rot = Quat::sIdentity(); int obj = -1, timber = -1; std::vector<int> men; int phase = 0; // 0 needs a timber, 1 being fetched, 2 lifted into place, 3 being fixed, 4 done, 5 cannot be done
-  bool undo = false; int again = 0 /* times it came down and went up once more */, told = 0, last = -1; int jam = 0; float near = 1e9f, nearT = 0; /* how close it has been carried, and since when no closer */ float work = 0, need = 0, t = 0, made = 1; std::string why; float len() const { return (b - a).Length(); } };
+  bool undo = false; int again = 0 /* times it came down and went up once more */, told = 0, last = -1; int jam = 0; float near = 1e9f, nearT = 0, notT = 0; int not_ = -1, skip = -1; /* who gave it up as out of his reach, and the timber that lay badly, for a while */ /* how close it has been carried, and since when no closer */ float work = 0, need = 0, t = 0, made = 1; std::string why; float len() const { return (b - a).Length(); } };
 class Works {
 public:
-  World &w; Shop shop; Frame frame; std::vector<Task> tasks; int parted = 0, snapped = 0, fallen = 0; float msSolve = 0; std::vector<std::string> said;
+  World &w; Shop shop; Frame frame; std::vector<Task> tasks; int parted = 0, snapped = 0, fallen = 0; float msSolve = 0; std::vector<std::string> said; std::map<int, std::pair<Vec3, float>> held; /* where somebody at work was, and since when they have got nowhere */
   Works(World &world, const Json &shopData);
   // making and taking apart
   int lumber(int kind, float len, Vec3 mid, float yaw, int var = -1);              // a loose timber on the ground; returns the object
