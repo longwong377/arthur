@@ -30,3 +30,12 @@ int Night::snare(const std::string &place, int log, int frame) { const Json &T =
 float Night::snared(const std::string &place) const { for (size_t i = 0; i < trapAt.size() && i < w.traps.size(); ++i) if (trapAt[i] == place) return w.traps[i].obj >= 0 && !w.objs[w.traps[i].obj]->joints.empty() ? 1 : 0; return 0; }
 int Night::trapBy(int man) const { Vec3 p = pos(man); for (size_t i = 0; i < w.traps.size(); ++i) { const Trap &t = w.traps[i]; if (!t.set && t.obj >= 0 && !w.objs[t.obj]->joints.empty() && w.time - t.sprungT > 4 && flat(t.at, p) < 1.7f && t.at.GetY() - p.GetY() < 3 && t.at.GetY() > p.GetY()) return (int)i; } return -1; }
 bool Night::inWay(Vec3 p, float more) const { for (auto &t : w.traps) if (t.set) { Vec3 d = p - t.at; float o = d.Dot(t.out), s = std::abs(d.Dot(Vec3::sAxisY().Cross(t.out))); if (s < .62f + more && o > -1.6f && o < .5f && d.GetY() < 0 && d.GetY() > -3) return true; } return false; }
+// ---- the archers' platform (7.1 "raised platforms"): from half a metre higher you shoot down over the breastwork, at men it hides from the walk
+bool Night::mount(Mind &m) { // somebody with a bow or a sling goes up on one, if it is near and nobody else has it. True while he is on his way
+  Fighter &f = *w.men[m.man]; if (stages.empty() || f.side != 0 || home || f.down || f.climb) return false; const int u = w.farOf(f, true); if (u != USE_BOW && u != USE_SLING) return false; Vec3 p = pos(m.man); int b = -1; float bd = 9;
+  for (size_t i = 0; i < stages.size(); ++i) { const Vec3 &q = stages[i]; if (std::abs(q.GetY() - p.GetY()) > .8f || w.floorAt(q + Vec3(0, .1f, 0), .3f) < q.GetY() - .15f) continue; float d = flat(p, q); bool has = false; for (auto &o : minds) if (o.man != m.man && w.men[o.man]->side == f.side && !w.men[o.man]->dead && !w.men[o.man]->down && o.man != player) { float e = flat(pos(o.man), q); const int v = w.farOf(*w.men[o.man], true); has |= (v == USE_BOW || v == USE_SLING) && e < d && e < 9 && std::abs(pos(o.man).GetY() - q.GetY()) < .8f; } has |= player >= 0 && player != m.man && flat(pos(player), q) < .9f; if (!has && d < bd) { bd = d; b = (int)i; } }
+  
+#ifdef LAMP_TESTS
+  if (getenv("DBG") && b >= 0 && bd < .45f) { static std::map<int, float> up_; if (w.time - up_[m.man] > 5) { up_[m.man] = w.time; printf("   on the platform at %.1f: %s\n", w.time, f.name.c_str()); } }
+#endif
+  if (b < 0 || bd < .45f || foeFor(m, 4) >= 0) return false; walkTo(m, stages[b], false, false); return true; }

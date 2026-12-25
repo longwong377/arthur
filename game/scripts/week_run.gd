@@ -162,7 +162,7 @@ func lay(sim: LampWorld, place: Place) -> Dictionary: ## called when the ground 
 	_models = place.models; _stand(sim, at); _bury(sim, place, fallen); if OS.get_environment("DEV") != "": print("   -- ms laid ", r, " unburied ", lying, " graves ", dug.size())
 	return r
 
-const STOOD := ["inner", "stakes", "block", "braces"] ## the numbers of the week that are timber in the yard, in the order the week knows them by
+const STOOD := ["inner", "stakes", "block", "braces", "", "", "platform"] ## the numbers of the week that are timber in the yard, in the order the week knows them by
 var traps := {} ## wall -> 1 where a log hangs on a trip line
 var pots := {} ## wall -> how many pots hang there now
 var _models: Dictionary

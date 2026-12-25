@@ -159,6 +159,11 @@ func run() -> void:
 					var b: Array = main.men.filter(func(i: int) -> bool: return main.sim.man(i).side == 1 and not main.sim.man(i).dead); main.sim.put_man(b[0], c + Vector3(0, -1.82, 0.36)); main.sim.bot_passive(b[0], true)
 					for i in int(o[0] * 60.0): main.sim.advance(1.0 / 60.0, 1.0); main.hear(main.sim.events()); main._watch(0.0)
 				main.tcam.make_current(); main.set_process(false); main.tcam.look_at_from_position(c + Vector3(o[1], o[2], o[3]), c + Vector3(0, -1.0, 0)); main.tcam.fov = 55.0; main.view.sync(0); main.view.settle(); main.moods.follow(main.tcam.position)
+			"stage": # stage:dx,up,dz  the archers' platform on the north wall, with an archer on it if there is one, and a look at it
+				main.sim.works_stand(JSON.stringify(Assets.json("data/builds.json").builds.filter(func(b: Dictionary) -> bool: return b.id == "platform")[0].stand), "wall_n", 0, 1, false); var o := v.split_floats(","); var t: Array = main.place.plan.meta.platforms.wall_n; var c := Vector3(t[0], t[1], t[2])
+				var r: Array = main.men.filter(func(i: int) -> bool: return main.sim.man(i).side == 0 and not main.sim.man(i).dead); main.sim.put_man(r[0], c + Vector3(0, 0.5, -0.95))
+				for i in 30: main.sim.advance(1.0 / 60.0, 1.0)
+				main.tcam.make_current(); main.set_process(false); main.tcam.look_at_from_position(c + Vector3(o[0], o[1], o[2]), c + Vector3(0, 0.6, -0.7)); main.tcam.fov = 55.0; main.view.sync(0); main.view.settle(); main.moods.follow(main.tcam.position)
 			"until_stone": # on, unseen, until somebody has a stone out over the wall; then the camera looks at them. until_stone:dx,up,dz
 				var o := v.split_floats(","); var at := Vector3(o[0], o[1], o[2]) if o.size() == 3 else Vector3(2.2, 1.0, 2.6); var who := -1
 				for i in 27000:
