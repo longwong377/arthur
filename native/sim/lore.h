@@ -39,7 +39,7 @@ struct TemperDef { std::string id; float small = 3, medium = 1, large = .1f, bad
  X(skill_step) X(build_step) X(salvage_step) X(burn_step) X(burn_out) X(burn_spread) X(douse) X(wreck_step) X(ruin_done) \
  X(scout_see) X(scout_err) X(sign_odds) X(meet_odds) X(road_odds) X(escape_odds) X(catch_thief) \
  X(assault_need) X(assault_bold) X(assault_press) X(assault_noise) X(assault_wait) X(raid_again) X(squeeze) X(brk_low) X(brk_high) X(too_few) X(pledge_loss) X(pledge_leave) X(pledge_day) X(wary_step) X(wary_fade) X(front_wall) \
- X(hit) X(hit_shot) X(hit_climb) X(hit_foot) X(depth) X(arm_stop) X(shield_stop) X(tire_min) X(fear_dead) X(fear_wound) X(fear_odds) X(run_at) X(wake_min) X(spot) X(ram_min) X(gate_hp) X(foot_min) X(keep_hp) X(fire_set) X(dead_neck) X(dead_deep) X(down_deep) X(pair_help) X(line_help) X(limit_min) X(limit_raid) X(spare) X(push)
+ X(hit) X(hit_shot) X(hit_climb) X(hit_foot) X(depth) X(arm_stop) X(shield_stop) X(tire_min) X(fear_dead) X(fear_wound) X(fear_odds) X(run_at) X(wake_min) X(spot) X(ram_min) X(gate_hp) X(foot_min) X(keep_hp) X(fire_set) X(dead_neck) X(dead_deep) X(down_deep) X(pair_help) X(line_help) X(limit_min) X(limit_raid) X(spare) X(push) X(chase)
 struct Tune {
 #define X(n) float n = 0;
   LAMP_TUNES(X)

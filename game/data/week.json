@@ -94,6 +94,7 @@
 "limit_min":[300,"an assault rarely lasts longer than five hours"],
 "limit_raid":[80,"nor a raid longer than this"],
 "spare":[0.55,"how often a man on the ground is taken alive"],
+"chase":[0.22,"chance a minute that somebody running from the walls or the camp is caught up with"],
 "push":[0.15,"chance a minute that twice the weight bursts through a line"]
 },
 "seasons":[
