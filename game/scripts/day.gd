@@ -43,7 +43,10 @@ var home := false ## the Britons' own ground
 var bank: Array = [] ## where they look out from
 const MANY := 27 ## how many stand in the flesh at once in a camp of a hundred and sixty (21.1)
 
-func _init(m: Node, w: WeekRun) -> void: main = m; sim = m.sim; week = w; talk = Assets.json("data/talk.json")
+func _init(m: Node, w: WeekRun) -> void:
+	main = m; sim = m.sim; week = w; talk = Assets.json("data/talk.json")
+	if w.side == 1: # the other side has its own voice, where it says something else
+		var b: Dictionary = talk.britons; var j: Dictionary = talk.jobs; j.merge(b.jobs, true); talk.merge(b, true); talk.jobs = j
 
 # ---------------------------------------------------------------- where things are in this fort
 func _v(n: String) -> Variant: var q: Variant = main.place.plan.meta.nav.nodes.get(n); return Vector3(q[0], q[1], q[2]) if q else null
@@ -93,7 +96,7 @@ func _errand(p: Dictionary) -> Dictionary: ## what the week says this person is 
 # ---------------------------------------------------------------- the hours
 func start() -> bool: ## the fort as it is this hour, with everyone at their work
 	var b: Variant = week.w.read("bodies", week.side); if not b is Dictionary: return false
-	var me: int = week.w.info().player; var l: Array = b.men; l.sort_custom(func(x: Dictionary, _y: Dictionary) -> bool: return int(x.id) == me)
+	var me: int = week.w.info().player; var l: Array = b.men; l = l.filter(func(x: Dictionary) -> bool: return int(x.id) == me) + l.filter(func(x: Dictionary) -> bool: return int(x.id) != me)
 	home = main.place.plan.meta.has("home"); if home: _camp()
 	else: _ground()
 	man.clear(); who.clear(); roll.clear(); was.clear(); week.here = {}; var gl: Array = []
@@ -138,7 +141,7 @@ func _look_round(first := false) -> void: ## everyone goes where the week has th
 func _present(l: Array) -> Array: ## who is about, when there are more than can stand here in the flesh: you, your own, the leaders, then somebody at every kind of work
 	var mine: Dictionary = known.get(me(), {}); var score := {}; var kinds := {}; var here_ := {}
 	for id: int in l:
-		var p: Dictionary = known[id]; if not roll.has(id) or _errand(p).has("out"): continue
+		var p: Dictionary = known[id]; if not roll.has(id) or id != me() and _errand(p).has("out"): continue
 		var s := 0.0; if id == me(): s = 1000.0
 		if p.clan == mine.get("clan", "") and p.band == mine.get("band", -1) and p.fighter: s += 40.0
 		if p.role != "" and p.role != "none": s += 14.0

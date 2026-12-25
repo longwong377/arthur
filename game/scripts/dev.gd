@@ -99,6 +99,7 @@ func run() -> void:
 					dw.known[dw.me()].job = "guard"; dw.known[dw.me()].rest = 0.08; dw.tick(0.1); main.clock += 0.1
 					if i % 50 == 49: print("   -- ms %4d s  lids %.2f  nodding %.1f  caught %s  dark %s" % [i / 10 + 1, dw.lids, dw.nodding, dw.caught, main.week.w.info().dark])
 			"rouse": main.day.asked("use"); print("   -- ms lids %.2f asleep %s  the week says %s; %s" % [main.day.lids, main.day.asleep, main.week.w.read("person", 0, main.day.me()).state, main.ui.hint.text])
+			"me" when main.hero.id < 0: print("   -- ms me: nobody")
 			"me": var mm: Dictionary = main.sim.man(main.hero.id); print("   -- ms me ", mm.name, " at ", mm.pos, " head ", mm.head, " down ", mm.down, " camera ", main.hero.cam.global_position, " look ", main.hero.look)
 			"dead": for id: int in main.view.views: var od: Dictionary = main.sim.object(id); if od.alive and od.kind == 1 and od.fighter < 0: print("   -- ms lies ", od.name, " at ", Vector3(od.centre).snapped(Vector3.ONE * 0.1), " part of ", od.parent)
 			"heir": # carry on as the first of your own who can

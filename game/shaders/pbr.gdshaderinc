@@ -36,7 +36,7 @@ Surf surface(vec4 col, vec2 uv, float cell, vec3 N, vec3 P, mat4 V, float t) {
 	c = mix(c, blood, s * 0.95); ro = mix(ro, 0.16 + 0.2 * n, s); metal *= 1.0 - s; spec = mix(spec, 0.55, s); bump *= 1.0 - s * 0.6;
 	float up = clamp(wn.y, 0.0, 1.0), w = wet * (0.45 + 0.55 * up);
 	c *= 1.0 - B.w * w * (1.0 - s); ro = mix(ro, ro * 0.42 + 0.04, w * (0.55 + 0.45 * B.w)); bump *= 1.0 - 0.35 * w;
-	float pool = gloss > 0.9 ? 1.0 : smoothstep(0.52, 0.60, n21(wp.xz * 0.9) * 0.65 + n21(wp.xz * 2.7) * 0.35 + wet * 0.10 - max(wp.y, 0.0) * 2.4) * smoothstep(0.45, 0.8, wet) * step(0.8, up) * step(wp.y, 0.09); // standing water
+	float pool = gloss > 0.9 ? 1.0 : smoothstep(0.52, 0.60, n21(wp.xz * 0.9) * 0.65 + n21(wp.xz * 2.7) * 0.35 + wet * 0.045 - max(wp.y, 0.0) * 2.4) * smoothstep(0.45, 0.8, wet) * step(0.8, up) * step(wp.y, 0.09); // standing water
 	vec2 rip = vec2(0.0); if (pool > 0.01) { if (rain > 0.0) rip = rings(wp.xz, t) * rain * 0.34; rip += (vec2(n21(wp.xz * 7.0 + t * 0.8), n21(wp.xz * 7.0 + 9.0 - t * 0.7)) - 0.5) * 0.035; }
 	float fr = frost * take_frost * smoothstep(0.35, 0.9, up + (n - 0.5) * 0.35 + (m.a - 0.5) * 0.5) * (1.0 - s); // frost and snow lie on top
 	if (fr > 0.01) { vec4 sn = textureGrad(surf_map, vec3(vp.xz / 0.9, SNOW), dx.xz / 0.9, dy.xz / 0.9); c = mix(c, vec3(0.80, 0.85, 0.92) * (0.75 + 0.5 * sn.a), fr * 0.92); ro = mix(ro, sn.b, fr); nm = mix(nm, sn.xy * 2.0 - 1.0, fr); metal *= 1.0 - fr; bump = mix(bump, 0.8, fr); pool *= 1.0 - fr * 0.7; }

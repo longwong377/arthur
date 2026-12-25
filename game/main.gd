@@ -187,9 +187,12 @@ func live_week(s: int, rank: int, again := false) -> void: ## eight days from th
 	elif int(week.site.seed) != int(site.seed) or week.site.kind != site.kind: site = week.site.duplicate(); _raise(); picture()
 	await command_view()
 
-func command_view() -> void: ## run the place from above (7.2): your own people at their work below you, and the slate in your hand
+func command_view(again := false) -> void: ## run the place from above (7.2): your own people at their work below you, and the slate in your hand
 	_day_over()
-	if _alive_in_week(): await walk_day(); if day: _lift(); return
+	if _alive_in_week() and not again:
+		await walk_day()
+		if day: _lift(); return
+		if slate: return
 	if worn: _raise(); picture()
 	night = false; ns = {}; guests = {}; hero.active = false; hero.id = -1; state = TITLE; tcam.make_current(); _spar(); ui.clear(""); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; week.save(); _slate()
 
@@ -211,7 +214,7 @@ func walk_day() -> void: ## down off the slate and into the yard, on your own fe
 	ui.clear(""); ui.dark.modulate.a = 1.0; for i in 3: await get_tree().process_frame
 	var home: bool = week.side == 1; side = "briton" if home else "roman"; night = false; ns = {}; guests = {}; if worn or home != place.plan.meta.has("home"): _raise(home)
 	worn = true; men.clear(); picture(); day = DayWalk.new(self, week); add_child(day); day.fight.connect(_week_night); day.slate.connect(command_view); day.ended.connect(command_view); mood = day.mood(); picture(); place.dress(week.scars.size() > 0); log_.clear(); trail.clear(); over_t = -1; clock = 0; speed = 1; paused = false; heir = -1; gone_t = 0
-	busy = false; if not day.start(): _day_over(); ui.say("There is nobody for you to be.", 4.0); command_view(); return
+	busy = false; if not day.start(): _day_over(); ui.say("There is nobody for you to be.", 4.0); await command_view(true); return
 	for i in sim.men(): men.append(i)
 	view.sync(0); view.settle(); hero.calm = true; hero.take(day.man[day.me()], -1); hero.active = true; hero.cam.make_current(); hero.see(1.0); state = FIGHT
 	if DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

@@ -1,44 +1,410 @@
 {
-"_about": "What people say when you speak to them by day (13.3, 17.4). Every line is only used when what it says is true of that person at that moment. {name} another person, {me} you, {say} something they heard or remember, {thing} what they fear, love or hate. Short and human.",
-"badly_hurt": ["Don't. Don't touch it.", "I'm all right. Go and see to someone who isn't.", "Is it bad? Nobody will say.", "I can still stand at a gate. Tell them that."],
-"hurt": ["It pulls when I lift. That's all.", "The surgeon says leave it. So I look at it.", "It's shut. It itches, so it's shut."],
-"ill": ["Stand back a bit. I'd not wish this on you.", "Hot, then cold. Then hot.", "I kept some water down. That's something."],
-"cold": ["I can't feel the ends of my fingers.", "There was a dry cloak on that peg yesterday.", "Is there a fire anywhere with room at it?"],
-"hungry": ["What's in the pot? Don't lie to me.", "I dreamed about onions.", "They're cutting the bread thinner. You've seen it."],
-"tired": ["I sat down for a moment. That was a mistake.", "Two hours. I had two hours.", "If I stop talking, kick me.", "Is it still today?"],
-"drunk": ["You're a good one, {me}. You are. Don't argue.", "I'm not. I had one. From each of them."],
-"grief": ["I keep leaving room for them on the bench.", "Not today. Ask me tomorrow.", "I still have the spoon. I don't know who to give it to."],
-"fear": ["Did you hear that? No. Nor did I.", "They're out there now. Sat in the grass, looking at us.", "I count the wall. Then I count us.", "Tell me it's not tonight."],
-"low": ["What's it for? Go on. Tell me.", "Nobody's coming. I'm not saying it loud.", "I'd give a month's pay for one dry day.", "They'll find us all here in the spring, stood up straight."],
-"good": ["It's not so bad. I've had worse with better food.", "Did you see that sky this morning?", "We'll do it, you know. I think we will.", "You've got something on your face. No. It is your face."],
-"steady": ["Still here, then.", "You're letting the cold in.", "Busy. Talk while I work.", "Same as yesterday. I'll take it."],
-"friend": ["{name} snores. I'd miss it.", "If it starts, I want {name} next to me.", "{name} owes me a pair of socks. I'll not ask."],
-"rival": ["Don't put me with {name}. I mean it.", "Ask {name}. {name} knows everything.", "One of us will hit the other, me or {name}. I'd like it to be me."],
-"love": ["Have you seen {name} today? No reason.", "If you're going that way, tell {name} I've eaten."],
-"drilled": ["{name} and me, we don't have to talk now. I just hear the feet.", "Put me and {name} on the stair. We know it."],
-"owes": ["I owe {name}. I'll pay it. I don't need reminding."],
-"loves_job": ["This is the only bit of the day I like. Leave me to it."],
-"hates_job": ["Somebody else could do this. Anybody else.", "Every time. Every time it's me."],
-"heard": ["Did you hear? {say}", "They were saying in the barracks. {say}", "{say} That's what I was told."],
-"memory": ["I still think about it. {say}", "{say} I was there, you know.", "You don't forget a thing like that. {say}"],
-"thing_feared": ["I don't mind most things. Not {thing}, though.", "You know what gets me? {Thing}."],
-"asleep": ["(They turn over and pull the blanket up.)", "(Breathing. One hand on the knife.)"],
-"days": {"1": ["Eight days. I've had longer colds."], "2": ["Seven left, counting today."], "3": ["Six. I scratched it in the wall myself."], "4": ["Half way tomorrow. If nobody jinxes it."], "5": ["Four mornings. I can count to four."], "6": ["Three. Don't say it out loud."], "7": ["Tonight, and one more."], "8": ["Tomorrow there'll be horns on the road. You'll see."]},
-"jobs": {
- "guard": ["Nothing. A fox. I've named it.", "Look at the third thorn bush. Tell me it was there yesterday.", "Keep your head down past here."],
- "build": ["Hold that end. No, the other end.", "It'll stand. It only has to stand a week.", "That beam was somebody's bed."],
- "cook": ["It's barley. It's always barley.", "Take your hand off that or lose it.", "If you find an onion, come to me first."],
- "forge": ["Mind the sparks.", "Tired hands make bent nails. Look at them.", "Bring me iron and I'll bring you edges."],
- "heal": ["Clean water. That's all I ask for, and nobody brings it.", "This one will live. That one, I don't know.", "Hold this. Press. Harder."],
- "drill": ["Again. Your feet were wrong.", "Come and stand opposite, if you've nothing to do."],
- "craft": ["Lift your foot. That strap won't last the night.", "Half of soldiering is needles."],
- "fletch": ["Straight ones that side. Crooked ones we shoot at people close by."],
- "salvage": ["There's good oak under this. Mind the nails.", "I found a die. Loaded. Whoever he was, he was good."],
- "bury": ["Not that side. That side's full.", "I said the words. Somebody should."],
- "clean": ["Breathe through your mouth.", "Do this well and nobody thanks you. Do it badly and they die."],
- "tend": ["She's gentler with you than with me.", "They hear things before we do. Watch the ears."],
- "rest": ["Sit. There's room.", "I'm not asleep. I'm resting my eyes from looking at you."],
- "jail": ["He's quiet. I liked it better when he shouted."],
- "brew": ["Not ready. Not ready. Go away."],
- "idle": ["No."]}
+ "_about": "What people say when you speak to them by day (13.3, 17.4). Every line is only used when what it says is true of that person at that moment. {name} another person, {me} you, {say} something they heard or remember, {thing} what they fear, love or hate. Short and human.",
+ "badly_hurt": [
+  "Don't. Don't touch it.",
+  "I'm all right. Go and see to someone who isn't.",
+  "Is it bad? Nobody will say.",
+  "I can still stand at a gate. Tell them that."
+ ],
+ "hurt": [
+  "It pulls when I lift. That's all.",
+  "The surgeon says leave it. So I look at it.",
+  "It's shut. It itches, so it's shut."
+ ],
+ "ill": [
+  "Stand back a bit. I'd not wish this on you.",
+  "Hot, then cold. Then hot.",
+  "I kept some water down. That's something."
+ ],
+ "cold": [
+  "I can't feel the ends of my fingers.",
+  "There was a dry cloak on that peg yesterday.",
+  "Is there a fire anywhere with room at it?"
+ ],
+ "hungry": [
+  "What's in the pot? Don't lie to me.",
+  "I dreamed about onions.",
+  "They're cutting the bread thinner. You've seen it."
+ ],
+ "tired": [
+  "I sat down for a moment. That was a mistake.",
+  "Two hours. I had two hours.",
+  "If I stop talking, kick me.",
+  "Is it still today?"
+ ],
+ "drunk": [
+  "You're a good one, {me}. You are. Don't argue.",
+  "I'm not. I had one. From each of them."
+ ],
+ "grief": [
+  "I keep leaving room for them on the bench.",
+  "Not today. Ask me tomorrow.",
+  "I still have the spoon. I don't know who to give it to."
+ ],
+ "fear": [
+  "Did you hear that? No. Nor did I.",
+  "They're out there now. Sat in the grass, looking at us.",
+  "I count the wall. Then I count us.",
+  "Tell me it's not tonight."
+ ],
+ "low": [
+  "What's it for? Go on. Tell me.",
+  "Nobody's coming. I'm not saying it loud.",
+  "I'd give a month's pay for one dry day.",
+  "They'll find us all here in the spring, stood up straight."
+ ],
+ "good": [
+  "It's not so bad. I've had worse with better food.",
+  "Did you see that sky this morning?",
+  "We'll do it, you know. I think we will.",
+  "You've got something on your face. No. It is your face."
+ ],
+ "steady": [
+  "Still here, then.",
+  "You're letting the cold in.",
+  "Busy. Talk while I work.",
+  "Same as yesterday. I'll take it."
+ ],
+ "friend": [
+  "{name} snores. I'd miss it.",
+  "If it starts, I want {name} next to me.",
+  "{name} owes me a pair of socks. I'll not ask."
+ ],
+ "rival": [
+  "Don't put me with {name}. I mean it.",
+  "Ask {name}. {name} knows everything.",
+  "One of us will hit the other, me or {name}. I'd like it to be me."
+ ],
+ "love": [
+  "Have you seen {name} today? No reason.",
+  "If you're going that way, tell {name} I've eaten."
+ ],
+ "drilled": [
+  "{name} and me, we don't have to talk now. I just hear the feet.",
+  "Put me and {name} on the stair. We know it."
+ ],
+ "owes": [
+  "I owe {name}. I'll pay it. I don't need reminding."
+ ],
+ "loves_job": [
+  "This is the only bit of the day I like. Leave me to it."
+ ],
+ "hates_job": [
+  "Somebody else could do this. Anybody else.",
+  "Every time. Every time it's me."
+ ],
+ "heard": [
+  "Did you hear? {say}",
+  "They were saying in the barracks. {say}",
+  "{say} That's what I was told."
+ ],
+ "memory": [
+  "I still think about it. {say}",
+  "{say} I was there, you know.",
+  "You don't forget a thing like that. {say}"
+ ],
+ "thing_feared": [
+  "I don't mind most things. Not {thing}, though.",
+  "You know what gets me? {Thing}."
+ ],
+ "asleep": [
+  "(They turn over and pull the blanket up.)",
+  "(Breathing. One hand on the knife.)"
+ ],
+ "days": {
+  "1": [
+   "Eight days. I've had longer colds."
+  ],
+  "2": [
+   "Seven left, counting today."
+  ],
+  "3": [
+   "Six. I scratched it in the wall myself."
+  ],
+  "4": [
+   "Half way tomorrow. If nobody jinxes it."
+  ],
+  "5": [
+   "Four mornings. I can count to four."
+  ],
+  "6": [
+   "Three. Don't say it out loud."
+  ],
+  "7": [
+   "Tonight, and one more."
+  ],
+  "8": [
+   "Tomorrow there'll be horns on the road. You'll see."
+  ]
+ },
+ "jobs": {
+  "guard": [
+   "Nothing. A fox. I've named it.",
+   "Look at the third thorn bush. Tell me it was there yesterday.",
+   "Keep your head down past here."
+  ],
+  "build": [
+   "Hold that end. No, the other end.",
+   "It'll stand. It only has to stand a week.",
+   "That beam was somebody's bed."
+  ],
+  "cook": [
+   "It's barley. It's always barley.",
+   "Take your hand off that or lose it.",
+   "If you find an onion, come to me first."
+  ],
+  "forge": [
+   "Mind the sparks.",
+   "Tired hands make bent nails. Look at them.",
+   "Bring me iron and I'll bring you edges."
+  ],
+  "heal": [
+   "Clean water. That's all I ask for, and nobody brings it.",
+   "This one will live. That one, I don't know.",
+   "Hold this. Press. Harder."
+  ],
+  "drill": [
+   "Again. Your feet were wrong.",
+   "Come and stand opposite, if you've nothing to do."
+  ],
+  "craft": [
+   "Lift your foot. That strap won't last the night.",
+   "Half of soldiering is needles."
+  ],
+  "fletch": [
+   "Straight ones that side. Crooked ones we shoot at people close by."
+  ],
+  "salvage": [
+   "There's good oak under this. Mind the nails.",
+   "I found a die. Loaded. Whoever he was, he was good."
+  ],
+  "bury": [
+   "Not that side. That side's full.",
+   "I said the words. Somebody should."
+  ],
+  "clean": [
+   "Breathe through your mouth.",
+   "Do this well and nobody thanks you. Do it badly and they die."
+  ],
+  "tend": [
+   "She's gentler with you than with me.",
+   "They hear things before we do. Watch the ears."
+  ],
+  "rest": [
+   "Sit. There's room.",
+   "I'm not asleep. I'm resting my eyes from looking at you."
+  ],
+  "jail": [
+   "He's quiet. I liked it better when he shouted."
+  ],
+  "brew": [
+   "Not ready. Not ready. Go away."
+  ],
+  "idle": [
+   "No."
+  ]
+ },
+ "_britons": "A key found here is used for the Britons in place of the one above (5.2: their homes, jokes, work and rivalries get the same care). Keys that are missing are shared, because people are people.",
+ "britons": {
+  "badly_hurt": [
+   "Don't. Don't touch it.",
+   "Is it bad? Nobody will say.",
+   "Put me on the bank. I can throw from there.",
+   "If I go in the night, my cousin has the spear. Not the other cousin."
+  ],
+  "hurt": [
+   "It pulls when I lift. That's all.",
+   "She put honey in it. Now the flies love me.",
+   "It itches, so it's shut."
+  ],
+  "cold": [
+   "Who took the good hide? I know somebody did.",
+   "I've slept in a bog. This is worse. The bog kept still.",
+   "Is there a fire anywhere with room at it?"
+  ],
+  "hungry": [
+   "Every day there's fewer cows and longer faces.",
+   "Somebody's hiding cheese. I can smell it and I can't find it.",
+   "I didn't walk three days to chew leather."
+  ],
+  "tired": [
+   "I sat down for a moment. That was a mistake.",
+   "That lot by the big post don't talk quietly. Not even asleep.",
+   "Is it still today?"
+  ],
+  "drunk": [
+   "You're a good one, {me}. You are. Don't argue.",
+   "I'll fight anybody here. No, I'll sit. I'll fight them sitting."
+  ],
+  "grief": [
+   "I keep leaving room by the fire.",
+   "I'd been keeping bread for the walk home. For both of us.",
+   "Not today. Ask me tomorrow."
+  ],
+  "fear": [
+   "Did you see how they stand? All the same. Like one animal.",
+   "I dreamed I was in the ditch and the ladder was too short.",
+   "You hear their horn, then every boot stops at once. I hate that.",
+   "Tell me it's not tonight."
+  ],
+  "low": [
+   "I've a field at home, and nobody in it who can count sheep.",
+   "What did we get last time? A bucket. We got a bucket.",
+   "If that lot go home, they'll take the good pot. You watch.",
+   "I'd go home. I'd go tonight, if I could face my aunt."
+  ],
+  "good": [
+   "We'll be in there. You'll see. I'm having the officer's bed.",
+   "Did you hear them laughing at the big fire? That was my story.",
+   "My grandmother pulled down a tower. With a rope and a cow.",
+   "You've got something on your face. No. It is your face."
+  ],
+  "steady": [
+   "Still here, then.",
+   "Mind that cloak. It's borrowed.",
+   "Busy. Talk while I work.",
+   "Wipe your feet. It's a house."
+  ],
+  "friend": [
+   "{name} snores. I'd miss it.",
+   "When we go up, I go behind {name}. Always have.",
+   "{name} lent me this cloak. Don't say you saw the hole."
+  ],
+  "rival": [
+   "{name}'s lot move their fire a little nearer every night. I've put a stick in the ground.",
+   "Ask {name}. {name} knows everything.",
+   "Let {name} go up the ladder first. I'll shout."
+  ],
+  "drilled": [
+   "{name} and me, we don't have to talk now. I just hear the feet.",
+   "{name} pulls the shield down. I do the rest."
+  ],
+  "owes": [
+   "I owe {name} a calf. I'm hoping one of us dies.",
+   "I owe {name}. I'll pay it. I don't need reminding."
+  ],
+  "heard": [
+   "Did you hear? {say}",
+   "They were saying it at the far fire. {say}",
+   "{say} That's what I was told, and by somebody sober."
+  ],
+  "asleep": [
+   "(They turn over and pull the hide up.)",
+   "(Breathing. One hand on the knife.)"
+  ],
+  "days": {
+   "1": [
+    "Eight days, and then the road fills up with them."
+   ],
+   "2": [
+    "Seven left. The head of my clan can't count, so I tell him."
+   ],
+   "3": [
+    "Six. And we've still not agreed who goes first."
+   ],
+   "4": [
+    "Tomorrow's the middle. After that we're late."
+   ],
+   "5": [
+    "Four days. Somebody say it louder at the council."
+   ],
+   "6": [
+    "Three. If we're going, let's go."
+   ],
+   "7": [
+    "Tonight or tomorrow night. There isn't another one."
+   ],
+   "8": [
+    "If they're still in there when the sun's up, we walk home. Past everyone."
+   ]
+  },
+  "jobs": {
+   "guard": [
+    "A fox. I've named it.",
+    "They ride out to count our fires. So we light more.",
+    "Keep off the skyline."
+   ],
+   "build": [
+    "Hold that end. No, the other end.",
+    "Is it long enough? Go and ask the wall.",
+    "That beam was somebody's roof. They said yes. Mostly."
+   ],
+   "timber": [
+    "Mind yourself. It goes where it likes.",
+    "Ash for shafts. Oak for the ram. Don't bring me alder."
+   ],
+   "cook": [
+    "It was a cow. Now it's everybody's.",
+    "Take your hand off that or lose it.",
+    "Each clan says I feed the others first. So I do, turn about."
+   ],
+   "forge": [
+    "This was a Roman hinge. Look at it now. Better manners.",
+    "Mind the sparks.",
+    "Bring me iron and I'll bring you edges."
+   ],
+   "heal": [
+    "Clean water. That's all I ask for, and nobody brings it.",
+    "Hold this. Press. Harder.",
+    "I've moss, and honey, and a loud voice."
+   ],
+   "drill": [
+    "Again. Your feet were wrong.",
+    "Don't meet the shield. Make it come out to you.",
+    "Pull it down by the edge. By the edge! There."
+   ],
+   "craft": [
+    "Whose is this? Never mind. I didn't see the hole.",
+    "Lift your foot. That strap won't last the night."
+   ],
+   "fletch": [
+    "Straight ones that side. Crooked ones are for people close by."
+   ],
+   "bury": [
+    "We turn them to the sun. I don't know why. My father did.",
+    "I said the words. Somebody should."
+   ],
+   "clean": [
+    "All these clans, one ditch. You work it out.",
+    "Do this well and nobody thanks you."
+   ],
+   "tend": [
+    "She's gentler with you than with me.",
+    "That brown one was at our wedding. She was the gift.",
+    "They hear things before we do. Watch the ears."
+   ],
+   "rest": [
+    "Sit. There's room.",
+    "I'm not asleep. I'm resting my eyes from looking at you."
+   ],
+   "brew": [
+    "Not ready. Not ready. Go away.",
+    "One cup each. That's what I told them. That's what I'll keep telling them."
+   ],
+   "carry": [
+    "My sister sends this, and she wants the basket back.",
+    "It's further every day. I think somebody moves the hill."
+   ],
+   "council": [
+    "So far we're agreed on the weather.",
+    "They want to go first. We want to go first. Nobody wants to go second.",
+    "Sit down, say nothing, and look as if you've cattle."
+   ],
+   "masks": [
+    "Put it on. No, don't laugh. Good. Now walk at me slowly.",
+    "It has to be wrong by just a little. Then they can't stop looking.",
+    "Bone rattles lower than bronze. Mix them, and nobody can count you."
+   ],
+   "block": [
+    "Nothing goes up that road but rain."
+   ],
+   "jail": [
+    "He's quiet. I liked it better when he shouted.",
+    "He asked for salt. In my house."
+   ],
+   "idle": [
+    "No."
+   ]
+  }
+ }
 }
