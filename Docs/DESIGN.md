@@ -68,6 +68,28 @@ Close behind: believable recorded speech for everyone, a legal check of the riva
 | Titles, menus and the lamp cursor are our own | The interface in the reference pictures is ignored, as asked |
 | All four modelled people are adults | Section 23.5 |
 
+## The eight days without a picture
+
+`native/sim/folk, lore, fray, week, work, war, words, teller, table` and `game/data/{names,traits,places,goods,clans,jobs,builds,plans,week,events}.json`. How to call it is written at the top of `native/sim/week.h`.
+
+| The master prompt says | What was built |
+|---|---|
+| 3.3: "Nothing is scheduled except the end." | Each leader sets himself an hour from his nature, his plan and luck, and keeps it secret. Nothing else decides when an attack comes |
+| 3.4: "Living Romans still hold the fort when the reinforcements arrive" and "the fort is destroyed before they arrive" | Three endings: held, destroyed, and taken but not destroyed in time, which neither side wins. A fallen fort goes on until the eighth morning, unless nobody is left to take it back |
+| 4.1: "The sky, hunger, healing, and other people's work run on a faster clock" | One step is one hour. A fight is settled in minutes inside that hour |
+| 5.3: "The four things that decide everything" | People, food, materials and morale are counted from real people and real stores. No side has a hidden number |
+| 5.4: "Rank decides how much of the place you run" | Every order names who gives it, and is refused in plain words when the rank is too low |
+| 6.8: "using only what his side could know" | Commanders plan from beliefs with an age and a source. The data loader refuses a plan that reads the enemy's true state, and a test changes the enemy's real state to see that nobody's mind changes |
+| 6.8: "Repeat a trick and he answers it within a day or two" | Each side keeps a wariness for each trick. It rises only when the trick was noticed |
+| 13.7: "you carry on as one of your own people" | `heirs()` and `carryOn()`. Never an enemy |
+| 14.4: "explain any outcome step by step" | Every line of the log names the earlier lines that caused it, and `explain()` reads them back |
+| 15: "It never decides either side's plans" | The storyteller has dice of its own. Stories are data: who can be in one, when it can happen, what people may choose |
+| 21.1: "Distant army: crowd with statistical combat" and 23.1: "Long simulations use a fast fight model" | `fray()` settles a fight from people, places and parties in about a millisecond. The real-time night can take its place through `due` and `settle()` |
+
+**Own ideas, and what they improve:** a leader's secret hour (the night: nobody can predict it); seen raiders are chased (the siege: raids cost something); the last night asks for less certainty (the siege: "it has to be now", 3.1).
+
+**Numbers the master prompt leaves open** are in `game/data/week.json`, each with its reason beside it.
+
 ## Open questions to settle by playing
 
 - Which control scheme should be the first one a new player meets?
