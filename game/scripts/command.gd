@@ -75,6 +75,7 @@ class Notches extends Control: ## how much of something there is, counted in sma
 
 func _ready() -> void:
 	var even := FontVariation.new(); even.base_font = body_font; var ts := TextServerManager.get_primary_interface(); even.opentype_features = {ts.name_to_tag("lnum"): 1, ts.name_to_tag("tnum"): 1}; body_font = even # figures of one height and one width, so that columns can be read down
+	for q: Array in [["ui_accept", JOY_BUTTON_A], ["ui_cancel", JOY_BUTTON_B]]: var e := InputEventJoypadButton.new(); e.device = -1; e.button_index = q[1]; if not InputMap.action_has_event(q[0], e): InputMap.action_add_event(q[0], e)
 	layer = 8; root.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(root)
 	var slate := ColorRect.new(); slate.set_anchors_preset(Control.PRESET_FULL_RECT); var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/slate.gdshader"); slate.material = sm; root.add_child(slate); slate.resized.connect(func() -> void: sm.set_shader_parameter("size", slate.size))
 	var edge := MarginContainer.new(); edge.set_anchors_preset(Control.PRESET_FULL_RECT); for m: Array in [["left", 40], ["right", 40], ["top", 22], ["bottom", 20]]: edge.add_theme_constant_override("margin_" + m[0], m[1])
@@ -218,7 +219,7 @@ func refresh() -> void: ## read everything again and keep the lamp where it was
 func _paths() -> void: ## left and right always lead somewhere sensible, for keys and controllers: leaves, leaf, what is waiting, and back
 	var mid := sheet.find_children("*", "Button", true, false); var far := asks.find_children("*", "Button", true, false) + news.find_children("*", "Button", true, false); var tab: Control = null
 	for b in tabs.get_children(): if b is Button and b.get_meta("key") == "tab_" + leaf: tab = b
-	for b in tabs.get_children(): if b is Button and not mid.is_empty(): b.focus_neighbor_right = b.get_path_to(mid[0])
+	for b in tabs.get_children(): if b is Button and not (mid.is_empty() and far.is_empty()): b.focus_neighbor_right = b.get_path_to(far[0] if mid.is_empty() else mid[0])
 	for g: Array in [mid, far]:
 		for i in g.size():
 			var b: Control = g[i]; var alone := b.get_parent() is VBoxContainer
@@ -245,7 +246,7 @@ func _head() -> void:
 	var h := Hours.new(); h.custom_minimum_size = Vector2(540, 32); h.day = int(s.get("day", 1)); h.hour = int(s.get("hour", 0)); h.rise = posmod(h.hour - int(s.get("t", 0)), 24); h.length = {"winter": 8, "spring": 13, "summer": 17, "autumn": 11}.get(str(s.get("season", "")), 11); a.add_child(h)
 	var food := float(s.get("foodDays", 0)); var m := float(s.get("mood", 0.5)); var goods := {}; for g: Dictionary in list(dict(ask("stores")).get("goods", [])): goods[g.id] = float(g.have)
 	var hurt := PackedStringArray(); for q: Array in [["hurt", "hurt"], ["sick", "sick"], ["unburied", "unburied"]]: if int(s.get(q[0], 0)) > 0: hurt.append("%d %s" % [int(s[q[0]]), q[1]])
-	_four("People", "%d fit to fight" % int(s.get("fit", 0)), "of %d alive" % int(s.get("alive", 0)) + ("" if hurt.is_empty() else ".  " + ", ".join(hurt)), BONE if hurt.is_empty() else OCHRE)
+	_four("People", "%d fit to fight" % int(s.get("fit", 0)), "of %d alive" % int(s.get("alive", 0)) + ("" if hurt.is_empty() else ".  " + ", ".join(hurt)), tint(float(s.get("fit", 0)) / maxf(1, float(s.get("alive", 1))) - 0.25))
 	_four("Food", "none" if food < 0.05 else "%s days" % num(food), "eaten at %s rations" % ["hard", "fair", "generous"][clampi(int(dict(ask("stores")).get("rations", 1)), 0, 2)], tint(food / 6.0))
 	_four("Materials", "%s beams" % num(goods.get("timber", 0.0)), "%s blocks of stone,  %s kg of iron" % [num(goods.get("stone", 0.0)), num(goods.get("iron", 0.0))], tint(goods.get("timber", 0.0) / 14.0))
 	_four("Morale", big(mood_say(m)), ("Will they hold?" if side == 0 else "Will they come again?") if fear_say(float(s.get("fear", 0))) == "" else big(fear_say(float(s.get("fear", 0)))), tint(m))
@@ -318,7 +319,7 @@ func _leaf_people() -> void:
 	for p: Dictionary in here: groups[_group(p)].append(p)
 	var order_: Array = groups.keys(); order_.sort_custom(func(a: String, b: String) -> bool: return ["The first squad", "The second squad", "The third squad", "The others"].find(a) < ["The first squad", "The second squad", "The third squad", "The others"].find(b)) 
 	for g: String in order_:
-		title(sheet, g, "%d here" % groups[g].size())
+		title(sheet, big(g), "%d here" % groups[g].size())
 		for p: Dictionary in groups[g]:
 			var r := row(sheet, 10); var b: Button = wide(press(r, str(p.name), "who_%d" % int(p.id), pick.bind(int(p.id)), 21, BONE, int(p.id) == chosen), 178); b.clip_text = true
 			var doing := str(p.jobSay) if str(p.state) != "held" else "held by the enemy"; var j := say(r, (str(p.role) + ", " if str(p.role) != "" else "") + doing, 19, DIM); j.size_flags_stretch_ratio = 1.15; var w := _wounds(p); var wl := say(r, w if w != "" else "whole", 19, Color(DIM, 0.6) if w == "" else OCHRE if int(p.fit) else RED); wl.size_flags_stretch_ratio = 1.1
@@ -367,7 +368,7 @@ func _leaf_stores() -> void:
 		if float(g.get("atHome", 0)) > 0.05: at.append("%s at home" % num(g.atHome))
 		say(r, ",  ".join(at), 19, DIM)
 	var made := dict(s.get("made", {}))
-	if not made.is_empty(): space(sheet); say(sheet, "Made and ready:  " + ",  ".join(PackedStringArray(made.keys().map(func(k: String) -> String: return "%d %s" % [int(made[k]), k]))), 20)
+	if not made.is_empty(): space(sheet); say(sheet, "Made and ready:  " + ",  ".join(PackedStringArray(made.keys().map(func(k: String) -> String: return "%d %s" % [int(made[k]), k.trim_suffix("s") if int(made[k]) == 1 else k]))), 20)
 
 func _here(text: String, place: String) -> String: return big(text.replace("on here", "on " + place).replace("behind here", "behind " + place).replace("below here", "below " + place).replace(" here", " " + place))
 
@@ -401,7 +402,7 @@ func _leaf_plan() -> void:
 	say(sheet, str(p.get("counsel", "")), 21); space(sheet, 4); title(sheet, "What could be done")
 	for o: Dictionary in list(p.get("could", [])):
 		var can := int(o.can) == 1; var id := str(o.id); var r := row(sheet, 10); var b := press(r, big(str(o.say)), "op_" + id, settle_op.bind(id), 20, BONE if can else Color(BONE, 0.45), op_id == id); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.clip_text = true
-		var note := "everyone" if int(o.everyone) else "%d to %d go" % [int(o.least), int(o.most)] if int(o.most) < 900 else "at least %d" % int(o.least) if int(o.least) > 1 else ""; if int(o.get("tried", 0)) > 0: note += ("" if note == "" else ", ") + "tried %s" % ("once" if int(o.tried) == 1 else "%d times" % int(o.tried))
+		var note := "everyone" if int(o.everyone) else "%d go" % int(o.most) if int(o.least) == int(o.most) else "%d to %d go" % [int(o.least), int(o.most)] if int(o.most) < 900 else "at least %d" % int(o.least) if int(o.least) > 1 else ""; if int(o.get("tried", 0)) > 0: note += ("" if note == "" else ", ") + "tried %s" % ("once" if int(o.tried) == 1 else "%d times" % int(o.tried))
 		wide(say(r, note if can else "not possible now", 19, DIM, null, false), 190)
 		if op_id == id:
 			var f := flow(sheet, 0)
