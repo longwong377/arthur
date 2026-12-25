@@ -146,6 +146,7 @@ func open(week_: Object, side_ := 0) -> void:
 func back(words := "") -> void: ## after a night has been played by hand and settled
 	visible = true; refresh(); tell(words if words != "" else "The night is over. This is what is left."); _light("one")
 
+func thin(k: float) -> void: (board[0].material as ShaderMaterial).set_shader_parameter("deep", k) ## how much of what is behind it shows through
 func aside(on: bool) -> void: ## hold the slate out of the way and look at your fort
 	put_by = on; flame.visible = not on; for c in board: create_tween().tween_property(c, "modulate:a", 0.0 if on else 1.0, 0.18)
 	board[1].process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT

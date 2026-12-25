@@ -14,6 +14,8 @@ var here := {} ## name in the yard -> person in the week
 var looks := {} ## person -> which of the cast they are, so that nobody changes face overnight
 var scars := PackedByteArray() ## what the ground has been through (7.6), as the simulation wrote it down
 var graves: Array = [] ## whose graves have been dug, in the order they were
+var site := {} ## the seed and the kind of place that was asked for: the ground is made again from these
+var laid := false ## the ground now standing is this week's, with everything on it that should be
 var dug: Array = [] ## those dug on the ground as it stands now
 
 func open() -> String:
@@ -26,11 +28,12 @@ func begin(seed_: int, s: int, r: int, extra := {}) -> void:
 
 func save() -> bool:
 	var f := FileAccess.open(PATH, FileAccess.WRITE); if not f: return false
-	f.store_string(JSON.stringify({"side": side, "rank": rank, "week": w.save(), "looks": looks, "graves": graves, "scars": Marshalls.raw_to_base64(scars.compress(FileAccess.COMPRESSION_ZSTD)) if scars.size() else "", "scars_size": scars.size()})); return true
+	f.store_string(JSON.stringify({"side": side, "rank": rank, "week": w.save(), "looks": looks, "graves": graves, "site": site, "scars": Marshalls.raw_to_base64(scars.compress(FileAccess.COMPRESSION_ZSTD)) if scars.size() else "", "scars_size": scars.size()})); return true
 func saved() -> bool: return FileAccess.file_exists(PATH)
 func restore() -> bool:
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH)); if not d is Dictionary or not w.restore(d.get("week", "")): return false
-	side = int(d.side); rank = int(d.rank); looks = d.get("looks", {}); graves = d.get("graves", []).map(func(x: Variant) -> int: return int(x)); scars = Marshalls.base64_to_raw(d.scars).decompress(int(d.scars_size), FileAccess.COMPRESSION_ZSTD) if String(d.get("scars", "")) != "" else PackedByteArray(); w.by_hand(1); return true
+	side = int(d.side); rank = int(d.rank); looks = d.get("looks", {}); site = d.get("site", {}); if site.is_empty(): site = {"seed": w.info().seed, "kind": w.info().kind}
+	site.seed = int(site.seed); graves = d.get("graves", []).map(func(x: Variant) -> int: return int(x)); scars = Marshalls.base64_to_raw(d.scars).decompress(int(d.scars_size), FileAccess.COMPRESSION_ZSTD) if String(d.get("scars", "")) != "" else PackedByteArray(); w.by_hand(1); return true
 
 func remember(sim: LampWorld) -> void: ## a person looks the same tomorrow
 	for i: int in sim.men(): var q := sim.night_who(i); if q.has("who") and here.has(q.name): looks[str(here[q.name])] = q.who
@@ -110,17 +113,20 @@ func _spots() -> Dictionary: ## place in the fort -> how it stands
 static func straw(whole: float) -> float: return clampf(whole / 0.85, 0.0, 1.0) ## how much of a roof you can see when the week calls it this whole
 
 func keep(sim: LampWorld, place: Place, who: Dictionary) -> void: ## who: body -> person. Called whenever you leave the ground
+	if not laid: return
+	laid = false
 	scars = sim.scars_keep(place.ground, int(w.info().hour), who); graves = dug.duplicate()
 
 func lay(sim: LampWorld, place: Place) -> Dictionary: ## called when the ground has been raised again from its seed, with the gates hung and the timber shop open
-	var at := _spots(); var fallen: Array = w.read("fallen", 0); var lying := PackedInt32Array(); for p: Dictionary in fallen: if not p.buried: lying.append(int(p.id))
+	laid = true; var at := _spots(); var fallen: Array = w.read("fallen", 0); var lying := PackedInt32Array(); for p: Dictionary in fallen: if not p.buried: lying.append(int(p.id))
 	var old := 0; for i in 2: if float(at[["gate_n", "gate_s"][i]].whole) < 0.5: old |= 1 << i
 	var r := {}
 	if scars.size(): r = sim.scars_lay(place.ground, scars, int(w.info().hour), lying, old, func(n: String) -> int: return Assets.model(sim, place.models, n)); if not r.ok: push_error("the scars of this place could not be read back")
 	for i in 2: var g: Dictionary = at[["gate_n", "gate_s"][i]]; sim.gate_fit(i, minf(float(g.whole) * 1.1, 1.0) + float(g.braces) * 0.8 + float(g.inner) * 0.8)
 	var k := 0
 	for b: Array in place.plan.meta.get("roofs", []): k += 1; if at.has(b[0]): sim.roof(place.ground, b, straw(float(at[b[0]].whole)), int(place.plan.meta.seed) * 31 + k)
-	_bury(sim, place, fallen); return r
+	_bury(sim, place, fallen); if OS.get_environment("DEV") != "": print("   -- ms laid ", r, " unburied ", lying, " graves ", dug.size())
+	return r
 
 func _bury(sim: LampWorld, place: Place, fallen: Array) -> void: ## a mound and a marker for each of ours, outside the south gate beside the road; one long mound for all of theirs
 	dug = graves.duplicate(); var M: Dictionary = place.plan.meta; var gx: float = M.gates[1].x; var gz: float = M.gates[1].z; var free: Array = []

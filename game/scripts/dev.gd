@@ -75,7 +75,7 @@ func run() -> void:
 				main.hero.see(1.0); main.build.tick(); print("   -- ms aims ", (main.hero.cam.global_transform.affine_inverse() * to).normalized(), " ", main.build.words())
 			"gaze": var f := v.split_floats(","); main.hero.yaw += deg_to_rad(f[0]); main.hero.pitch = deg_to_rad(f[1])
 			"week": # week:0  live eight days as that side; week:on opens the saved ones
-				main.live_week(int(v), 2, v == "on"); print("   -- ms week ", main.week.w.info() if main.week else "none")
+				await main.live_week(int(v), 2, v == "on"); print("   -- ms week ", main.week.w.info() if main.week else "none")
 			"until": # until:fort  hours pass until a fight comes to you at the fort (or it is over)
 				var ww: LampWeek = main.week.w; var n := 0
 				while not ww.over() and n < 400:
@@ -83,16 +83,17 @@ func run() -> void:
 					if ww.waiting(): ww.settle_fast()
 					else: ww.step()
 					n += 1
-				print("   -- ms hour ", ww.info().hour, " waiting ", ww.waiting(), " over ", ww.over()); if ww.waiting(): var due: Dictionary = ww.due(); print("   -- ms fight: ", due.what, " men ", due.men.size()); main._week_night(due)
+				print("   -- ms hour ", ww.info().hour, " waiting ", ww.waiting(), " over ", ww.over()); if ww.waiting(): var due: Dictionary = ww.due(); print("   -- ms fight: ", due.what, " men ", due.men.size()); await main._week_night(due)
 			"fates":
 				var o: Dictionary = main.week.from_night(main.sim, main.ns, main.place); var c := [0, 0, 0, 0, 0, 0]; for x: Dictionary in o.fates: c[int(x.what)] += 1
 				print("   -- ms fates well/hurt/dead/taken/fled/hid ", c, " took ", o.took, " names ", main.guests.names)
-			"morning": var before: Array = main.week.w.info().alive; main._on_with_week(); print("   -- ms alive before ", before, " after ", main.week.w.info().alive, " hour ", main.week.w.info().hour); print("   -- ms log ", str(main.week.w.read("log", main.week.side, 0)).right(700))
+			"morning": var before: Array = main.week.w.info().alive; await main._on_with_week(); print("   -- ms alive before ", before, " after ", main.week.w.info().alive, " hour ", main.week.w.info().hour); print("   -- ms log ", str(main.week.w.read("log", main.week.side, 0)).right(700))
 			"hours": # hours:n  n hours go by; fights are reckoned
 				var wh: LampWeek = main.week.w; for i in int(v):
 					if wh.waiting(): wh.settle_fast()
 					else: wh.step()
 				if main.slate: main.slate.refresh()
+			"dead": for id: int in main.view.views: var od: Dictionary = main.sim.object(id); if od.alive and od.kind == 1 and od.fighter < 0: print("   -- ms lies ", od.name, " at ", Vector3(od.centre).snapped(Vector3.ONE * 0.1), " part of ", od.parent)
 			"heir": # carry on as the first of your own who can
 				var hs: Variant = main.week.w.read("heirs", main.week.side); print("   -- ms heirs ", hs); if hs is Array and hs.size(): print("   -- ms ", main.week.w.order("carryOn", [int(hs[0].id if hs[0] is Dictionary else hs[0])]), " now ", main.week.w.info().player)
 			"slate": # slate  open it; slate:0  put it aside and look at what is behind it

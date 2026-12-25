@@ -65,7 +65,7 @@ func _new_site(kind := "") -> void: ## a seed is a whole place: the ground, the 
 
 func _raise() -> void: ## a fresh place in a fresh world
 	if place.text != "": sim.reset(); view.wipe(); remove_child(place); place.queue_free(); place = Place.new(); sim.load_materials(Assets.text("data/materials.json"))
-	add_child(place); place.build(sim, site.seed, site.kind, low); worn = false
+	add_child(place); place.build(sim, site.seed, site.kind, low); worn = false; men.clear(); if hero: hero.id = -1 # nobody from the old world is in this one
 
 func picture() -> void: ## quality and film settings reach everything from here
 	look.apply(look.pick(), moods, get_viewport()); place.quality(look.q); view.detail(look.q.get("near", 1.0)); moods.apply(mood, place); RenderingServer.global_shader_parameter_set("bands", Settings.data.bands); place.reflect()
@@ -182,8 +182,9 @@ func live_week(s: int, rank: int, again := false) -> void: ## eight days from th
 	week = WeekRun.new(); var bad := week.open(); if bad != "": ui.say(bad, 6.0); week = null; return
 	if again and not week.restore(): ui.say("Those eight days could not be opened.", 5.0); week = null; return
 	if not again: week.begin(site.seed, s, rank, {"kind": place.plan.meta.kind, "why": place.plan.meta.why})
-	if again and int(week.w.info().seed) != site.seed: site = {"seed": int(week.w.info().seed), "kind": week.w.info().kind}; _raise(); picture()
-	command_view()
+	if not again: week.site = site.duplicate()
+	elif int(week.site.seed) != int(site.seed) or week.site.kind != site.kind: site = week.site.duplicate(); _raise(); picture()
+	await command_view()
 
 func command_view() -> void: ## run the place from above (7.2): your own people at their work below you, and the slate in your hand
 	_day_over()
@@ -201,7 +202,7 @@ func _down() -> void: ## one button puts you back in your own body
 
 func _slate() -> void:
 	if slate: slate.queue_free()
-	slate = CommandView.new(); slate.closed.connect(_leave_week); slate.night_asked.connect(_week_night); add_child(slate); slate.open(week.w, week.side)
+	slate = CommandView.new(); slate.closed.connect(_leave_week); slate.night_asked.connect(_week_night); add_child(slate); slate.thin(0.8 if day else 0.94); slate.open(week.w, week.side)
 
 func walk_day() -> void: ## down off the slate and into the yard, on your own feet (4.1)
 	if busy: return
@@ -243,11 +244,11 @@ func _week_night(f: Dictionary) -> void: ## a fight has come to you. In the yard
 		elif walking: await command_view(); slate.back("It is over. Read what happened.")
 		return
 	if slate: slate.queue_free(); slate = null
-	set_mood(week.mood()); start_night("roman" if week.side == 0 else "briton")
+	set_mood(week.mood()); await start_night("roman" if week.side == 0 else "briton")
 
 func _on_with_week() -> void: ## what happened to these bodies happened
 	var bad := week.finish(sim, ns, place); if bad != "": ui.say(bad, 5.0); week.w.settle_fast()
-	command_view()
+	await command_view()
 
 func _picked(w: String) -> void:
 	if w == "_tick": sfx.ui("tick", -20); return
@@ -386,6 +387,7 @@ func _referee(delta: float) -> void:
 		if over_t >= 0 and state == FIGHT:
 			over_t += delta; if over_t > 3.0: _end_night()
 		return
+	if men.is_empty(): return
 	if over_t < 0:
 		var mine := 0; var theirs := 0; var s0: int = sim.man(men[0]).side
 		for i in men:
