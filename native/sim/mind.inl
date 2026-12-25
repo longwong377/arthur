@@ -58,10 +58,13 @@ Stroke World::choose(Fighter &f, const Bot::Seen &s, float care, bool now) {
 
 // ------------------------------------------------------------------ the shield goes where the blow will come
 void World::parry(Fighter &f, const Bot::Seen &s) {
-  Bot &b = f.bot; Vec3 U(0, 1, 0), hip = Vec3(f.body->body[PELVIS]->GetCenterOfMassPosition()), F = fwd(f.yaw), P; const Model &m = *f.body->model; Mat44 cm = f.body->pose().m[CHEST]; Vec3 C = (cm * m.bones[UARM_L].head + cm * m.bones[UARM_R].head) * .5f;
-  if (s.type == 2) { Vec3 d = (s.tip - s.grip).Normalized(); float go = std::max(.05f, -d.Dot(F)), l = (hip + F * .28f - s.tip).Dot(-F) / go; P = s.tip + d * clampf(l, 0, 1.5f); } // straight down his blade
-  else { float e = clampf(s.eyes, -.9f, .6f); float h = hip.GetY() + .38f + (e < -.38f ? -.85f : e * .9f); P = Vec3(hip.GetX(), h, hip.GetZ()) + F * .2f; V2 from = s.phase == 2 ? s.blade * .5f : s.blade; float l = from.len(); if (l > .8f) from = from * (.8f / l); P += (rgt(s.yaw) * from.x + U * from.y) * .30f; } // from the side the blade is cocked, at the height the eyes give away
-  Vec3 q = P - C + U * .16f; V2 a = realP(q.NormalizedOr(F), f.yaw); f.in.guard = true; f.in.guardAt = V2(clampf(a.x / .7f + b.slip.x, -1.2f, 1.2f), clampf(a.y / .62f + b.slip.y, -1.2f, 1.f)); }
+  Bot &b = f.bot; Vec3 U(0, 1, 0), F = fwd(f.yaw), R = rgt(f.yaw), P; const Model &m = *f.body->model; Mat44 cm = f.body->pose().m[CHEST]; Vec3 C = (cm * m.bones[UARM_L].head + cm * m.bones[UARM_R].head) * .5f, Q = C + F * .42f;
+  if (s.type == 2) { Vec3 d = (s.tip - s.grip).Normalized(); float go = std::max(.05f, -d.Dot(F)), l = (Q - s.tip).Dot(-F) / go; Vec3 X = s.tip + d * clampf(l, -.8f, 1.5f), Y = Q + rgt(s.yaw) * (s.blade.x * .25f) + U * (clampf(s.eyes, -.9f, .5f) * .7f - .12f); float sure = s.phase == 2 ? 1 : sstep(.05f, .17f, s.s); P = lerp(Y, X, sure); } // where he looks, until the point is level; then straight down his blade
+  else { float e = clampf(s.eyes, -.9f, .6f); V2 from = s.phase == 2 ? s.blade * .5f : s.blade; float l = from.len(); if (l > .8f) from = from * (.8f / l); P = Q + U * (e < -.38f ? -.85f : e * .8f) + (rgt(s.yaw) * from.x + U * from.y) * .30f; } // from the side the blade is cocked, at the height the eyes give away
+  // no further from where it hangs than it must go: a big board already covers most of a man
+  float W = .1f, H = .1f, big = 0; if (f.shield) { const Json &j = f.shield->model->meta; W = std::max(.02f, j["w"].f(.6f) * .5f - .16f); H = std::max(.02f, j["h"].f(.8f) * .5f - .16f); big = j["h"].f(.8f) > .9f ? .10f : 0; }
+  float x = (P - C).Dot(R), y = P.GetY() - C.GetY() + .16f + big; float cx = .03f, cy = .06f; x = clampf(cx, x - W, x + W); y = clampf(cy, y - H, y + H);
+  f.in.guard = true; f.in.guardAt = V2(clampf(std::asin(clampf(x / .42f, -1, 1)) / .7f + b.slip.x, -1.2f, 1.2f), clampf(std::asin(clampf(y / .42f, -1, 1)) / .62f + b.slip.y, -1.2f, 1.f)); }
 
 // ------------------------------------------------------------------ deciding
 enum { PLAY_NONE, PLAY_STRIKE, PLAY_FEINT, PLAY_KICK, PLAY_BASH };
