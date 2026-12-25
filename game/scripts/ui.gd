@@ -21,6 +21,7 @@ var prompt := Label.new() # what the hands could do here
 var voice := Label.new()  # what somebody near you is shouting
 var voice_t := 0.0
 var dark := ColorRect.new()
+var far := Label.new() ## where you are, while the road is dark and the hours go by
 var lids := ColorRect.new() ## your own eyelids, on watch
 var flame := Flame.new()
 var focus_to: Control
@@ -48,6 +49,7 @@ func _ready() -> void:
 	prompt.modulate.a = 0; root.add_child(prompt)
 	voice.set_anchors_preset(Control.PRESET_CENTER_BOTTOM); voice.offset_left = -500; voice.offset_right = 500; voice.offset_top = -124; voice.offset_bottom = -88; voice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _type(voice, body_font, 25, Color(1.0, 0.86, 0.62)); voice.modulate.a = 0; root.add_child(voice)
 	dark.color = Color(0.02, 0.018, 0.025); dark.set_anchors_preset(Control.PRESET_FULL_RECT); dark.mouse_filter = Control.MOUSE_FILTER_IGNORE; dark.modulate.a = 0; root.add_child(dark)
+	far.set_anchors_preset(Control.PRESET_HCENTER_WIDE); far.offset_left = 160; far.offset_right = -160; far.offset_top = -150; far.offset_bottom = 150; far.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; far.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; far.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _type(far, body_font, 30, BONE); far.modulate.a = 0; root.add_child(far)
 	lids.set_anchors_preset(Control.PRESET_FULL_RECT); lids.mouse_filter = Control.MOUSE_FILTER_IGNORE; lids.visible = false; var lm := ShaderMaterial.new(); lm.shader = load("res://shaders/lids.gdshader"); lids.material = lm; root.add_child(lids)
 	flame.size = Vector2(27, 30); flame.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(flame)
 
@@ -79,6 +81,10 @@ func done(keep := "") -> void: ## give the lamp to the first choice, or keep it 
 
 func hear(who: String, words_: String) -> void: voice.text = "%s:  %s" % [who, words_]; voice_t = 2.4 + words_.length() * 0.05
 
+func gone(t: String) -> void: ## "" lets the words fade
+	if t != "": far.text = t
+	far.set_meta("on", t != "")
+
 func eyes(shut: float) -> void: lids.visible = shut > 0.01; (lids.material as ShaderMaterial).set_shader_parameter("shut", shut)
 
 func say(t: String, secs := 5.0) -> void: hint.text = t; hint_t = secs
@@ -92,6 +98,36 @@ func title_page(o: Dictionary, keep := "") -> void:
 	if FileAccess.file_exists(WeekRun.PATH): choice("Go on with your eight days", "week_on", 33)
 	gap(8); choice("One night, one fight", "ways", 27); choice("What your hands can do", "moves", 27); choice("Settings", "settings", 27); choice("Another place", "site", 27); if not OS.has_feature("web"): choice("Leave", "quit", 27)
 	done(keep)
+
+const BEGIN := { ## what can be chosen before eight days begin (3.2, 3.3, 3.6, 13.7, 15, 16.1): setting -> [what it is called, [value, how it reads, what it means] ...]
+	"survivor": ["You are", [[false, "a new arrival", "You came in with the last few before the road closed. Whole, well equipped, and nobody knows you yet. A friend will show you where to sleep."], [true, "a survivor", "You have been here through the worst of it. They know you and look to you. Your gear is worn out and your leg has not healed."]]],
+	"rank": ["Your place", [[2, "leader of eight", "Eight people do what you say. The rest is somebody else's worry."], [1, "one of the fighters", "Your own post, your own hands, and a say if anyone listens."], [4, "in command", "All of it is yours: the walls, the food, the nights, and who dies. Most of it can be handed to others."]]],
+	"trade": ["You know how to", [["", "fight", "Nothing but fighting, and enough of everything else to get by."], ["heal", "heal", "Your hands are steady over an open wound."], ["scout", "scout", "You see in the dark, and are not seen."], ["smith", "work iron", "Nails, blades, and mail that somebody else has cut through."], ["build", "build", "You know what holds, and what only looks as if it does."], ["craft", "carve and sew", "Shafts, straps, shields and masks."], ["hunt", "hunt", "You come home with meat."], ["shoot", "shoot", "One shot at a time."], ["cook", "cook", "Thirty people will love you."], ["speak", "talk", "To their people, and to yours."]]],
+	"difficulty": ["How bad it is", [["soldier", "the way it is meant to feel", "Outnumbered, short of everything, and it can be won."], ["recruit", "gentler", "More of your own, more to eat, and an enemy who makes mistakes."], ["veteran", "worse", "Fewer people, worse walls, and somebody clever on the other side."], ["last_man", "almost hopeless", "Almost nobody, almost nothing, and they know it."]]],
+	"size": ["How many", [["standard", "about thirty in the fort", "Few enough to know every name, and enough for a proper siege."], ["handful", "a handful", "Eight in the fort. Every death is a disaster."], ["full", "a full garrison", "Eighty and more in the fort, hundreds outside it."]]],
+	"temper": ["Luck is", [["rising", "slow to build", "Trouble gathers, breaks, and gathers again."], ["wild", "wild", "Anything, at any time."], ["cruel", "cruel", "It comes when you are weakest."], ["gentle", "gentle", "More room to live."]]],
+	"death": ["If you die", [["carry_on", "you go on as one of your own", "Somebody picks up what you put down."], ["protected", "you do not", "You are hurt, and taken, and left for dead, but you live."], ["one_life", "that is the end", "One life."]]],
+	"season": ["The season", [["", "whatever it is", "The seed decides."], ["autumn", "autumn", "Fog, and full stores."], ["winter", "winter", "Frozen bogs, and long nights."], ["spring", "spring", "Mud, and high water."], ["summer", "summer", "Short nights, and fast fires."]]],
+	"why": ["Why the fort is weak", [["", "whatever it is", "The seed decides."], ["attack", "the last attack", "It killed half of them."], ["fever", "fever", "It went through the barracks."], ["marched", "the men were marched south", "Their beds are still made."], ["fire", "fire", "It took the stores a week ago."]]]}
+const KINDS := [["", "any kind"], ["stone", "a stone fort"], ["turf", "turf and timber"], ["ruin", "half a ruin"], ["wall", "on the great Wall"], ["river", "at a river crossing"]]
+static func choices(d: Dictionary) -> Dictionary: ## everything that was not chosen is the first of its kind
+	var r := {}; for k: String in BEGIN: var l: Array = BEGIN[k][1]; r[k] = l[0][0]; for q: Array in l: if typeof(q[0]) == typeof(d.get(k)) and q[0] == d[k] or q[0] is int and d.get(k) is float and int(d[k]) == q[0]: r[k] = q[0]
+	return r
+
+func begin_page(briton: bool, o: Dictionary, d: Dictionary, keep := "") -> void: ## the way in to eight days
+	clear("begin"); words("Eight days: " + ("take it" if briton else "hold it"), 54, BONE, title_font); words(o.place, 22, BONE); gap(4)
+	choice("Begin", "week_go_in", 36); var c := choices(d); var note := Label.new()
+	for k: String in BEGIN:
+		var l: Array = BEGIN[k][1]; var q: Array = l[0]; for x: Array in l: if x[0] == c[k]: q = x
+		var say_: String = q[1]; if k == "rank" and briton: say_ = {1: "one of the warriors", 2: "leader of a band", 4: "the war leader"}[q[0]]
+		if k == "size" and briton: say_ = {"standard": "about a hundred of you", "handful": "a handful", "full": "several hundred"}[q[0]]
+		var b := choice(BEGIN[k][0] + ":  " + say_, "w_" + k, 24); var t: String = q[2]; if k == "size" and briton: t = {"standard": "Against thirty or so behind a wall.", "handful": "Two dozen of you, and eight of them.", "full": "Seven clans, against eighty and more."}[q[0]]
+		if k == "survivor" and briton: t = "You came with a clan that has just joined. Fresh, whole, and with everything still to prove." if not q[0] else "You have fought this fort for years. You know every stone of it, and its stones know you."
+		b.focus_entered.connect(func() -> void: note.text = t)
+	var line := HBoxContainer.new(); page.add_child(line); line.add_theme_constant_override("separation", 16); var kb := choice("The fort:  " + o.kind, "w_kind", 24); page.remove_child(kb); line.add_child(kb)
+	var seed_ := LineEdit.new(); seed_.text = str(o.seed); seed_.max_length = 24; seed_.custom_minimum_size = Vector2(220, 40); _type(seed_, body_font, 22, BONE); var sb := StyleBoxFlat.new(); sb.bg_color = Color(INK, 0.7); sb.border_width_bottom = 2; sb.border_color = FLAME; sb.content_margin_left = 10; seed_.add_theme_stylebox_override("normal", sb); seed_.add_theme_stylebox_override("focus", sb); var sl := words("Seed", 21); page.remove_child(sl); line.add_child(sl); line.add_child(seed_)
+	seed_.text_submitted.connect(func(t: String) -> void: picked.emit("w_seed:" + t))
+	note.custom_minimum_size.y = 62; note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _type(note, body_font, 21, DIM); page.add_child(note); choice("Back", "back", 27); done(keep)
 
 func ways_page(o: Dictionary, keep := "") -> void: ## shorter ways in, on the same ground
 	clear("ways"); words("One night, one fight", 58, BONE, title_font); words(o.place, 21, DIM); gap(10)
@@ -137,6 +173,7 @@ func tick(delta: float, who: Dictionary) -> void:
 	var f := get_viewport().gui_get_focus_owner(); flame.visible = page.visible and f is Button
 	if flame.visible: flame.position = flame.position.lerp(f.global_position + Vector2(6, f.size.y * 0.5 - 20), 1.0 - pow(0.00001, delta))
 	voice_t -= delta; voice.modulate.a = move_toward(voice.modulate.a, 1.0 if voice_t > 0 and not page.visible else 0.0, delta * 5.0); prompt.modulate.a = move_toward(prompt.modulate.a, 1.0 if prompt.text != "" and not page.visible and Settings.data.hints else 0.0, delta * 6.0)
+	far.modulate.a = move_toward(far.modulate.a, 1.0 if far.get_meta("on", false) and not page.visible else 0.0, delta * 1.6)
 	hint_t -= delta; hint.modulate.a = move_toward(hint.modulate.a, 1.0 if hint_t > 0 and Settings.data.hints else 0.0, delta * 2.5)
 	var h := 0.0; var g := 0.0
 	if not who.is_empty(): h = clampf((1.0 - who.blood) * 1.5, 0, 1); g = clampf(1.0 - who.breath * 1.8, 0, 1)

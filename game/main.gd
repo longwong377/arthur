@@ -206,10 +206,12 @@ func _end_raid() -> void:
 	var head: String = ("Done, and away" if won else "Not this time") if side == "roman" else ("They got nothing" if won else "They came into your own camp")
 	ui.end_night(won, head, ns.why, "Romans: %d dead, %d fled, %d cannot stand.  Britons: %d dead, %d fled, %d cannot stand.  %d minutes %d seconds." % [ns.dead[0], ns.fled[0], ns.lame[0], ns.dead[1], ns.fled[1], ns.lame[1], int(ns.t) / 60, int(ns.t) % 60], not guests.is_empty())
 
-func live_week(s: int, rank: int, again := false) -> void: ## eight days from this seed, or the ones you left
+func live_week(s: int, how := {}, again := false) -> void: ## eight days from this seed, or the ones you left
 	week = WeekRun.new(); var bad := week.open(); if bad != "": ui.say(bad, 6.0); week = null; return
 	if again and not week.restore(): ui.say("Those eight days could not be opened.", 5.0); week = null; return
-	if not again: week.begin(site.seed, s, rank, {"kind": place.plan.meta.kind, "why": place.plan.meta.why})
+	if not again: 
+		var c := Ui.choices(how); var r := int(c.rank); c.erase("rank"); if c.why == "": c.why = place.plan.meta.why
+		c.kind = place.plan.meta.kind; week.begin(site.seed, s, r, c)
 	if not again: week.site = site.duplicate()
 	elif int(week.site.seed) != int(site.seed) or week.site.kind != site.kind: site = week.site.duplicate(); _raise(); picture()
 	await command_view()
@@ -276,10 +278,27 @@ func _week_night(f: Dictionary) -> void: ## a fight has come to you. In the yard
 		return
 	if slate: slate.queue_free(); slate = null
 	set_mood(week.mood()); await start_night("roman" if week.side == 0 else "briton")
+	var me: int = week.w.info().player; if night and hero.id >= 0 and int(week.here.get(sim.man(hero.id).name, me)) != me: ui.say("You cannot stand tonight. It is %s who has to do it, and you hear all of it from where you lie." % sim.man(hero.id).name, 9.0) # not yours to die in (13.7)
 
 func _on_with_week() -> void: ## what happened to these bodies happened
 	var bad := week.finish(sim, ns, place); if bad != "": ui.say(bad, 5.0); week.w.settle_fast()
 	await command_view()
+
+func _begin(briton: bool, keep := "") -> void: ## who you are, and how it is to be, before the first morning (3.2, 16.1)
+	side = "briton" if briton else "roman"; var o := _words(); o.seed = site.seed; o.kind = "any kind"
+	for k: Array in Ui.KINDS: if k[0] == str(site.kind): o.kind = k[1]
+	ui.begin_page(briton, o, Settings.data.week, keep)
+
+func _choose(k: String) -> void:
+	if k.begins_with("seed:"): # a word is as good as a number (14.1)
+		var t := k.substr(5).strip_edges(); if t == "": return
+		site.seed = clampi(int(t), 1, 0x7fffffff) if t.is_valid_int() else absi(hash(t.to_lower())) % 0x7ffffffe + 1; _place_again("The fort"); return
+	if k == "kind":
+		var n := 0; for i in Ui.KINDS.size(): if Ui.KINDS[i][0] == str(site.kind): n = i
+		site.kind = Ui.KINDS[(n + 1) % Ui.KINDS.size()][0]; _place_again("The fort"); return
+	var c := Ui.choices(Settings.data.week); var l: Array = Ui.BEGIN[k][1]; for i in l.size(): if l[i][0] == c[k]: c[k] = l[(i + 1) % l.size()][0]; break
+	Settings.data.week = c; _begin(side == "briton", Ui.BEGIN[k][0])
+func _place_again(keep: String) -> void: var s := side; _raise(); picture(); go_title(); _begin(s == "briton", keep)
 
 func _picked(w: String) -> void:
 	if w == "_tick": sfx.ui("tick", -20); return
@@ -294,8 +313,9 @@ func _picked(w: String) -> void:
 		"title":
 			if day: _day_over(); quit_week()
 			else: week = null; guests = {}; go_title()
-		"week_roman", "week_briton": live_week(0 if w == "week_roman" else 1, 2)
-		"week_on": live_week(0, 2, true)
+		"week_roman", "week_briton": _begin(w == "week_briton")
+		"week_go_in": Settings.save_all(); live_week(1 if side == "briton" else 0, d.week)
+		"week_on": live_week(0, {}, true)
 		"week_go": _on_with_week()
 		"site": _new_site(); picture(); go_title("Another")
 		"mood": var k: Array = moods.all.keys(); set_mood(k[(k.find(mood) + 1) % k.size()]); _ways("Sky")
@@ -307,7 +327,8 @@ func _picked(w: String) -> void:
 		"moves": ui.moves_page(lessons)
 		"back":
 			Settings.save_all()
-			if state == TITLE: _title("Settings")
+			if ui.here == "begin": go_title("Eight days")
+			elif state == TITLE: _title("Settings")
 			else: ui.pause_page()
 		"resume": pause(false)
 		"quit": Settings.save_all(); get_tree().quit()
@@ -327,6 +348,7 @@ func _picked(w: String) -> void:
 		"s_text": d.text = 0.85 if d.text > 1.35 else d.text + 0.15; ui.settings_page("Text")
 		"s_hints": d.hints = not d.hints; ui.settings_page("Hints")
 	if w.begins_with("s"): Settings.save_all()
+	if w.begins_with("w_"): _choose(w.substr(2))
 
 func pause(on: bool) -> void:
 	if state != FIGHT: return
@@ -360,7 +382,7 @@ func _process(delta: float) -> void:
 		for i in sim.men(): if i >= men.size(): men.append(i)
 		day.tick(delta); if day and day.on: ui.prompt.text = day.words(); for q: Array in sim.night_state().get("said", []): ui.hear(sim.man(q[0]).name, q[1])
 	if day and slate and not paused: day.follow()
-	if not busy and not (day and day.asleep): ui.dark.modulate.a = move_toward(ui.dark.modulate.a, 0.0, delta * 0.8)
+	if not busy and not (day and (day.asleep or day.away)): ui.dark.modulate.a = move_toward(ui.dark.modulate.a, 0.0, delta * 0.8)
 	view.sync(delta); place.tick(delta, moods.now.fire)
 	var me := {}
 	if state != TITLE: hero.see(delta); me = hero.info; moods.follow(hero.cam.global_position)

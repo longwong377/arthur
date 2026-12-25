@@ -38,6 +38,8 @@ var lids := 0.0 ## on watch and worn out: how far your eyes have closed (4.3)
 var nodding := 0.0 ## how long you have been asleep on your feet
 var caught := false ## you have slept long enough for somebody to have seen it
 var facing := 0.0
+var away := false ## you are beyond the walls: the road is dark and the hours go by until you are back, or something happens on it (14.2)
+var tale := "" ## the last thing that happened out there
 var rng := RandomNumberGenerator.new()
 var home := false ## the Britons' own ground
 var bank: Array = [] ## where they look out from
@@ -128,6 +130,7 @@ func _look_round(first := false) -> void: ## everyone goes where the week has th
 		if man.has(id) and was.has(id) and was[id].key == key: continue
 		if e.has("out") and not man.has(id) and id != mine: was[id] = {"key": key}; continue
 		if id == mine:
+			_abroad(p.state in ["out", "hiding"], p)
 			if man.has(id): was[id] = {"key": key}; continue
 			if e.has("out"): e = {"at": spots.yard[0], "room": 2.0, "task": EASE}
 			if e.erase("lie"): e.at = _beside(e.at); e.erase("bed") # you are up: on the floor beside it, not standing on the blankets
@@ -175,7 +178,18 @@ func follow(now := false) -> void: ## seen from above while the slate runs the h
 	seen = int(week.w.info().hour); for id: int in man.keys(): if sim.day_of(man[id]).get("gone", false): who.erase(man[id]); man.erase(id)
 	_look_round(); main.set_day()
 
-func stop() -> void: on = false; quick = 0; asleep = false; lids = 0; nodding = 0; main.ui.dark.modulate.a = 0.0; main.ui.eyes(0.0); week.w.order("onFoot", [0])
+func _gate() -> Vector3: var g: Variant = _v("gate_in"); return g if g else spots.yard[0]
+func _abroad(out: bool, p: Dictionary) -> void:
+	if out:
+		var with := PackedStringArray(); if int(p.get("party", -1)) >= 0: for id: int in known: if id != int(p.id) and int(known[id].get("party", -1)) == int(p.party) and known[id].state == "out": with.append(known[id].name)
+		if not away: tale = ""; quick = 0; asleep = false; main.hero.active = false; main.hero.hush(); main.sim.day_send(man[me()], {"at": _gate(), "room": 0.6, "task": EASE}) if man.has(me()) else null
+		away = true; var many := with.size(); var w := "" if many == 0 else " with " + with[0] if many == 1 else " with " + ", ".join(with.slice(0, mini(many, 5) - 1)) + " and " + (with[many - 1] if many <= 5 else "%d others" % (many - 4))
+		main.ui.gone("%s\n\n%s\n%02d:00, day %d" % ["Hiding in the woods, and the fort is theirs" if p.state == "hiding" else "Beyond the walls, " + str(p.jobSay) + w + ". " + str(p.place).left(1).to_upper() + str(p.place).substr(1) + ".", tale, int(week.w.info().clock), int(week.w.info().day)])
+	elif away:
+		away = false; main.ui.gone(""); if man.has(me()): var g := _gate(); sim.put_man(man[me()], Vector3(g.x, sim.floor_at(g + Vector3.UP * 0.5), g.z)); main.hero.active = on
+		main.ui.say("Back through the gate, on your own feet." if p.state in ["awake", "asleep"] else "", 4.0)
+
+func stop() -> void: on = false; away = false; main.ui.gone(""); quick = 0; asleep = false; lids = 0; nodding = 0; main.ui.dark.modulate.a = 0.0; main.ui.eyes(0.0); week.w.order("onFoot", [0])
 
 func _heavy(d: float) -> void: ## standing guard in the dark without sleep. Walking, turning and talk hold it off; standing still lets it in
 	var p: Dictionary = known.get(me(), {}); var n := clampf((0.45 - float(p.get("rest", 1.0))) / 0.35, 0, 1) if p.get("job", "") == "guard" and week.w.info().dark else 0.0
@@ -196,7 +210,8 @@ func _start_up(t: String) -> void: ## awake again, on your feet
 
 func tick(d: float) -> void:
 	if not on: return
-	_heavy(d)
+	if away: main.hero.active = false; main.ui.dark.modulate.a = minf(1.0, main.ui.dark.modulate.a + d * 1.4); left -= d * 13.0
+	else: _heavy(d)
 	if nodding > 0 and Vector2(main.hero.last.get("move", Vector2.ZERO)).length() > 0.2: _start_up("You jerk awake on your feet. How long was that?")
 	for id: int in man.keys(): if sim.day_of(man[id]).get("gone", false): who.erase(man[id]); man.erase(id)
 	left -= d * (18.0 if asleep else 14.0 if quick > 0 else 1.0)
@@ -232,6 +247,8 @@ func _news() -> bool: ## what happened in the last hour reaches you from whoever
 		if told >= 0 and int(e.n) >= told and int(e.weight) >= 2 and int(e.weight) >= int(best.get("weight", 0)): best = e
 	var first := told < 0; for e: Dictionary in l: told = maxi(told, int(e.n) + 1)
 	if first or best.is_empty(): return false
+	if away: tale = str(best.say); if known.has(me()): _abroad(true, known[me()])
+	if away: return int(best.weight) >= 4
 	var b := _nearest(9.0); if b >= 0 and not asleep: main.ui.hear(sim.man(b).name, str(best.say))
 	elif int(best.weight) >= 4: main.ui.say(str(best.say), 5.0)
 	return int(best.weight) >= 4
@@ -247,7 +264,7 @@ func _nearest(r: float, ahead := false) -> int:
 	return best
 
 func words() -> String: ## what F would do now
-	if not on or asleep: return ""
+	if not on or asleep or away: return ""
 	var b := _nearest(2.3, true); if b >= 0: return "F   speak to %s, %s" % [sim.man(b).name, _doing(known.get(who[b], {}))]
 	var w := _work(); if w != "": return "F   lend a hand: " + w
 	if _by_bed(): return "F   sleep"
@@ -267,7 +284,7 @@ func _work() -> String: ## the work going on where you stand
 	return ""
 
 func asked(what: String) -> void:
-	if not on: return
+	if not on or away: return
 	if asleep: wake("You jerk awake on your feet. How long was that?" if nodding > 0 else "You lie there a moment, listening."); return
 	if what != "use": sim.night_order(main.hero.id, int(what)); return
 	var b := _nearest(2.3, true); if b >= 0: speak(b); return

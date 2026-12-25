@@ -226,9 +226,9 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 | Salvage the fort to save it | Partial | In the night: timber somebody raised can be taken down again. In the week's rules: buildings are stripped for timber and stay stripped. The two are not joined yet |
 | Go big between runs | Not started | |
 | The enemy studies your work | Not started | |
-| Jobs, priorities, shifts, areas, standing orders, house rules | Partial | On the slate, not yet acted out in the yard: all of them take effect |
+| Jobs, priorities, shifts, areas, standing orders, house rules | Partial | On the slate, not yet acted out in the yard: all of them can be given there and take effect |
 | Authority by rank | Partial | On the slate, not yet acted out in the yard: every order is allowed or refused by rank, with the reason |
-| The command view, slowing or pausing alone | Partial | A slate over the living fort. No areas or standing orders on it yet, and the Britons' home is seen from above too |
+| The command view, slowing or pausing alone | Partial | A slate over the living fort. The Britons' home is seen from above too |
 | Hand off what bores you | Partial | On the slate, not yet acted out in the yard: jobs, building, food, the night, justice |
 | Making things: eight chains, workshops, visible quality | Partial | On the slate, not yet acted out in the yard: goods are made from goods by people with skill. Quality is not kept for each object |
 | Hunger, thirst, cold, wet, sleep | Partial | On the slate, not yet acted out in the yard: for everyone. Real starvation is rare in eight days |
@@ -309,7 +309,7 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 
 | Feature | Status | Notes |
 |---|---|---|
-| Eight Days, with all its settings and oaths | Not started | |
+| Eight Days, with all its settings and oaths | Partial | One page before the first morning: who you are, rank, trade, size, difficulty, storyteller, death, season, reason, fort and seed. No oaths, and what comes after day eight is missing |
 | Open Valley | Not started | |
 | Co-op for up to four, join any time, one clock | Not started | Simulation is separate from pictures and repeats exactly, which co-op needs |
 | The hand-made first world, with its written cast [old 16.2] | **Removed by the owner, 2026-12-25** | Every world comes from a seed |

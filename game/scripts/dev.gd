@@ -84,7 +84,7 @@ func run() -> void:
 				main.hero.see(1.0); main.build.tick(); print("   -- ms aims ", (main.hero.cam.global_transform.affine_inverse() * to).normalized(), " ", main.build.words())
 			"gaze": var f := v.split_floats(","); main.hero.yaw += deg_to_rad(f[0]); main.hero.pitch = deg_to_rad(f[1])
 			"week": # week:0  live eight days as that side; week:on opens the saved ones
-				await main.live_week(int(v), 2, v == "on"); print("   -- ms week ", main.week.w.info() if main.week else "none")
+				var how: Variant = JSON.parse_string(OS.get_environment("WEEK")); await main.live_week(int(v), how if how is Dictionary else {}, v == "on"); print("   -- ms week ", main.week.w.info() if main.week else "none")
 			"until": # until:fort  hours pass until a fight comes to you at the fort (or it is over)
 				var ww: LampWeek = main.week.w; var n := 0
 				while not ww.over() and n < 400:

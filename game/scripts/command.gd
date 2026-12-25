@@ -25,6 +25,9 @@ var leaf := "people"
 var chosen := -1                ## the person whose card is open
 var building := ""              ## the building that is being given a place
 var op_id := ""                 ## the plan that is being given an hour
+var op_at := ""                 ## and what it is aimed at: a place or a person. "" leaves that to whoever leads it
+var bell := 0                   ## the standing order being made: when
+var bell_who := 101             ## and who
 var running := ""               ## "", "need" or "dusk"
 var pace := 0.14                ## seconds between two hours while time runs
 var status := {}
@@ -352,6 +355,10 @@ func _card(short: Dictionary) -> void: ## one person, and what you can ask of th
 	say(sheet, "Set to work at", SMALL, DIM); var f := flow(sheet, 0); var own := int(p.id) == me; press(f, "whatever is needed", "job_", order.bind("chooseJob" if own else "setJob", [me, ""] if own else [me, int(p.id), ""], "%s goes where the need is." % p.name), 19)
 	for j: Dictionary in list(dict(ask("board")).get("jobs", [])): press(f, str(j.say), "job_" + str(j.id), order.bind("chooseJob" if own else "setJob", [me, j.id] if own else [me, int(p.id), j.id], "%s: %s." % [p.name, j.say]), 19, BONE, str(p.job) == str(j.id))
 	say(sheet, "Stands watch in the", SMALL, DIM); f = flow(sheet, 0); for i in 4: press(f, WATCHES[i], "shift_%d" % i, order.bind("setShift", [me, int(p.id), i], "%s takes the %s watch." % [p.name, WATCHES[i]]), 19)
+	if int(status.get("leader", -1)) == me and not own: # appointing, and being rid of somebody
+		say(sheet, "Make them", SMALL, DIM); f = flow(sheet, 0); for q: Array in ([["second", "your second"], ["watch", "watch officer"], ["standard", "standard-bearer"], ["surgeon", "surgeon"], ["smith", "smith"], ["engineer", "engineer"], ["stores", "keeper of the stores"], ["scouts", "head scout"], ["leader", "squad leader"], ["none", "an ordinary fighter"]] if side == 0 else [["second", "your second"], ["watch", "keeper of the fires"], ["surgeon", "healer"], ["smith", "smith"], ["engineer", "engine builder"], ["stores", "keeper of the stores"], ["scouts", "scout leader"], ["horn", "horn-player"], ["leader", "band leader"], ["none", "an ordinary warrior"]]):
+			press(f, q[1], "make_" + q[0], order.bind("appoint", [me, int(p.id), q[0]], "%s is %s now." % [p.name, q[1]]), 19)
+		press(sheet, "Send them away", "send", order.bind("sendAway", [me, int(p.id)], "%s goes out of the gate." % p.name), 19, RED).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	press(sheet, "Put the slate back", "who_x", pick.bind(int(p.id)), 19, DIM).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; space(sheet)
 
 func _step(into: Control, key: String, less: Callable, more: Callable, n: float, of: int, c: Color) -> void: ## fewer, how many, more
@@ -363,11 +370,35 @@ func _leaf_work() -> void:
 	for j: Dictionary in jobs:
 		var on := int(j.on); var want := int(j.wanted); var r := row(sheet, 8); var short := on < want; say(r, big(str(j.say)), 20, BONE if on + want > 0 else DIM); wide(say(r, "%d of %d" % [on, want] if want > 0 else str(on) if on > 0 else "nobody", 20, OCHRE if short else BONE if on > 0 else DIM, null, false), 78)
 		var pr := float(j.priority); _step(r, "prio_" + str(j.id), order.bind("setPriority", [me, j.id, maxf(0, pr - 1)], "%s matters less now." % big(str(j.say))), order.bind("setPriority", [me, j.id, minf(4, pr + 1)], "%s comes first now." % big(str(j.say))), pr, 4, OCHRE)
+	var off := int(b.get("handOff", 0)); var chief := int(status.get("leader", -1)) == me
+	if chief: # what bores you can be somebody else's (7.2)
+		space(sheet); title(sheet, "Who sees to it", "%s does what you hand over" % folk.get(int(status.get("second", -1)), {}).get("name", "whoever is best at it"))
+		for q: Array in [[1, "Who does what work"], [2, "What gets built"], [4, "The food and how it is shared"], [8, "The nights"], [16, "Quarrels and punishment"]]:
+			var r := row(sheet, 2); say(r, q[1], 20); for i in 2: press(r, ["you", "handed over"][i], "off_%d_%d" % [q[0], i], order.bind("handOff", [me, off | q[0] if i else off & ~int(q[0])], "You will see to it yourself." if i == 0 else "It is in other hands now."), 20, DIM, (off & int(q[0]) != 0) == (i == 1))
 	space(sheet); title(sheet, "Sentries"); for q: Array in [["By night", "sentries", 0], ["By day", "dayGuard", 1]]:
 		var n := int(b.get(q[1], 0)); var r := row(sheet, 8); say(r, q[0], 20); wide(say(r, str(n), 20, BONE, null, false), 78); var other := [int(b.get("sentries", 0)), int(b.get("dayGuard", 0))]; var lo := other.duplicate(); lo[q[2]] = maxi(0, n - 1); var hi := other.duplicate(); hi[q[2]] = n + 1
 		_step(r, q[1], order.bind("sentries", [me] + lo, "%s, %d stand guard." % [q[0], maxi(0, n - 1)]), order.bind("sentries", [me] + hi, "%s, %d stand guard." % [q[0], n + 1]), n / 3.0, 4, WOAD)
 	space(sheet); title(sheet, "Rules of the house"); var rules := dict(b.get("rules", {}))
 	for k: String in rules: var r := row(sheet, 2); wide(say(r, big(k), 20, BONE, null, false), 170); for i in 3: press(r, ["hard", "fair", "generous"][i], "rule_%s_%d" % [k, i], order.bind("setRule", [me, k, i], "%s: %s from now on." % [big(k), ["hard", "fair", "generous"][i]]), 20, DIM, int(rules[k]) == i)
+	_bells(list(b.get("standing", []))); _areas()
+
+const WHEN: Array[String] = ["When the alarm is raised", "When a way in is lost", "When the leader falls"]
+func _troop(g: int) -> String: return "everyone" if g == 101 else "the cooks and helpers" if g == 100 else ["the first squad", "the second squad", "the third squad"][g] if side == 0 and g < 3 else "your own band" if g == int(folk.get(me, {}).get("band", -1)) else "band %d" % (g + 1)
+func _bells(have: Array) -> void: ## orders given ahead of time (6.4, 7.2)
+	space(sheet); title(sheet, "Standing orders", "none yet" if have.is_empty() else "")
+	for q: Dictionary in have: var r := row(sheet, 10); say(r, "%s, %s go to %s." % [WHEN[int(q.when)], _troop(int(q.group)), names.get(q.place, q.place)], 20); press(r, "forget it", "bellx_%d_%d" % [int(q.when), int(q.group)], order.bind("standing", [me, int(q.when), "", int(q.group)], "That order is taken back."), 19, DIM)
+	var f := flow(sheet, 0); for i in 3: press(f, WHEN[i], "bell_%d" % i, func() -> void: bell = i; refresh(), 19, DIM, bell == i)
+	f = flow(sheet, 0); var groups: Array = [101, 100]; var bands := {}; for p: Dictionary in folk.values(): if int(p.get("fighter", 0)) == 1 and int(p.get("band", -1)) >= 0 and int(p.band) < 100 and (side == 0 or int(p.band) == int(folk.get(me, {}).get("band", -1))): bands[int(p.band)] = 1
+	var bk := bands.keys(); bk.sort(); for g: int in groups + bk: press(f, _troop(g), "troop_%d" % g, func() -> void: bell_who = g; refresh(), 19, DIM, bell_who == g)
+	f = flow(sheet, 0); say(f, "go to", 19, DIM, null, false); for id: String in _mine_places(): press(f, str(names[id]), "bellgo_" + id, func() -> void: order("standing", [me, bell, id, bell_who], "Everyone is told: %s, %s go to %s." % [WHEN[bell].to_lower(), _troop(bell_who), names[id]]), 19, OCHRE)
+
+func _mine_places() -> Array: return names.keys().filter(func(k: String) -> bool: return (k.begins_with("camp_") if side == 1 else not k.begins_with("camp_") and not k in ["houses", "brewhouse", "hall", "huts", "forge", "home_store", "pens"]))
+
+func _areas() -> void: ## where people may go, and where they run (7.2)
+	space(sheet); title(sheet, "Where people may go", "shut a place, or say where to run when the bell rings"); var now := {}; for p: Dictionary in list(ask("places")): now[p.id] = int(p.get("area", 0))
+	var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 18); sheet.add_child(g)
+	for id: String in _mine_places():
+		var r := row(g, 0); say(r, big(str(names[id])), 20); for i in 3: press(r, ["open", "shut", "run here"][i], "area_%s_%d" % [id, i], order.bind("setArea", [me, id, i], "%s: %s." % [big(str(names[id])), ["open to everyone", "nobody goes in", "whoever cannot fight runs here"][i]]), SMALL, DIM, int(now.get(id, 0)) == i)
 
 func _leaf_stores() -> void:
 	sheet.add_theme_constant_override("separation", 9)
@@ -424,8 +455,9 @@ func _leaf_plan() -> void:
 			var f := flow(sheet, 0)
 			if int(status.get("leader", -1)) != me: # not yours to settle: speak for it, offer to go, or take your own few (5.4)
 				press(f, "Speak up for it", "hr_-1", order.bind("speakUp", [me, id], "You have said what you think."), 20, OCHRE); press(f, "Offer to go", "go", order.bind("volunteer", [me, id], "You will be asked first."), 20, OCHRE)
-				if int(o.raid) == 1: press(f, "Take your own eight", "mine", order.bind("raid", [me, id, "", _own(int(o.most))], "Your people know. They are getting ready."), 20, OCHRE)
+				if int(o.raid) == 1: press(f, "Take your own eight", "mine", order.bind("raid", [me, id, op_at, _own(int(o.most))], "Your people know. They are getting ready."), 20, OCHRE); _aims(o, id)
 				continue
+			_aims(o, id); f = flow(sheet, 0)
 			say(f, "      When?", 19, DIM, null, false); press(f, "let me judge the hour", "hr_-1", _set_op.bind(id, -1), 20, OCHRE); var rise := posmod(int(status.get("hour", 0)) - int(status.get("t", 0)), 24)
 			for h in 24: var c := posmod(rise + h, 24); if (int(o.byDay) == 1) == (h < 9): press(f, hour_say(c), "hr_%d" % c, _set_op.bind(id, c), 20, WOAD)
 	space(sheet); title(sheet, "The way you mean to win"); for d: Dictionary in list(p.get("ways", [])): var b := press(sheet, str(d.say), "way_" + str(d.id), order.bind("doctrine", [me, d.id], "That is how it will be done."), 20, DIM, str(p.get("way", "")) == str(d.id)); b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -433,5 +465,12 @@ func _leaf_plan() -> void:
 func _own(most: int) -> Array: ## the fit people of your own eight, yourself among them
 	var band := int(folk.get(me, {}).get("band", -1)); var v: Array = folk.values().filter(func(p: Dictionary) -> bool: return int(p.id) != me and int(p.get("band", -2)) == band and int(p.get("fit", 0)) == 1).map(func(p: Dictionary) -> int: return int(p.id)); return [me] + v.slice(0, maxi(0, mini(most, 8) - 1))
 
-func settle_op(id: String) -> void: op_id = "" if op_id == id else id; refresh(); _light("hr_-1")
-func _set_op(id: String, hour: int) -> void: op_id = ""; order("tonight", [me, id, "", hour], "It is settled. Everyone will be told.")
+func _aims(o: Dictionary, id: String) -> void: ## where it goes in, or whom it is for (6.2)
+	var kind := str(o.get("aim", "")); if kind == "": return
+	var l: Array = [["", "wherever looks best" if kind != "who" else "whoever leads them"]]
+	if kind == "who": for p: Dictionary in list(dict(ask("people")).get("seen", [])).filter(func(p: Dictionary) -> bool: return int(p.get("famous", 0)) == 1).slice(0, 8): l.append([str(int(p.id)), str(p.name)])
+	else: for q: Array in ([["wall_n", "the north wall"], ["wall_e", "the east wall"], ["wall_s", "the south wall"], ["wall_w", "the west wall"]] if kind == "wall" else [["gate_n", "the north gate"], ["gate_s", "the south gate"]] if kind == "gate" else [["granary", "the granary"], ["hq", "the headquarters"], ["barrack_a", "the east barracks"], ["barrack_b", "the west barracks"], ["workshop", "the workshop"], ["hospital", "the hospital"], ["stable", "the stable"], ["cookhouse", "the cookhouse"]] if side == 1 else [["camp_yard", "the engine yard"], ["camp_store", "the camp stores"], ["camp_huts", "the shelters"], ["camp_pit", "the prisoners' pit"]]): l.append(q)
+	var f := flow(sheet, 0); say(f, "      At what?", 19, DIM, null, false); for q: Array in l: press(f, q[1], "aim_" + q[0], func() -> void: op_at = q[0]; refresh(), 20, WOAD, op_at == q[0])
+
+func settle_op(id: String) -> void: op_at = ""; op_id = "" if op_id == id else id; refresh(); _light("hr_-1")
+func _set_op(id: String, hour: int) -> void: op_id = ""; order("tonight", [me, id, op_at, hour], "It is settled. Everyone will be told.")

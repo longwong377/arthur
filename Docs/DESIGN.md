@@ -314,3 +314,12 @@ Section 9: "Muscles drive a physical skeleton that balances, stumbles, braces, a
 - **The bridge has no rail** (own idea; it improves the fight, Section 0 rule 2): a shove or a hook on the bridge puts a man in the river.
 - The Britons lie up on the far bank. The ram has to come over the bridge. The ladders go through the ford, or over the bridge when that is quicker.
 - Not there yet from 6.7: breaking the bridge, chains across the water, fire rafts, damming the river and letting it go. The bridge is one solid piece, not timbers that can be pulled up. Ice on the river in winter is not there either.
+
+## Beginning a week, and running all of it from the slate (sections 3.2, 3.6, 14.1, 16.1, 7.2, 6.2, 6.4)
+
+- "You also choose your rank at the start: a fighter, the leader of eight, or in command" (3.2). "Who you are", "Your rank", "Size", "Death", "Storyteller" and "Difficulty" are the settings of 16.1. All of them now stand on one page before the first morning, with the season, the reason the fort is weak, the kind of fort and the seed. "Take a random world, type a seed, or choose each part" (14.1): a word works as a seed too.
+- "New players are pointed to the new arrival" and "start as the leader of eight" (3.2), so those come first. The page remembers your last choice.
+- "Standing orders", "Areas", "Hand off what bores you" (7.2) are on the Work page. "Set orders ahead of time: 'When the horn sounds twice, take the gate'" (6.4). Appointing and sending away are on a person's card. An attack or a raid can be aimed at a wall, a gate, a building or a person somebody has seen (6.2).
+- "Players who mainly want to fight should never be forced to manage" (7.2). Whoever comes to command finds everything but the nights in other hands, and takes back what they want.
+- "Longer trips skip the empty road unless something happens on it" (14.2). When your work is beyond the walls, or you are hiding in the woods after the fort has fallen, the screen goes dark, says where you are and with whom, and the hours run until you are back. The country itself cannot be walked yet, so this is a stand-in, not the finished feature.
+- Being hurt no longer keeps a Briton player out of the great attack if they can walk. A Roman who cannot stand sees the night through the hands of someone who can, and is told whose.
