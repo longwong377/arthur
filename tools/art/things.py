@@ -248,8 +248,8 @@ def bow():
 
     def pt(Q, c, r, l, t):
         k = np.abs(Q[:, 1]) / H; z = Q[:, 2] - np.interp(k, [0, .10, .30, .55, .75, .88, 1], [0, .000, -.022, -.078, -.112, -.110, -.072]); c = np.where(z < 0, t.pal.ramp("hornb", [58, 46, 38], "horn", .35, .3)[1 + (patch(Q, .03, 4) * 3).astype(int).clip(0, 2)], c); c = np.where(k > .80, t.pal.ramp(*BONEG)[(patch(Q, .02, 5) * 4).astype(int).clip(0, 3)], c); c = np.where(np.abs(Q[:, 1]) < .055, np.where(np.sin(Q[:, 1] * 480) > .4, l, t.pal.ramp(*LEA)[2]), c); return np.where(np.abs(k[:, None] - np.array([.13, .30, .52, .78])).min(1) < .010, t.pal.ramp("bind", [124, 60, 44], "cloth", 0., .2)[1], c)
-    t.add(mesh("stave", V, F), ("sinew", [156, 128, 90], "leather", .1, .26), .02, 0, pt); t.add(rod("string", [(0, -H * .985, -.082), (0, -H * .8, -.124), (0, 0, -.124), (0, H * .8, -.124), (0, H * .985, -.082)], .0021, 6), ("string", [206, 196, 168], "straw", 0., .1), .01)
-    return t.build(dict(kind="bow", bone="bow", base=.06, tip=.56, width=.035, thick=.015, edges=0, point=.1, string=-.124, draw=.62, mass=.75))
+    t.add(mesh("stave", V, F), ("sinew", [156, 128, 90], "leather", .1, .26), .02, 0, pt);  # no string here: it moves with the hand that draws it, so the game draws it
+    return t.build(dict(kind="bow", bone="bow", base=.06, tip=.56, width=.035, thick=.015, edges=0, point=.1, string=-.124, draw=.62, nockY=.566, nockZ=-.082, mass=.75))
 
 
 def arrow():
@@ -261,13 +261,18 @@ def arrow():
 def sling():
     t = Thing(.003); C = ("cord", [168, 146, 104], "straw", 0., .3); S = np.linspace(0, 1, 40)
     for q in (-1, 1): t.add(rod("cord", [(q * .012 * math.sin(k * 3.1), .02 - .56 * k, .010 * math.sin(k * 7 + q)) for k in S], .0034, 7), C, .006, 0, lambda Q, c, r, l, t: np.where(np.sin(Q[:, 1] * 420 + Q[:, 0] * 500) > .5, r[0], c))
-    t.add(lathe("pouch", [(.004, -.60), (.018, -.590), (.0235, -.570), (.020, -.548), (.008, -.530)], 16), LEA, .010, .1); t.add(lathe("stone", [(.004, -.592), (.0165, -.580), (.0175, -.566), (.006, -.548)], 14), ("lead", [96, 98, 104], "iron", .3, .2), .008); t.add(lathe("knot", [(.004, .005), (.011, .015), (.009, .030), (.003, .036)], 12), C, .006, -.2)
+    t.add(lathe("pouch", [(.004, -.60), (.018, -.590), (.0235, -.570), (.020, -.548), (.008, -.530)], 16), LEA, .010, .1); t.add(lathe("knot", [(.004, .005), (.011, .015), (.009, .030), (.003, .036)], 12), C, .006, -.2)
     return t.build(dict(kind="sling", bone="sling", base=.01, tip=.04, width=.02, thick=.01, edges=0, point=0, pouch=-.57, mass=.12))
 
 
 def bullet():
     """a lead sling shot, bored so that it whistles"""
-    t = Thing(.002); t.add(lathe("b", [(.001, -.021), (.0075, -.014), (.0115, 0), (.0075, .014), (.001, .021)], 16), ("lead", [104, 106, 112], "iron", .3, .24), .006, 0, lambda Q, c, r, l, t: np.where((np.hypot(Q[:, 1] - .003, Q[:, 0]) < .0026) & (Q[:, 2] > .003), 0, c)); return t.build(dict(kind="prop", mass=.05))
+    t = Thing(.002); t.add(lathe("b", [(.001, -.021), (.0075, -.014), (.0115, 0), (.0075, .014), (.001, .021)], 16), ("lead", [104, 106, 112], "iron", .3, .24), .006, 0, lambda Q, c, r, l, t: np.where((np.hypot(Q[:, 1] - .003, Q[:, 0]) < .0026) & (Q[:, 2] > .003), 0, c)); return t.build(dict(kind="prop", mass=.05, point=.45, width=.021, thick=.020, tip=.021, base=-.021))
+
+
+def stone():
+    """a river pebble picked for the sling: what the Britons had (Docs/HISTORY.md)"""
+    t = Thing(.002); t.add(lathe("b", [(.001, -.020), (.011, -.016), (.0155, -.004), (.0150, .006), (.010, .016), (.001, .019)], 16), ("pebble", [118, 116, 110], "stone", .05, .3), .012, 0, lambda Q, c, r, l, t: np.where(patch(Q, .008, 3) > .66, l, c)); return t.build(dict(kind="prop", mass=.05, point=.45, width=.028, thick=.024, tip=.018, base=-.018))
 
 
 def torch():
@@ -379,7 +384,7 @@ def dummy():
     st = lambda Q, c, r, l, t: np.where(np.abs(np.sin(Q[:, 1] * 24)) < .13, t.pal.ramp(*ROPE)[1], np.where(patch(Q * [1, .22, 1], .012, 4) > .86, r[0], c)); t.add(lathe("torso", [(.13, .82), (.19, .9), (.21, 1.2), (.23, 1.42), (.12, 1.5)], 22), S, .012, 0, st); t.add(lathe("head", [(.05, 1.49), (.115, 1.56), (.13, 1.68), (.10, 1.79), (.03, 1.83)], 20), S, .012, .08, st); return t.build(dict(kind="prop", rooted=1, mass=40))
 
 
-ALL = dict(cauldron=cauldron, gladius=lambda: sword("gladius"), spatha=lambda: sword("spatha"), longsword=lambda: sword("longsword"), spear=lambda: spear(False), rattle_spear=lambda: spear(True), **{k: (lambda k=k: shield(k)) for k in SHIELDS}, axe=lambda: axe(False), axe_long=lambda: axe(True), knife=knife, javelin=javelin, club=club, hammer=hammer, falx=falx, bow=bow, arrow=arrow, sling=sling, sling_bullet=bullet, torch=torch, carnyx=carnyx, horn=cowhorn, mask_wood=lambda: mask("wood"), mask_bark=lambda: mask("bark"), mask_bone=lambda: mask("bone"), barrel=barrel, crate=crate, pot=pot, stool=stool, brazier=brazier, lantern=lantern, dummy=dummy)
+ALL = dict(cauldron=cauldron, gladius=lambda: sword("gladius"), spatha=lambda: sword("spatha"), longsword=lambda: sword("longsword"), spear=lambda: spear(False), rattle_spear=lambda: spear(True), **{k: (lambda k=k: shield(k)) for k in SHIELDS}, axe=lambda: axe(False), axe_long=lambda: axe(True), knife=knife, javelin=javelin, club=club, hammer=hammer, falx=falx, bow=bow, arrow=arrow, sling=sling, sling_bullet=bullet, sling_stone=stone, torch=torch, carnyx=carnyx, horn=cowhorn, mask_wood=lambda: mask("wood"), mask_bark=lambda: mask("bark"), mask_bone=lambda: mask("bone"), barrel=barrel, crate=crate, pot=pot, stool=stool, brazier=brazier, lantern=lantern, dummy=dummy)
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(out, exist_ok=True); pv = os.environ.get("PREVIEW"); ims = []
     for n in sys.argv[2:] or ALL:

@@ -72,3 +72,9 @@ print(sum(os.path.getsize(f"{OUT}/{f}") for f in os.listdir(OUT)) // 1024, "KB")
 # the alarm bell by the lamp: a small cast bell, struck hard, slightly out of true
 b = sum(a * np.sin(2 * np.pi * 612 * r * t_(2.6)) * np.exp(-t_(2.6) * k) for r, a, k in ((.5, .5, 1.3), (1, 1, 1.9), (1.004, .7, 1.7), (1.19, .6, 2.4), (1.5, .5, 3.1), (2.02, .55, 4.2), (2.67, .4, 6.5), (3.01, .3, 8), (4.2, .25, 13)))
 save("bell", yard(b + late(hp(rng.standard_normal(int(.03 * SR)), 2500) * np.exp(-t_(.03) * 160) * 1.6, 0, len(b)), .2, .8), .8)
+# bows, slings and what they send
+rng = np.random.default_rng(230)
+for i in range(3): t = t_(.45); x = pluck(96 + 11 * i, .45, .955) * 1.2 + .5 * late(bp(nz(.05), 700, 3800) * np.exp(-t_(.05) * 110), .004, len(t)) + .5 * thud(190, .45) * np.exp(-t * 14); save(f"string{i}", yard(x, .10, .3), .7)
+t = t_(1.15); w_ = np.clip(t / .25, 0, 1) * np.clip((1.15 - t) / .12, 0, 1); save("whirr", bp(nz(1.15), 260, 1500) * (.25 + np.clip(np.sin(2 * np.pi * np.cumsum(2.2 + .9 * t) / SR), 0, 1) ** 3) * w_, .5)
+d = .85; t = t_(d); f = 2350 - 700 * t / d + 46 * np.sin(2 * np.pi * 31 * t); a = np.exp(-t * 3.2) * np.clip(t / .02, 0, 1) * (.7 + .3 * np.sin(2 * np.pi * 31 * t)); ph = 2 * np.pi * np.cumsum(f) / SR; save("whistle", yard((np.sin(ph) + .35 * np.sin(2.01 * ph) + .5 * bp(nz(d), 1700, 3600)) * a, .25, .8), .55) # a bored lead shot, spinning
+for i in range(3): t = t_(.4); x = 1.1 * thud(210 + 40 * i, .4) * np.exp(-t * 10) + .8 * bp(nz(.4), 500, 3000) * np.exp(-t * 95) + .35 * np.sin(2 * np.pi * (58 + 8 * i) * t) * np.exp(-t * 11) * (.5 + .5 * np.sin(2 * np.pi * 29 * t)); save(f"stick{i}", yard(x, .10, .3), .75) # it goes in, and the shaft hums

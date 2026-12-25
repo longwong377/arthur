@@ -80,7 +80,11 @@ func name_for(who: String, i: int) -> String:
 	var l: Array = cast.names[cast[who].side]; return l[i % l.size()]
 
 func spawn(who: String, s: int, at: Vector3, yaw: float, i: int) -> int:
-	var c: Dictionary = cast[who]; var id := sim.spawn_man(Assets.model(sim, place.models, c.model), s, at, yaw, Assets.model(sim, place.models, c.get("sidearm", c.weapon)), Assets.model(sim, place.models, c.shield) if c.shield != "" else -1, name_for(who, i)); men.append(id); return id
+	var c: Dictionary = cast[who]; var id := sim.spawn_man(Assets.model(sim, place.models, c.model), s, at, yaw, Assets.model(sim, place.models, c.get("sidearm", c.weapon)), Assets.model(sim, place.models, c.shield) if c.shield != "" else -1, name_for(who, i))
+	if c.has("wears"):
+		var k := PackedInt32Array(); for n: String in c.wears: k.append(Assets.model(sim, place.models, n))
+		sim.equip(id, k, Assets.model(sim, place.models, c.shot) if c.has("shot") else -1, int(c.get("shots", 0)))
+	men.append(id); return id
 
 func go_title(keep := "") -> void:
 	night = false; ns = {}; ui.prompt.text = ""
@@ -101,12 +105,13 @@ func _spar() -> void: ## two strangers fight behind the title
 	var st: Array = place.plan.meta.start; var ra := _kinds("roman"); var ba := _kinds("briton"); var a := spawn(ra[k % ra.size()], 0, Vector3(st[1][0], 0, st[1][1]), 0.0, k / 2 % 4); var b := spawn(ba[k / 7 % ba.size()], 1, Vector3(st[0][0], 0, st[1][1] + 2.6), PI, k / 5 % 4)
 	sim.bot(a, 0.75, 0.7, b); sim.bot(b, 0.75, 0.7, a); view.settle()
 
+var as_who := "" # somebody else of that side, in place of the first of them
 func start(who: String) -> void:
 	night = false; ns = {}; side = who; if worn: _raise(); picture()
 	place.dress(); men.clear(); log_.clear(); trail.clear(); over_t = -1; clock = 0; speed = 1; paused = false; state = FIGHT
 	var st: Array = place.plan.meta.start.duplicate(); if who == "roman": st = [[st[1][0], st[1][1], 0.0], [st[0][0], st[0][1], PI]]
 	else: st = [[st[0][0], st[0][1], PI], [st[1][0], st[1][1], 0.0]]
-	var me := spawn(who, 0 if who == "roman" else 1, Vector3(st[0][0], 0, st[0][1]), st[0][2], 0); var k := rng.randi()
+	var me := spawn(as_who if as_who != "" else who, 0 if who == "roman" else 1, Vector3(st[0][0], 0, st[0][1]), st[0][2], 0); var k := rng.randi()
 	sim.load_styles(Assets.text("data/styles.json")); var kinds := _kinds("briton" if who == "roman" else "roman")
 	for i in foes:
 		var kind: String = kinds[(k + i * 3) % kinds.size()]
@@ -312,6 +317,8 @@ func _picked(w: String) -> void:
 		"s_fov": d.fov = 50.0 if d.fov >= 80.0 else d.fov + 6.0; ui.settings_page("Field")
 		"s_shake": d.shake = 0.0 if d.shake > 0.5 else 1.0; ui.settings_page("Camera shake")
 		"s_sens": d.sensitivity = 0.4 if d.sensitivity > 1.9 else d.sensitivity + 0.2; ui.settings_page("Mouse")
+		"s_aim": d.aim_help = not d.aim_help; ui.settings_page("Allow")
+		"s_mark": d.aim_mark = not d.aim_mark; ui.settings_page("Mark")
 		"s_invert": d.invert = not d.invert; ui.settings_page("Look")
 		"s_vol": d.volume = 0.0 if d.volume > 0.95 else d.volume + 0.2; ui.settings_page("Sound")
 		"s_text": d.text = 0.85 if d.text > 1.35 else d.text + 0.15; ui.settings_page("Text")
@@ -373,7 +380,7 @@ func hear(ev: Array) -> void:
 	sfx.hear(ev, moods.now.wet); if state == FIGHT and not day: lessons.hear(ev)
 	for e: Array in ev:
 		if state == TITLE: continue
-		if (e[4] == hero.id or e[5] == hero.id) and e[0] in [1, 2, 4, 5, 9, 12]: hero.shake = minf(1.0, hero.shake + clampf(float(e[3]) * 0.004, 0.10, 0.45))
+		if (e[4] == hero.id or e[5] == hero.id) and e[0] in [1, 2, 4, 5, 9, 12, 32]: hero.shake = minf(1.0, hero.shake + clampf(float(e[3]) * 0.004, 0.10, 0.45))
 		var l := describe(e); if l != "": log_.append("%6.2f  %s" % [e[8], l])
 
 func who(i: int) -> String: return "someone" if i < 0 or i >= men.size() else String(sim.man(i).name)
@@ -402,6 +409,9 @@ func describe(e: Array) -> String:
 		17: return "the gate " + ("is unbarred" if e[3] > 0.7 else "is barred")
 		20: return who(a) + " rings the bell"
 		21: return who(a) + " has fled"
+		30: return who(a) + (" looses an arrow" if b == 1 else " lets a sling shot go")
+		31: return who(a) + " throws"
+		32: return ("it sticks in %s: %s" % [who(b), part]) if b >= 0 else "it sticks fast"
 	return ""
 
 func _referee(delta: float) -> void:

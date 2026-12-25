@@ -44,7 +44,7 @@ struct Intent {                             // the only way anyone, human or not
   bool trip = false, stomp = false;         // the right foot: hook a leg away; come down on whoever is lying there
   int task = 0; float low = 0;               // what the hands are busy with when they are not fighting (enum Busy), and how far down he works, 0 to 1
   int cast = 0; bool howl = false, rattle = false;
-  bool hurl = false; int change = 0; Vec3 mark{0, 0, 0}; bool marked = false; // hurl: held, whatever is in the right hand is drawn back to be thrown, and let go it flies. With a bow or a sling aim does that. mark: the very place it is meant for. change: reach for something else, 1 whatever comes next, 2 to shoot or throw, 3 to fight with // cast: open the hand, 1 the shield (which frees it to grab), 2 the weapon
+  bool hurl = false; int change = 0; Vec3 mark{0, 0, 0}; bool marked = false, lob = false; /* lob: allow for the fall for me (help, 8.1) */ // hurl: held, whatever is in the right hand is drawn back to be thrown, and let go it flies. With a bow or a sling aim does that. mark: the very place it is meant for. change: reach for something else, 1 whatever comes next, 2 to shoot or throw, 3 to fight with // cast: open the hand, 1 the shield (which frees it to grab), 2 the weapon
 };
 struct Wound { int bone; Vec3 bind, nrm; float flow, area; bool artery; float t; };
 struct Swing { int type = 0, phase = 0; float t = 0, s = 0; V2 dir, centre, from; float power = 1, err = 0; bool hit = false; float wind = 0; bool held = false; }; // wind: how long this one takes to draw back
@@ -62,6 +62,7 @@ enum Answer { ANS_STRIKE, ANS_SEIZE };       // go in on that man now, from wher
 struct Habit { int partner = -1, cue = 0, answer = 0; float practice = 0; int tried = 0, worked = 0, unseen = 0; bool on = false; float at = -9; }; // what two people have learned to do together. It belongs to this partner and this sign, and is nothing without them
 struct Stroke { int type = 0, where = -1; V2 dir{-.7f, -.7f}, centre; float score = 0, along = 0, clear = 1; };
 struct Bot {
+  Vec3 miss{0, 0, 0}; float hold = 0, patience = 1; bool sent = true; /* shooting: how far off this one will go, and how long he waits on it */
   bool on = false; float skill = .5f, aggression = .5f; int target = -1; float wait = 0, circle = 1, guardT = 0; bool passive = false, press = true, led = false; /* led: someone else chooses who to fight */ std::mt19937 rng{1};
   struct Seen { Vec3 at, vel, part[NT], board, boardN, boardU, grip, tip; float yaw = 0, boardW = 0, boardH = 0, eyes = 0, s = 0; V2 blade; int phase = 0, type = 0, has = 0; bool down = false, reel = false, armed = false, guard = false; };
   static constexpr int MEM = 40; Seen mem[MEM]; int seen = 0; // what the eyes brought, a moment ago
@@ -119,7 +120,7 @@ public:
   std::vector<Style> styles{Style()}; void loadStyles(const Json &j); int style(const std::string &name) const; void manner(int man, const std::string &style); // ways of fighting; the first is the plain soldier
   V2 aimAt(const Fighter &f, Vec3 x, int type, float &along) const; // which way to point, so that the blade passes through x; along: how far down the blade x will meet it
   // what flies (missile.inl)
-  std::vector<Ride> rides; std::vector<Missile> air; void equip(int man, const std::vector<int> &things, int shot, int shots); bool change(int man, int want); std::vector<Obj *> worn(const Fighter &f) const; int farOf(const Fighter &f, bool any) const; float speedOf(const Fighter &f) const; Vec3 over(const Fighter &f, Vec3 x, Vec3 vel) const; std::function<float(Vec3)> lightAt;
+  std::vector<Ride> rides; std::vector<Missile> air; void equip(int man, const std::vector<int> &things, int shot, int shots); bool change(int man, int want); std::vector<Obj *> worn(const Fighter &f) const; int farOf(const Fighter &f, bool any) const; bool shootAt(Fighter &f, int foe, float lit); bool clearShot(const Fighter &f, Vec3 x) const; static bool shooter(const Fighter &f) { return (f.shield && f.shield->use == USE_BOW) || (f.weapon && f.weapon->use == USE_SLING); } float speedOf(const Fighter &f) const; Vec3 aimed(const Fighter &f, Vec3 from) const; Vec3 over(const Fighter &f, Vec3 x, Vec3 vel) const; std::function<float(Vec3)> lightAt;
   JPH::PhysicsSystem *ps = nullptr;
   void stow(Fighter &f, bool away);
   // what a place remembers (7.6): every cut, burn and stain in its walls, what stands or lies in it, and the dead where they fell

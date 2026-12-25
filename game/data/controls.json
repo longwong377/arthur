@@ -4,6 +4,6 @@
   "drawn": {"title": "Drawn strokes", "how": "Hold the left button, draw a stroke, let go: the cut follows the line you drew. A short stab forward is a thrust."},
   "simple": {"title": "Simple", "how": "Left button cuts, middle button thrusts. The way you are moving picks the side. You turn towards your opponent by yourself, gently."}
  },
- "keys": {"forward": ["W", "Up"], "back": ["S", "Down"], "left": ["A", "Left"], "right": ["D", "Right"], "sprint": ["Shift"], "crouch": ["Ctrl"], "thrust": ["E"], "use": ["F"], "climb": ["Space"], "order_follow": ["1"], "order_attack": ["2"], "order_hold": ["3"], "order_back": ["4"], "kick": ["Q"], "bash": ["R"], "grab": ["C"], "cast": ["H"], "howl": ["Y"], "view": ["V"], "mood": ["M"], "again": ["Enter"], "feedback": ["F8"], "slow": ["T"], "slate": ["Tab"], "settle": ["Z"], "build": ["B"], "build_turn": ["R"], "build_joint": ["X"], "build_snap": ["G"], "build_down": ["Q"]},
+ "keys": {"forward": ["W", "Up"], "back": ["S", "Down"], "left": ["A", "Left"], "right": ["D", "Right"], "sprint": ["Shift"], "crouch": ["Ctrl"], "thrust": ["E"], "use": ["F"], "climb": ["Space"], "order_follow": ["1"], "order_attack": ["2"], "order_hold": ["3"], "order_back": ["4"], "kick": ["Q"], "bash": ["R"], "grab": ["C"], "cast": ["H"], "throw": ["G"], "change": ["X"], "howl": ["Y"], "view": ["V"], "mood": ["M"], "again": ["Enter"], "feedback": ["F8"], "slow": ["T"], "slate": ["Tab"], "settle": ["Z"], "build": ["B"], "build_turn": ["R"], "build_joint": ["X"], "build_snap": ["G"], "build_down": ["Q"]},
  "mouse": 0.0026, "stick": 2.6
 }

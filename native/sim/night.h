@@ -13,18 +13,18 @@ struct Nav {                                 // where feet can go
 enum Job { J_POST, J_SLEEP, J_WAKE, J_DEFEND, J_HUNT, J_CREEP, J_LADDER, J_RAM, J_CLIMB, J_OPEN, J_FLEE, J_PLAYER, J_TORCH, J_GONE, J_WORK };
 struct Chore { Vec3 at{0, 0, 0}; float yaw = 0, low = 0; int task = 0; bool lie = false, out = false, there = false; Vec3 face{0, 0, 0}; bool facing = false; float room = 0; }; // by day: where someone's work is, which way they face at it, what their hands do. out: through the gate and away
 struct Mind {
-  int man = -1; Job job = J_POST; int post = -1, goal = -1, haul = -1, slot = 0, group = 0; std::vector<int> path; size_t at = 0; Vec3 aim{0, 0, 0}; bool toAim = false, leader = false, awake = true;
+  int man = -1; Job job = J_POST; int post = -1, goal = -1, haul = -1, slot = 0, group = 0; std::vector<int> path; size_t at = 0; Vec3 aim{0, 0, 0}; float shootT = 0; int sentN = 0, mark = -1; bool toAim = false, leader = false, awake = true;
   float nerve = .75f, brave = .75f, skill = .5f, wait = 0, think = 0, stuck = 0, look = 0, useT = 0; Vec3 last{0, 0, 0}; std::vector<float> known; /* by man */ Vec3 goQ{1e6f, 0, 0}; int round = 0; float roundT = -1; float goBest = 1e9f, goT = 0, navT = -1; bool warned = false, saidFlee = false, torch = false, ringer = false, lame = false, within = false;
   Chore ch; float dodge = 1, dodgeT = 0, cornered = 0, heard = 0, orderT = 0; int order = -1, need = -1, obj = -1;
 };
 struct Fire { Vec3 p; float heat = 1; bool roof = false; };
-struct Someone { std::string who, title, name, model, weapon, shield, way; int group = 0; float skill = 0, brave = 0; bool chief = false, second = false, helper = false, guest = false, wake = false; }; // one person of tonight: what they are, what they carry and how they fight. group: 0 and 1 a ladder, 2 the ram, 3 bare hands
+struct Someone { std::string who, title, name, model, weapon, shield, way, shot; std::vector<std::string> wears; int shots = 0; /* what else hangs on them, and what they have to shoot */ int group = 0; float skill = 0, brave = 0; bool chief = false, second = false, helper = false, guest = false, wake = false; }; // one person of tonight: what they are, what they carry and how they fight. group: 0 and 1 a ladder, 2 the ram, 3 bare hands
 std::vector<Someone> musterRoll(const Json &people, const Json &names, int side, int n, uint32_t seed); // who is here tonight, from the seed (game/data/fighters.json, names.json). The first of them leads
 std::vector<Someone> guestRoll(const Json &people, const Json &guests, int side); // people who already have a name and a life: each always looks the same, from what they are
 struct RaidPlan { std::string aim, target, say; std::vector<std::string> places; bool rush = false; }; // what the Romans came to the Britons' home for. aim: burn, steal, kill, free
 struct Cast { RaidPlan raid; int romans = 6, britons = 8; float romanSkill = .55f, britonSkill = .55f; int side = -1; bool day = false; Json people, names, guests[2]; int field[2] = {0, 0}; }; // field: the most who stand in the yard at once, 0 for everyone. The rest come as others fall. // guests: the week's own people, if this night belongs to a week. side: the player's, or -1 for nobody
 struct Hands {                               // whoever owns the models puts bodies and things into the world for us
-  std::function<int(const Someone &who, int side, Vec3 at, float yaw, int i)> man; std::function<int(const char *model)> thing; std::function<int(const char *model, Vec3 at, bool rooted)> prop; }; // man is called again later, when more people come
+  std::function<int(const Someone &who, int side, Vec3 at, float yaw, int i)> man; std::function<int(const char *model)> thing, gear; /* gear: a weapon by its name */ std::function<int(const char *model, Vec3 at, bool rooted)> prop; }; // man is called again later, when more people come
 
 class Night {
 public:
@@ -55,7 +55,7 @@ private:
   std::vector<Burn> burn, thatch; bool looked = false; float gateT = -99, lampT = 0; bool wallAhead(int man, Vec3 &foot, Vec3 &top) const;
   float r01() { return (rng() % 100000) / 100000.f; }
   std::vector<int> rest[2]; Hands hands; int field[2] = {0, 0}, mySide = -1; float restT = 0, baseSkill[2] = {.55f, .55f}; void arrive(); void place_(int side, int i, Vec3 at, float yaw, bool post);
-  void senses(); void nerves(); void hearEvents(); void mind(Mind &m); int foeFor(Mind &m, float reach); void fight(Mind &m, int foe); void shout(int man, const std::string &s, float loud); void flee(Mind &m); void fireStep(); void judge(); void ring(int man); void carry(Mind &m, HaulPlan &g, bool now); void drop(HaulPlan &g);
+  void senses(); void nerves(); void hearEvents(); void mind(Mind &m); int foeFor(Mind &m, float reach); bool volley(Mind &m, bool hidden); void fight(Mind &m, int foe); void shout(int man, const std::string &s, float loud); void flee(Mind &m); void fireStep(); void judge(); void ring(int man); void carry(Mind &m, HaulPlan &g, bool now); void drop(HaulPlan &g);
   Vec3 pos(int man) const { return Vec3(w.men[man]->body->centre) - Vec3(0, .35f, 0); } bool up(int man) const { auto &f = *w.men[man]; return !f.dead && !f.down; } bool out(int man) const; int threats(Vec3 p, int side, float r) const;
 public:
   void ignite(Vec3 p, float r); std::vector<Vec3> flames() const;

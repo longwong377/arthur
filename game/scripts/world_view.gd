@@ -85,9 +85,23 @@ func sync(delta: float) -> void:
 			v.tick = 1 - v.tick; c.y += 0.0006 * v.tick; v.root.position = c; var now := sim.bones(id, c); v.mat.set_shader_parameter("here", c)
 			v.mat.set_shader_parameter("was", v.bones if v.bones.size() == 48 else now); v.mat.set_shader_parameter("bones", now); v.bones = now
 		elif v.kind != 4: v.root.transform = sim.xform(id)
+	_strings()
 	var d := sim.bits_draw(BITS)
 	bits_mesh.visible_instance_count = d.n
 	if d.n > 0: bits_mesh.buffer = d.buffer
+
+var cords: MultiMeshInstance3D
+func _strings() -> void: ## the string of every bow, on the ears or in the fingers. Too fine for voxels, and it moves
+	var p := sim.strings(); var n := p.size() / 5 * 4
+	if not cords:
+		if n == 0: return
+		cords = MultiMeshInstance3D.new(); var c := CylinderMesh.new(); c.top_radius = 0.0021; c.bottom_radius = 0.0021; c.height = 1.0; c.radial_segments = 5; c.rings = 0; var m := StandardMaterial3D.new(); m.albedo_color = Color(0.62, 0.56, 0.44); m.roughness = 0.9; c.material = m
+		cords.multimesh = MultiMesh.new(); cords.multimesh.transform_format = MultiMesh.TRANSFORM_3D; cords.multimesh.mesh = c; cords.layers = 2; cords.custom_aabb = AABB(Vector3(-200, -20, -200), Vector3(400, 60, 400)); add_child(cords)
+	var q := cords.multimesh; if q.instance_count < n: q.instance_count = n + 16
+	q.visible_instance_count = n; var k := 0
+	for i in p.size() / 5:
+		for j in 4:
+			var a := p[i * 5 + j]; var b := p[i * 5 + j + 1]; var y := b - a; var x := y.cross(Vector3(0.31, 0.2, 0.93)).normalized(); q.set_instance_transform(k, Transform3D(x, y, x.cross(y).normalized(), (a + b) * 0.5)); k += 1
 
 func _blocks(v: View, n: int) -> int:
 	var a := sim.dirty(v.id, n)

@@ -56,6 +56,7 @@ func run() -> void:
 				var f := v.split_floats(","); main.tcam.global_position = Vector3(f[0], f[1], f[2]); main.tcam.look_at(Vector3(f[3], f[4], f[5])); main.tcam.make_current(); main.set_process(false); main.moods.follow(main.tcam.global_position)
 			"yard": # yard:dx,h,dz  a free camera in the yard, looking at what is being built behind the north gate
 				var f := v.split_floats(","); var g: Dictionary = main.place.plan.meta.gates[0]; main.tcam.global_position = Vector3(g.x + f[0], f[1], g.z - 3.2 + f[2]); main.tcam.look_at(Vector3(g.x, .9, g.z - 3.2)); main.tcam.make_current(); main.set_process(false); main.moods.follow(main.tcam.global_position); main.view.sync(0); main.view.settle(); print("   -- ms gate ", g.x, " ", g.z)
+			"as": main.as_who = v # as:archer;pick:roman
 			"stand": # stand:dx,dz  put the player in the yard, that far from where the barricade goes, facing it
 				var f := v.split_floats(","); var g: Dictionary = main.place.plan.meta.gates[0]; main.sim.put_man(main.hero.id, Vector3(g.x + f[0], 0, g.z - 3.2 + f[1])); main.hero.yaw = atan2(-f[0], -f[1]); main.sim.advance(0.04, 1.0); main.hero.info = main.sim.man(main.hero.id); main.hero.look = main.hero.info.chest; main.hero.see(1.0)
 			"foe": # foe:1.1,kind  the other one stands that far in front of you and does nothing
