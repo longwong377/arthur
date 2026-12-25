@@ -118,6 +118,22 @@ Section 9: "Muscles drive a physical skeleton that balances, stumbles, braces, a
 
 **A leg taken from under him.** Section 8.3: "Throw, trip, tackle, choke, break joints, headbutt, bite, gouge, and stomp. Leverage and footing decide it." The strength that keeps a trunk upright is braced against two legs, so it goes when one of them is taken. While a leg is gone (`Foot::gone`), the trunk has only its own strength, less of it reaches the ground, and his weight and his own speed carry him past the foot he has left, by the same rule as a pull in `lever()`. Standing well, he shakes. Dragged as well, he is thrown. Running, he tips over with balance to spare. A foot he was about to land on counts for as much as he is moving. Nothing decides that he falls: his feet do. The one who trips has to work for it: he sinks on the leg he stands on and sends his hip after the foot, or it passes in front of the shin. `hands` in the tests guards all of this. The strength, the sink (9 cm) and the turn of the hip are our estimates.
 
+## Who is here tonight
+
+`game/data/fighters.json` says who there is; `musterRoll()` in `native/sim/night.cpp` draws the garrison and the war band from the night's seed. Tests: `roll`, `kit`, `everyone`.
+
+| The master prompt says | What was built |
+|---|---|
+| 11.2: "Each kind changes how you must fight, and you can tell them apart by outline and sound. Different kinds turn up in different runs." | Twenty-two kinds, eleven a side. Whoever has had the fewest turns comes next, never like the last two, and someone who fights in a way nobody here does yet is likelier |
+| 11.2, the two lists of fighters | Each person has a way of fighting from `styles.json`: the legionary closes and steps on you, the giant throws people, the stalker waits for an opening |
+| 13.1: "Everyone is a named person with a face" | A recorded name from `names.json`, of the right people, that nobody else has that night. Syrian names for the archer, Dacian and Thracian for the Dacian |
+| 13.1, the leaders | The officer leads the fort and the war leader leads the band, always, so rank can be seen. The player who starts in command looks like it |
+| 5.1: "a few others such as the commander, surgeon, smith, and cook" | One in six of the garrison is a helper: surgeon, smith or brewer. They start in bed, not on the wall. None of them is ever in a war band |
+| 6.1: "a climb in the rain" and 11.2: "Climbers" | Whoever climbs for a living goes over the wall with bare hands instead of carrying the ram. Heavy axes go to the ram |
+| 10: "composite bows, slings" | **Not shooting yet.** The archer fights with a short sword (`sidearm`) until bows work |
+
+**Own ideas:** the brewer lays hands on people like a giant does, because she throws drunks out for a living (the people); the oath-man fights like a shield man and has more nerve than anyone, which is how "don't stop when they should" was read (the fight).
+
 ## The eight days without a picture
 
 `native/sim/folk, lore, fray, week, work, war, words, teller, table` and `game/data/{names,traits,places,goods,clans,jobs,builds,plans,week,events}.json`. How to call it is written at the top of `native/sim/week.h`.

@@ -109,9 +109,9 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 | Anything is a weapon | Not started | |
 | Roman gear: mail, banded, oval and curved shields, short and long swords | Partial | Modelled and in play |
 | Roman gear: scale, javelins, daggers, axes, tools, composite bows, slings, whistling shot, engines, Dacian blades, horses, face masks | Not started | |
-| Briton gear: long iron sword, northern shield, rattle spear | Partial | Rattle spear modelled, not carried yet |
+| Briton gear: long iron sword, northern shield, rattle spear | Partial | All three carried at night |
 | Briton gear: javelins, slings, knives, axes, clubs, carnyx, drums, bullroarers, chariots, furs, torcs, tattoos, masks, antlers, limed hair, stolen kit | Partial | Torc, paint and hair only |
-| Every warrior has a unique outline, markings, sound | Partial | Four people so far, varied by seed |
+| Every warrior has a unique outline, markings, sound | Partial | Twenty-two people, eleven a side, drawn from the seed each night. No sound of their own yet |
 | Out-of-history weapons in creative mode | Not started | |
 
 ## Who you fight [11]
@@ -122,8 +122,8 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 | Groups flank, bait, protect, argue, lose nerve | Not started | Up to three can come at once |
 | They know only what they saw or were told, and learn | Partial | In a fight only |
 | Your old self fights with your habits | Not started | |
-| 8 kinds of Britons: spearmen, stalkers, shield-breakers, howlers, climbers, dog-handlers, giants, oath-men | Not started | |
-| 8 kinds of Romans: shield men, archers, veterans, banded legionaries, cavalry, hunters, engineers, centurions | Partial | A banded legionary and a mailed auxiliary exist |
+| 8 kinds of Britons: spearmen, stalkers, shield-breakers, howlers, climbers, dog-handlers, giants, oath-men | Partial | All eight turn up at night with their own body, weapon and way of fighting. The dog-handler has no dogs yet |
+| 8 kinds of Romans: shield men, archers, veterans, banded legionaries, cavalry, hunters, engineers, centurions | Partial | At night: legionary, auxiliary, archer (with a sword, bows do not shoot yet), veteran, watchman, trooper on foot, Dacian, officer. No hunter or engineer |
 | Named champions with reasons, no hidden strength | Not started | |
 | Take a champion's weapon, move, mask, head | Not started | |
 | Become a champion; people copy you | Not started | |

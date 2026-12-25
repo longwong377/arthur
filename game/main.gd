@@ -111,8 +111,8 @@ func start_night(who: String) -> void: ## the whole of it: watch, alarm, walls, 
 	if mood == "summer_noon" or mood == "frost_dawn": mood = "storm_night"
 	side = who; night = true; if worn: _raise(); picture()
 	worn = true; men.clear(); place.dress(); log_.clear(); trail.clear(); over_t = -1; clock = 0; speed = 1; paused = false; heir = -1; told = {}; gone_t = 0
-	var people := {}
-	for k: String in ["roman", "auxiliary", "briton", "hillwoman"]: var c: Dictionary = cast[k]; var ours := 0 if k in ["roman", "auxiliary"] else 1; people[k] = [Assets.model(sim, place.models, c.model), Assets.model(sim, place.models, c.weapon), Assets.model(sim, place.models, c.shield), cast.names[["roman", "briton"][ours]] if guests.is_empty() else guests.names[ours]]
+	var people := {"roster": Assets.text("data/fighters.json"), "names": Assets.text("data/names.json"), "styles": Assets.text("data/styles.json"), "model": func(n: String) -> int: return Assets.model(sim, place.models, n)} # the seed picks who is here
+	if not guests.is_empty(): people["guests"] = JSON.stringify({"roman": guests.people[0], "briton": guests.people[1]}) # or the week does: its own people, by name
 	var k: float = SKILL[Settings.data.skill][1]; var foe_skill := lerpf(0.3, 0.75, k); var pal := 0.55; var m: Dictionary = moods.now
 	var set_ := {"side": 0 if who == "roman" else 1, "roman_skill": pal if who == "roman" else foe_skill, "briton_skill": foe_skill if who == "roman" else pal, "moon": m.get("moon", 0.1), "wet": m.wet}
 	if not guests.is_empty(): set_.merge({"romans": guests.names[0].size(), "britons": guests.names[1].size(), "roman_skill": guests.skill[0], "briton_skill": guests.skill[1]}, true)
@@ -122,7 +122,15 @@ func start_night(who: String) -> void: ## the whole of it: watch, alarm, walls, 
 	view.sync(0); view.settle(); hero.take(me, -1); build.ready_for(0 if who == "roman" else 1); hero.active = true; hero.cam.make_current(); hero.see(1.0); state = FIGHT; ns = sim.night_state()
 	sim.set_gore([0.0, 0.45, 1.0][Settings.data.gore]); if DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	sfx.ui("horn_roman" if who == "roman" else "horn_north", -16); busy = false
-	ui.say("You command six. Two are asleep. Keep the lamp burning until dawn.\n1 with me   2 at them   3 hold   4 fall back      F use   B build   Space climb" if who == "roman" else "You lead eight. Two ladders, a ram, and the dark. Stay low: the watch has eyes.\n1 with me   2 attack now   3 wait   4 fall back      F take hold, use   Space climb   Ctrl low", 12.0)
+	var with := _company(); log_.append("With you: " + with)
+	ui.say("You command six. Two are asleep. Keep the lamp burning until dawn.\n" + with + "\n1 with me   2 at them   3 hold   4 fall back      F use   B build   Space climb" if who == "roman" else "You lead eight. Two ladders, a ram, and the dark. Stay low: the watch has eyes.\n" + with + "\n1 with me   2 attack now   3 wait   4 fall back      F take hold, use   Space climb   Ctrl low", 12.0)
+
+func _company() -> String: ## the people beside you tonight, by name and by trade
+	var l := PackedStringArray()
+	for i: int in men:
+		var q := sim.night_who(i)
+		if i != hero.id and not q.is_empty() and sim.man(i).side == (0 if side == "roman" else 1): l.append("%s, %s" % [q.name, q.title])
+	return "; ".join(l) + "."
 
 func _asked(what: String) -> void:
 	if not night or paused or state != FIGHT: return

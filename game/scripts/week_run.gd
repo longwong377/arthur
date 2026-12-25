@@ -5,7 +5,7 @@ extends RefCounted
 
 const FILES := ["names", "traits", "places", "goods", "clans", "jobs", "builds", "plans", "week", "events"]
 const PATH := "user://eight_days.json"
-const SEATS := [6, 8] ## how many of each side the real yard holds for now; the rest of the battle is worked out around them
+const SEATS := [10, 12] ## how many of each side the real yard holds for now; the rest of the battle is worked out around them
 var w := LampWeek.new()
 var side := 0
 var rank := 2
@@ -41,7 +41,9 @@ func to_night(f: Dictionary) -> Dictionary: ## who stands in the yard: you, then
 		var worth := func(m: Dictionary) -> float: return (100.0 if int(m.id) == me else 0.0) + (8.0 if m.get("officer", false) else 0.0) + (4.0 if int(m.band) == mine and s == side else 0.0) + float(m.skill)
 		l.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return worth.call(a) > worth.call(b))
 		for m: Dictionary in l.slice(0, SEATS[s]):
-			var n: String = m.name; while here.has(n): n += " the younger"
+			m = m.duplicate(); var n: String = m.name
+			while here.has(n): n += " the younger"
+			m.name = n
 			here[n] = int(m.id); r.names[s].append(n); r.people[s].append(m); r.skill[s] += float(m.skill)
 		r.skill[s] = r.skill[s] / maxf(1.0, r.names[s].size())
 	return r
@@ -62,7 +64,7 @@ func from_night(sim: LampWorld, ns: Dictionary) -> Dictionary: ## the fates of t
 			if m.lame or not x.hurts.is_empty(): x.what = 1
 		by[id] = x
 	for i: int in bodies: if bodies[i].dead and name_id.get(int(bodies[i].killer), -1) >= 0 and by.has(name_id[int(bodies[i].killer)]): by[name_id[int(bodies[i].killer)]].killed.append(name_id[i])
-	o.fates = by.values(); o.alarm = ns.alarm; o.took = int(ns.result) == 2; o.end = "taken" if o.took else "beaten off"; o.done = o.took; var held := []
+	o.fates = by.values(); o.alarm = ns.alarm; o.took = int(ns.result) == 2 and not fight.get("raid", false); o.done = int(ns.result) == 2; o.end = "taken" if o.took else "it was done" if o.done else "beaten off"; var held := []
 	for z: Dictionary in fight.zones: held.append(1 if o.took and int(z.kind) != 0 else z.held)
 	o.held = held; o.beats = [{"m": int(float(ns.t) / 4.0), "w": 4, "who": -1, "say": String(ns.why)}]
 	return o

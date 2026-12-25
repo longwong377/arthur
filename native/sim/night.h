@@ -17,9 +17,12 @@ struct Mind {
   float dodge = 1, dodgeT = 0, cornered = 0, heard = 0, orderT = 0; int order = -1, need = -1, obj = -1;
 };
 struct Fire { Vec3 p; float heat = 1; bool roof = false; };
-struct Cast { int romans = 6, britons = 8; float romanSkill = .55f, britonSkill = .55f; int side = -1; }; // side: the player's, or -1 for nobody
+struct Someone { std::string who, title, name, model, weapon, shield, way; int group = 0; float skill = 0, brave = 0; bool chief = false, second = false, helper = false, guest = false; }; // one person of tonight: what they are, what they carry and how they fight. group: 0 and 1 a ladder, 2 the ram, 3 bare hands
+std::vector<Someone> musterRoll(const Json &people, const Json &names, int side, int n, uint32_t seed); // who is here tonight, from the seed (game/data/fighters.json, names.json). The first of them leads
+std::vector<Someone> guestRoll(const Json &people, const Json &guests, int side); // people who already have a name and a life: each always looks the same, from what they are
+struct Cast { int romans = 6, britons = 8; float romanSkill = .55f, britonSkill = .55f; int side = -1; Json people, names, guests[2]; }; // guests: the week's own people, if this night belongs to a week. side: the player's, or -1 for nobody
 struct Hands {                               // whoever owns the models puts bodies and things into the world for us
-  std::function<int(const char *who, int side, Vec3 at, float yaw, int i)> man; std::function<int(const char *model)> thing; std::function<int(const char *model, Vec3 at, bool rooted)> prop; };
+  std::function<int(const Someone &who, int side, Vec3 at, float yaw, int i)> man; std::function<int(const char *model)> thing; std::function<int(const char *model, Vec3 at, bool rooted)> prop; };
 
 class Night {
 public:
@@ -28,7 +31,7 @@ public:
   struct Ground { float w = 12, n = 10.2f, s = 12, t = 2.2f, h = 3.6f, gx = 0; Vec3 hq{0, 0, 0}; float hx = 2.7f, hz = 1.85f; std::vector<float> climbs; } G; // the shape of this fort, from its plan
   bool inside(Vec3 p) const { return std::abs(p.GetX()) < G.w && (p.GetY() > G.h - .6f ? p.GetZ() < G.n - .1f && p.GetZ() > -G.s + .1f : p.GetZ() < G.n - 1.3f && p.GetZ() > -G.s + 1.3f); }
   bool inHq(Vec3 p) const { return std::abs(p.GetX() - G.hq.GetX()) < G.hx && std::abs(p.GetZ() - G.hq.GetZ()) < G.hz; }
-  bool lastStand = false; float hqT = 0; int north = 0, south = 1; int leaderOf[2] = {-1, -1}; int player = -1; int began[2] = {0, 0}, dead[2] = {0, 0}, fled[2] = {0, 0}, lame[2] = {0, 0}; std::string planName; std::vector<std::pair<int, std::string>> said;
+  bool lastStand = false; float hqT = 0; int north = 0, south = 1; int leaderOf[2] = {-1, -1}; int player = -1; int began[2] = {0, 0}, dead[2] = {0, 0}, fled[2] = {0, 0}, lame[2] = {0, 0}; std::string planName; std::vector<std::pair<int, std::string>> said; std::vector<Someone> roll[2]; std::vector<std::pair<int, int>> whoIs; /* by man: side, and place in the roll */ const Someone *someone(int man) const { return man >= 0 && man < (int)whoIs.size() && whoIs[man].second >= 0 ? &roll[whoIs[man].first][whoIs[man].second] : nullptr; }
   std::unique_ptr<Works> works; void wood(const Json &shop); bool goTo(int man, Vec3 p); void crewTalk(); // timber to build with, and getting to where it is wanted
   Night(World &world, const Json &placePlan, int placeObj, uint32_t seed);
   ~Night();
