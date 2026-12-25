@@ -33,6 +33,9 @@ var night := false ## a whole night at the fort, not a fight on the road
 var site := {}
 var worn := false # a night leaves holes: the next fight starts from the fort as it was built
 var ns := {}
+var week: WeekRun ## the eight days being lived, or null
+var slate: CanvasLayer ## the command view over them
+var guests := {} ## the people the week sends into tonight
 var heir := -1
 var gone_t := 0.0
 var told := {}
@@ -109,9 +112,11 @@ func start_night(who: String) -> void: ## the whole of it: watch, alarm, walls, 
 	side = who; night = true; if worn: _raise(); picture()
 	worn = true; men.clear(); place.dress(); log_.clear(); trail.clear(); over_t = -1; clock = 0; speed = 1; paused = false; heir = -1; told = {}; gone_t = 0
 	var people := {}
-	for k: String in ["roman", "auxiliary", "briton", "hillwoman"]: var c: Dictionary = cast[k]; people[k] = [Assets.model(sim, place.models, c.model), Assets.model(sim, place.models, c.weapon), Assets.model(sim, place.models, c.shield), cast.names["roman" if k in ["roman", "auxiliary"] else "briton"]]
+	for k: String in ["roman", "auxiliary", "briton", "hillwoman"]: var c: Dictionary = cast[k]; var ours := 0 if k in ["roman", "auxiliary"] else 1; people[k] = [Assets.model(sim, place.models, c.model), Assets.model(sim, place.models, c.weapon), Assets.model(sim, place.models, c.shield), cast.names[["roman", "briton"][ours]] if guests.is_empty() else guests.names[ours]]
 	var k: float = SKILL[Settings.data.skill][1]; var foe_skill := lerpf(0.3, 0.75, k); var pal := 0.55; var m: Dictionary = moods.now
-	var me := sim.night_start(place.text, Assets.text("data/siege.json"), place.ground, rng.randi() & 0x7fffffff, {"side": 0 if who == "roman" else 1, "roman_skill": pal if who == "roman" else foe_skill, "briton_skill": foe_skill if who == "roman" else pal, "moon": m.get("moon", 0.1), "wet": m.wet}, people, {"lantern": Assets.model(sim, place.models, "lantern")})
+	var set_ := {"side": 0 if who == "roman" else 1, "roman_skill": pal if who == "roman" else foe_skill, "briton_skill": foe_skill if who == "roman" else pal, "moon": m.get("moon", 0.1), "wet": m.wet}
+	if not guests.is_empty(): set_.merge({"romans": guests.names[0].size(), "britons": guests.names[1].size(), "roman_skill": guests.skill[0], "briton_skill": guests.skill[1]}, true)
+	var me := sim.night_start(place.text, Assets.text("data/siege.json"), place.ground, rng.randi() & 0x7fffffff, set_, people, {"lantern": Assets.model(sim, place.models, "lantern")})
 	sim.works_start(Assets.text("data/works.json"))
 	for i in sim.men(): men.append(i)
 	view.sync(0); view.settle(); hero.take(me, -1); build.ready_for(0 if who == "roman" else 1); hero.active = true; hero.cam.make_current(); hero.see(1.0); state = FIGHT; ns = sim.night_state()
@@ -151,7 +156,34 @@ func _end_night() -> void:
 	state = OVER; hero.active = false; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; var won: bool = (ns.result == 1) == (side == "roman"); var r: int = 0 if side == "roman" else 1; ui.prompt.text = ""
 	if ns.result == 1 and ns.t > ns.length: ui.dark.modulate.a = 1.0; set_mood("frost_dawn")
 	var head := ("The lamp still burns" if ns.lamp else "You held, in the dark") if won and r == 0 else "The fort is yours" if won else "The lamp is out" if r == 0 else "They held"
-	ui.end_night(won, head, ns.why, "Romans: %d dead, %d fled, %d cannot stand.  Britons: %d dead, %d fled, %d cannot stand.\nTheir plan was: %s.  %d minutes %d seconds." % [ns.dead[0], ns.fled[0], ns.lame[0], ns.dead[1], ns.fled[1], ns.lame[1], ns.plan, int(ns.t) / 60, int(ns.t) % 60])
+	ui.end_night(won, head, ns.why, "Romans: %d dead, %d fled, %d cannot stand.  Britons: %d dead, %d fled, %d cannot stand.\nTheir plan was: %s.  %d minutes %d seconds." % [ns.dead[0], ns.fled[0], ns.lame[0], ns.dead[1], ns.fled[1], ns.lame[1], ns.plan, int(ns.t) / 60, int(ns.t) % 60], not guests.is_empty())
+
+func live_week(s: int, rank: int, again := false) -> void: ## eight days from this seed, or the ones you left
+	week = WeekRun.new(); var bad := week.open(); if bad != "": ui.say(bad, 6.0); week = null; return
+	if again and not week.restore(): ui.say("Those eight days could not be opened.", 5.0); week = null; return
+	if not again: week.begin(site.seed, s, rank, {"kind": place.plan.meta.kind})
+	if again and int(week.w.info().seed) != site.seed: site = {"seed": int(week.w.info().seed), "kind": week.w.info().kind}; _raise(); picture()
+	command_view()
+
+func command_view() -> void:
+	night = false; ns = {}; guests = {}; hero.active = false; hero.id = -1; state = TITLE; tcam.make_current(); _spar(); ui.clear(""); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; week.save()
+	if slate: slate.queue_free()
+	slate = CommandView.new(); slate.closed.connect(_leave_week); slate.night_asked.connect(_week_night); add_child(slate); slate.open(week.w, week.side)
+
+func _leave_week() -> void:
+	if week: week.save()
+	if slate: slate.queue_free(); slate = null
+	go_title()
+
+func _week_night(f: Dictionary) -> void: ## a fight has come to you. In the yard if it is at the fort, otherwise reckoned
+	if not week.at_fort(f): week.w.settle_fast(); return
+	guests = week.to_night(f); if guests.names[0].is_empty() or guests.names[1].is_empty(): guests = {}; week.w.settle_fast(); return
+	if slate: slate.queue_free(); slate = null
+	set_mood("storm_night" if float(f.get("rain", 0)) > .25 or float(f.get("fog", 0)) > .4 else "moon_night"); start_night("roman" if week.side == 0 else "briton")
+
+func _on_with_week() -> void: ## what happened to these bodies happened
+	var bad := week.finish(sim, ns); if bad != "": ui.say(bad, 5.0); week.w.settle_fast()
+	_raise(); picture(); command_view()
 
 func _picked(w: String) -> void:
 	if w == "_tick": sfx.ui("tick", -20); return
@@ -162,7 +194,10 @@ func _picked(w: String) -> void:
 		"again":
 			if ns.is_empty(): start(side)
 			else: start_night(side)
-		"title": go_title()
+		"title": week = null; guests = {}; go_title()
+		"week_roman", "week_briton": live_week(0 if w == "week_roman" else 1, 2)
+		"week_on": live_week(0, 2, true)
+		"week_go": _on_with_week()
 		"site": _new_site(); picture(); go_title("Another")
 		"mood": var k: Array = moods.all.keys(); set_mood(k[(k.find(mood) + 1) % k.size()]); _title("Sky")
 		"foes": foes = foes % 3 + 1; _title("Against")

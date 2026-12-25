@@ -64,6 +64,20 @@ func run() -> void:
 					main.hero.see(1.0); var h: Vector3 = main.hero.cam.global_transform.affine_inverse() * to; main.hero.yaw -= atan2(h.x, -h.z) * .7; main.hero.pitch = clampf(main.hero.pitch + atan2(h.y, -h.z) * .7, -1.2, 1.2)
 				main.hero.see(1.0); main.build.tick(); print("   -- ms aims ", (main.hero.cam.global_transform.affine_inverse() * to).normalized(), " ", main.build.words())
 			"gaze": var f := v.split_floats(","); main.hero.yaw += deg_to_rad(f[0]); main.hero.pitch = deg_to_rad(f[1])
+			"week": # week:0  live eight days as that side; week:on opens the saved ones
+				main.live_week(int(v), 2, v == "on"); print("   -- ms week ", main.week.w.info() if main.week else "none")
+			"until": # until:fort  hours pass until a fight comes to you at the fort (or it is over)
+				var ww: LampWeek = main.week.w; var n := 0
+				while not ww.over() and n < 400:
+					if ww.waiting(): if main.week.at_fort(ww.due()): break
+					if ww.waiting(): ww.settle_fast()
+					else: ww.step()
+					n += 1
+				print("   -- ms hour ", ww.info().hour, " waiting ", ww.waiting(), " over ", ww.over()); if ww.waiting(): var due: Dictionary = ww.due(); print("   -- ms fight: ", due.what, " men ", due.men.size()); main._week_night(due)
+			"fates":
+				var o: Dictionary = main.week.from_night(main.sim, main.ns); var c := [0, 0, 0, 0, 0, 0]; for x: Dictionary in o.fates: c[int(x.what)] += 1
+				print("   -- ms fates well/hurt/dead/taken/fled/hid ", c, " took ", o.took, " names ", main.guests.names)
+			"morning": var before: Array = main.week.w.info().alive; main._on_with_week(); print("   -- ms alive before ", before, " after ", main.week.w.info().alive, " hour ", main.week.w.info().hour); print("   -- ms log ", str(main.week.w.read("log", main.week.side, 0)).right(700))
 			"unprobe": main.place.probe.queue_free()
 			"probe": main.place.reflect()
 			"pick": main._picked(v)

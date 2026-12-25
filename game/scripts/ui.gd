@@ -84,15 +84,20 @@ func title_page(o: Dictionary, keep := "") -> void:
 	var l := words("LAST LAMP\nNORTH", 92, BONE, title_font); l.add_theme_constant_override("line_spacing", -18); l.add_theme_constant_override("outline_size", 12)
 	words("North of the Wall, AD 180. Eight days.", 25, DIM); gap(18)
 	words(o.place, 23, BONE); gap(12)
-	choice("The night: hold the fort", "night_roman", 33); choice("The night: take the fort", "night_briton", 33); gap(6)
+	choice("Eight days: hold it", "week_roman", 33); choice("Eight days: take it", "week_briton", 33)
+	if FileAccess.file_exists(WeekRun.PATH): choice("Go on with your eight days", "week_on", 33)
+	gap(6); choice("The night: hold the fort", "night_roman", 27); choice("The night: take the fort", "night_briton", 27); gap(6)
 	choice("One fight at the gate, as a Roman", "roman", 25); choice("One fight at the gate, as a Briton", "briton", 25); gap(12)
 	choice("Another place", "site", 25)
 	choice("Sky:  " + o.mood, "mood", 25); choice("One fight, against:  " + o.foes, "foes", 25); choice("They are:  " + o.skill, "skill", 25); choice("Controls:  " + o.scheme, "scheme", 25); gap(14)
 	choice("Settings", "settings", 25); if not OS.has_feature("web"): choice("Leave", "quit", 25)
 	gap(10); words(o.how, 20, DIM); done(keep)
 
-func end_night(won: bool, head: String, why: String, tally: String) -> void:
-	clear("end"); words(head, 74, BONE if won else Color(0.93, 0.62, 0.50), title_font); words(why, 27, BONE); gap(4); words(tally, 21, DIM); gap(20); choice("Another night", "again", 33); choice("Back to the gate", "title", 27); done()
+func end_night(won: bool, head: String, why: String, tally: String, in_week := false) -> void:
+	clear("end"); words(head, 74, BONE if won else Color(0.93, 0.62, 0.50), title_font); words(why, 27, BONE); gap(4); words(tally, 21, DIM); gap(20)
+	if in_week: choice("Morning", "week_go", 33)
+	else: choice("Another night", "again", 33); choice("Back to the gate", "title", 27)
+	done()
 
 func pause_page() -> void:
 	clear("pause"); words("Held breath", 58, BONE, title_font); gap(12); choice("Go on", "resume"); choice("Start again", "again"); choice("Settings", "settings"); choice("Back to the gate", "title"); done()
