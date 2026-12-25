@@ -8,7 +8,7 @@ Nothing here stops the work. Top of the list matters most.
 2. **Tell me how fast it runs on your computer,** and which graphics card you have. I cannot measure this from here.
 3. **Check the Windows version's picture.** I can start it here, but not see it.
 4. **Give the builds a lasting home.** Two ways:
-   - Turn on GitHub Pages for this repository, for the browser link.
+   - Say yes to a separate `gh-pages` branch holding the browser build. Then, on GitHub, open Settings, Pages, choose that branch and save. Anyone could then open the game, because the repository is public.
    - Allow releases on this repository, for the Windows download.
 
 ## Before the public sees it

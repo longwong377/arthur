@@ -116,7 +116,7 @@ func pause(on: bool) -> void:
 	if state != FIGHT: return
 	paused = on; hero.active = not on; hero.holding = false
 	if on: ui.pause_page(); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	else: ui.clear(""); Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	else: ui.clear(""); hero.hush(); Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo:
@@ -127,7 +127,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e.physical_keycode in hero.keys.slow and state == FIGHT and not paused and over_t < 0: speed = 1.0 if speed < 1.0 else 0.35; ui.say("Slow practice. T again for full speed." if speed < 1.0 else "Full speed.", 2.5)
 		elif e.physical_keycode in hero.keys.mood and state == FIGHT and not paused: var all := moods.all.keys(); set_mood(all[(all.find(mood) + 1) % all.size()]); ui.say(moods.now.title, 2.5)
 		elif e.physical_keycode == KEY_F11: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
-	elif e is InputEventMouseButton and e.pressed and state == FIGHT and not paused and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	elif e is InputEventMouseButton and e.pressed and state == FIGHT and not paused and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: hero.hush(); Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_START and state == FIGHT: pause(not paused)
 
 func _process(delta: float) -> void:

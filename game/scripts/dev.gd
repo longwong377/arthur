@@ -28,6 +28,7 @@ func run() -> void:
 					c = maxi(c, 1)
 					if k * c > 20000: print("   -- ms tris ", k, " x ", c, " = ", k * c)
 			"quality": Settings.data.quality = v; main.picture()
+			"bare": main.ui.visible = false # pictures without words
 			"ink": main.hero.cam.get_child(0).visible = v == "1"; main.tcam.get_child(0).visible = v == "1"
 			"fires":
 				for f in main.place.fires: f.light.visible = v == "1"

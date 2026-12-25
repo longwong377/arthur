@@ -5,7 +5,7 @@
 | Version | Where |
 |---|---|
 | **Windows, the real game** | Sent as a file in the session chat. It has no lasting home yet: see `OWNER.md` |
-| **Browser, reduced graphics, same rules** | (link added after publishing) (private to the owner). Needs a keyboard and mouse |
+| **Browser, reduced graphics, same rules** | [Last Lamp North](https://claude.ai/artifact/TxKRqa8c5XqtYTKqR79AM8), private to the owner. **It may not start there:** see below. Needs a keyboard and mouse |
 | **Linux** | `tools/pack.sh linux`, then run `build/linux/LastLampNorth.x86_64` |
 
 Controls are in `HOW_TO_PLAY.txt`.
@@ -28,20 +28,22 @@ Controls are in `HOW_TO_PLAY.txt`.
 |---|---|
 | A true edge cuts, a flat blade slaps, armour stops the same cut | Pass |
 | Swings lead with the edge | 72 of 72 |
-| Falls and shoves without a body exploding | 1,011 of 1,011 |
-| Back on their feet within five seconds | 23 of 24 |
-| A skilled computer fighter beats a clumsy one | 58 of 63 decided (92%). 9 undecided after 75 seconds |
-| Two clumsy fighters beat a skilled one standing still | 5 of 8 |
+| Falls and shoves without a body exploding | 1,004 of 1,004 |
+| Back on their feet after the falls | 24 of 24 |
+| Left alone for 30 seconds, people stand quietly | Pass |
+| A skilled computer fighter beats a clumsy one | **Fail.** 156 of 188 decided (83%). The target is 90%. 28 of 216 were undecided after 75 seconds |
+| Two clumsy fighters beat a skilled one standing still | Pass. 23 of 36 |
 | The same fight twice gives the same result | Pass, on Linux |
 | Pictures seen, desktop renderer | All four skies, title, fight |
-| Pictures seen, real browser build | Title, starting a fight, moving, swinging |
-| Exported Linux build | Seen: title and fight |
+| Pictures seen, real browser build | Title, starting a fight, moving, swinging. Run on this machine, not on claude.ai |
+| Exported Linux build | Seen: title, fight, slow practice, changing the sky, the feedback note |
 | Exported Windows build | Starts and closes cleanly without a picture. **Its picture has not been seen** |
 
 ### Broken or missing
 
 - **Mirror-ball reflections are off.** The reflection probe turns white in the noon and frost skies. Screen reflections and sky reflections still work.
-- **One person in 24 is slow to get up.**
+- **Skill does not win often enough.** I wrote down 92% too early: it came from the same fights I had tuned on. On fresh fights it is 83%.
+- **The browser link may refuse to start.** claude.ai's receipt says the owner can load the game's data files. My check of the page was refused them. If so, the page says "It would not start". A home on GitHub Pages would settle it: see `OWNER.md`.
 - **Undecided duels:** about one in eight goes past 75 seconds.
 - **Speed on a real graphics card is unknown.** High quality draws a lot. It lowers itself if a computer struggles.
 - Horns, the title music and other sounds are placeholders. Nobody speaks.
@@ -51,7 +53,8 @@ Controls are in `HOW_TO_PLAY.txt`.
 ### Next
 
 1. Your feedback, first.
-2. The path from fight to night: walls you can climb and fall from, a small group on each side, orders, fire that burns, and fear.
-3. Grabs, throws and finishing the fallen.
-4. Find why the reflection probe runs away.
-5. Speed, once it has run on a real computer.
+2. Make skill win nine times in ten.
+3. The path from fight to night: walls you can climb and fall from, a small group on each side, orders, fire that burns, and fear.
+4. Grabs, throws and finishing the fallen.
+5. Find why the reflection probe runs away.
+6. Speed, once it has run on a real computer.

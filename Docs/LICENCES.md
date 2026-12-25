@@ -11,7 +11,7 @@
 | Marcellus typeface | Google Fonts | SIL OFL 1.1, text in `game/ui/fonts` |
 | Alegreya Sans typeface | Google Fonts | SIL OFL 1.1, text in `game/ui/fonts` |
 
-The MIT licences ask for their notices to be shown to players. **A credits page is still missing.**
+The MIT licences ask for their notices to be shown to players. `NOTICES.txt` has them and goes with the Windows download. **A credits page inside the game, and notices with the browser version, are still missing.**
 
 ## Used only to make the game
 

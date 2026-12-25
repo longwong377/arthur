@@ -9,6 +9,8 @@ var cam := Camera3D.new()
 var ink := ShaderMaterial.new()
 var yaw := 0.0
 var pitch := -0.10
+var wild := 0
+var deaf := 0 # mouse movement before this moment is ignored: browsers send one wild jump when they capture the mouse
 var active := false
 var keys := {}
 var conf := {}
@@ -41,14 +43,17 @@ func down(k: String) -> bool:
 		if Input.is_physical_key_pressed(c): return true
 	return false
 
+func hush() -> void: deaf = Time.get_ticks_msec() + 250; wild = 2
+
 func take(man: int, against: int) -> void:
-	id = man; foe = against; info = sim.man(id); yaw = info.yaw; pitch = -0.10; queue = {}; holding = false; look = info.chest; orbit = 0; guard_at = Vector2(-0.35, 0)
+	hush(); id = man; foe = against; info = sim.man(id); yaw = info.yaw; pitch = -0.10; queue = {}; holding = false; look = info.chest; orbit = 0; guard_at = Vector2(-0.35, 0)
 
 func _unhandled_input(e: InputEvent) -> void:
 	if not active or id < 0: return
 	var s: String = Settings.data.scheme
 	if e is InputEventMouseMotion:
-		var m: Vector2 = e.relative * conf.mouse * Settings.data.sensitivity
+		if Time.get_ticks_msec() < deaf or wild > 0: wild -= 1; return
+		var m: Vector2 = e.relative.limit_length(200) * conf.mouse * Settings.data.sensitivity
 		var d := Vector2(m.x, -m.y)
 		flick = flick * 0.7 + d
 		var guarding := Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)

@@ -63,7 +63,7 @@ Speeds measured here say nothing about a player's computer, so they are never re
 | Full global light | Ultra only | No |
 | Fog with depth in it | High and up | Painted fog layers |
 | Film tone curve, bloom | Yes | Yes |
-| Temporal anti-aliasing | Medium and up | Ordinary anti-aliasing |
+| Temporal anti-aliasing | Every level | Ordinary anti-aliasing |
 | Motion blur from real movement | Medium and up | No |
 | Outlines, light bands, voxels | Yes | Yes |
 
@@ -88,3 +88,7 @@ At High the yard draws about 6.9 million triangles in about 2,000 draw calls. Th
 - **`TIME` in a sky shader** makes Godot rebuild all reflections on every frame. We pass our own clock.
 - **Leather is soft in the connection test,** so a full ring of it splits a model into separate pieces. Use straw or wood for bindings that must hold.
 - **A `//` comment inside a one-line block** swallows the closing brace.
+- **Temporal smoothing cannot be switched back on** in this engine version once it has been off during a game. Every desktop level keeps it on.
+- **Match symbol visibility with godot-cpp.** If our extension is built with different settings, the browser build crashes at start with "function signature mismatch".
+- **Stiff legs make people sway.** Above about 5 Hz the legs rock the hips of someone standing still. The `idle` test watches for it.
+- **Judge skill on fights you have not tuned on.** The same 72 seeds said 92%. Fresh ones said 83%.

@@ -11,8 +11,8 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--night);color:var(--bone);font:17px/1.5 "Alegreya Sans",system-ui,sans-serif;overflow:hidden}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
-main{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(20px,6vw,72px);background:linear-gradient(90deg,#0b0e13f2 0%,#0b0e13a6 42%,#0b0e1300 75%),linear-gradient(0deg,#0b0e13d9,#0b0e1300 55%),url(cover.jpg) 60% 40%/cover var(--night);overflow:auto}
-h1{font:400 clamp(38px,7vw,76px)/1.02 Marcellus,Georgia,serif;margin:0 0 10px;max-width:9ch;text-wrap:balance}
+main{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:safe flex-end;padding:clamp(16px,min(6vw,8vh),72px);background:linear-gradient(90deg,#0b0e13f2 0%,#0b0e13a6 42%,#0b0e1300 75%),linear-gradient(0deg,#0b0e13d9,#0b0e1300 55%),url(cover.jpg) 60% 40%/cover var(--night);overflow:auto}
+h1{font:400 clamp(32px,min(7vw,13vh),76px)/1.02 Marcellus,Georgia,serif;margin:0 0 10px;max-width:9ch;text-wrap:balance}
 p{margin:0 0 8px;color:var(--dim);max-width:46ch}
 p b{color:var(--bone);font-weight:500}
 button{font:400 26px/1 Marcellus,Georgia,serif;color:var(--night);background:var(--fire);border:0;padding:16px 30px;margin:14px 0 10px;min-height:56px;align-self:flex-start;cursor:pointer}
@@ -20,6 +20,7 @@ button:hover{background:#ffb566}button:focus-visible{outline:3px solid var(--bon
 button[disabled]{background:none;color:var(--bone);padding-inline:0;cursor:default}
 #line{height:3px;width:min(420px,100%);background:#ffffff26;visibility:hidden}#line i{display:block;height:100%;width:0;background:var(--fire)}
 .gone{display:none}
+@media(max-height:460px){body{font-size:15px}button{font-size:21px;min-height:46px;padding:11px 22px;margin:8px 0}p{margin-bottom:4px}}
 </style>
 $GODOT_HEAD_INCLUDE
 </head>
@@ -28,10 +29,10 @@ $GODOT_HEAD_INCLUDE
 <main id="door">
 <h1>Last Lamp North</h1>
 <p><b>Browser version: reduced graphics, same rules.</b> The desktop version is the real game.</p>
-<p>First playable: one yard, swords and shields, either side. It needs a keyboard and a mouse, and WebGL 2.</p>
+<p>One yard, swords and shields, either side. Needs a keyboard and a mouse.</p>
 <button id="play">Enter the yard</button>
 <div id="line"><i></i></div>
-<p id="word">A 60 MB download, then about ten seconds to light the fires.</p>
+<p id="word">A 60 MB download.</p>
 </main>
 <script src="$GODOT_URL"></script>
 <script>
@@ -52,8 +53,11 @@ play.onclick = async () => {
     if (missing.length) throw new Error('This browser is missing: ' + missing.join(', '))
     await new Engine(config).startGame({onProgress: (now, all) => { const f = all ? now / all : 0; bar.style.width = (f * 100).toFixed(1) + '%'; word.textContent = f < 1 ? (now / 1e6).toFixed(0) + ' MB of ' + (all / 1e6).toFixed(0) : 'Building the yard' }})
     el('door').classList.add('gone'); el('canvas').focus()
-  } catch (e) { play.textContent = 'It would not start'; word.textContent = String(e.message || e) }
+  } catch (e) { sorry(e) }
 }
+// The engine loads its second half out of our sight: hear about that failing too.
+function sorry(e) { if (el('door').classList.contains('gone')) return; play.textContent = 'It would not start'; word.textContent = 'Please tell Claude this: ' + String(e && e.message || e) }
+addEventListener('unhandledrejection', e => sorry(e.reason))
 }
 </script>
 </body>

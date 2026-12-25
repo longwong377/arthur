@@ -75,7 +75,7 @@ Numbers in brackets are master prompt sections. Last checked: session one.
 
 | Feature | Status | Notes |
 |---|---|---|
-| Always-active ragdolls that balance, stumble, catch themselves, get up | Working | 1,000+ falls tested without an explosion. About 1 in 24 needs over five seconds to rise |
+| Always-active ragdolls that balance, stumble, catch themselves, get up | Working | 1,000+ falls tested without an explosion. |
 | Layers: cloth, armour, skin, fat, muscle, bone, organs | Working | About 1 cm voxels inside, finer surface |
 | Tendons and vessels | Partial | Main arteries matter. Tendons missing |
 | Free cutting: the blade removes exactly what it passes through | Working | |

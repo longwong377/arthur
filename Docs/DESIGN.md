@@ -26,7 +26,7 @@
 ### 1. The fight feels like fighting a ragdoll
 Physical fighting can be true and still feel drunk, slow, or random.
 - **Plan:** tune by numbers first, then by the owner's hands. Every build tests that true edges cut and flat blades slap, that skill beats clumsiness, and that nobody falls over for nothing. Three control schemes stay switchable until one wins. F8 sends the last seconds of a fight back as text.
-- **Now:** the good computer fighter won 58 of 63 decided duels. **Not known:** how it feels in the hand. Only the owner can say.
+- **Now:** the good computer fighter won 156 of 188 decided duels (83%). The target is 90%. **Not known:** how it feels in the hand. Only the owner can say.
 
 ### 2. Everything at once, on an ordinary computer
 Cut-anywhere bodies, breakable buildings, eighty warriors, and rich light all want the same machine.
