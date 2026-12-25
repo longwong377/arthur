@@ -11,7 +11,7 @@ namespace lamp {
 using JPH::Body; using JPH::Ref; using JPH::Quat;
 constexpr float DT = 1.f / 120.f;
 enum B { PELVIS, ABDOMEN, CHEST, HEAD, UARM_L, FARM_L, HAND_L, UARM_R, FARM_R, HAND_R, THIGH_L, SHIN_L, FOOT_L, THIGH_R, SHIN_R, FOOT_R, NB };
-enum Ev { EV_SWING, EV_CLASH, EV_CUT, EV_SLAP, EV_ARMOR, EV_SHIELD, EV_STEP, EV_FALL, EV_DEATH, EV_SEVER, EV_BREAK, EV_THUMP, EV_KICK, EV_THRUST, EV_WORLD, EV_GETUP, EV_DROP, EV_GATE, EV_FIRE, EV_SHOUT, EV_BELL, EV_GONE, EV_GRAB, EV_SLIP, EV_TRIP, EV_STOMP, EV_SHOVE, EV_LODGE, EV_FREE, EV_RATTLE, EV_LOOSE, EV_HURL, EV_STICK, EV_POUR, EV_SCALD, EV_HILT, EV_BUTT, EV_BITE, EV_GOUGE, EV_CHOKE, EV_SNAP, EV_TACKLE, EV_LEAP };
+enum Ev { EV_SWING, EV_CLASH, EV_CUT, EV_SLAP, EV_ARMOR, EV_SHIELD, EV_STEP, EV_FALL, EV_DEATH, EV_SEVER, EV_BREAK, EV_THUMP, EV_KICK, EV_THRUST, EV_WORLD, EV_GETUP, EV_DROP, EV_GATE, EV_FIRE, EV_SHOUT, EV_BELL, EV_GONE, EV_GRAB, EV_SLIP, EV_TRIP, EV_STOMP, EV_SHOVE, EV_LODGE, EV_FREE, EV_RATTLE, EV_LOOSE, EV_HURL, EV_STICK, EV_POUR, EV_SCALD, EV_HILT, EV_BUTT, EV_BITE, EV_GOUGE, EV_CHOKE, EV_SNAP, EV_TACKLE, EV_LEAP, EV_SPLASH };
 struct Event { int type; Vec3 p, d; float e; int a, b, mat, bone; float t; };
 struct V2 { float x = 0, y = 0; V2() {} V2(float a, float b) : x(a), y(b) {} V2 operator+(V2 o) const { return {x + o.x, y + o.y}; } V2 operator-(V2 o) const { return {x - o.x, y - o.y}; } V2 operator*(float s) const { return {x * s, y * s}; } float len() const { return std::sqrt(x * x + y * y); } V2 norm() const { float l = len(); return l > 1e-6f ? V2(x / l, y / l) : V2(0, -1); } };
 
@@ -21,7 +21,7 @@ struct Obj {                                // anything made of voxels
   int use = 0;
   int id = 0; Model *model = nullptr; const struct SweepIndex *index = nullptr; Volume vol; Body *body[16] = {}; Vec3 com[16]; int alias[16]; int nb = 1; std::string name;
   int fighter = -1, owner = -1;             // whose body it is; who is holding it
-  int from = -1; float fromT = -9, ran = 0; // who last threw it or let it fall, and when
+  int from = -1; float fromT = -9, ran = 0, floats = -1; // who last threw it or let it fall, and when
   int kind = 0;                             // 0 prop, 1 person, 2 weapon, 3 shield or bow, 4 building, 5 ladder, 6 gate leaf, 7 ram, 8 timber (rooted: built into something), 9 arrow or shot
   int gate = -1; int who = -1, since = -1; // whose remains these are, by their number in the week; since: the hour it came to lie here
   bool alive = true, rooted = false; float radius = 1; Vec3 centre; int parentObj = -1;
@@ -83,7 +83,7 @@ struct Fighter {
   float gnd = -99, flo = 0, flo0 = 0, gv = 0, air = 0, ladderT = -9, lastPush = -9, fell = -9; bool lame = false; Hold hold, lodge;
   int shot = -1, shots = 0, nocked = -1, changing = -1; float draw = 0, drawT = 0, loadT = 0, whirl = 0, spin = 0, hurl = 0, hurlT = 9, hurlP = 0, changeT = 0, farUp = 0, shaky = 0; Vec3 string{0, 0, 0}; /* shooting and throwing (missile.inl): what flies and how much of it is left, the one on the string, what he is reaching for; draw: 0 to 1; farUp: how far the arms have come up to it; string: where the fingers are */
   int tipping = -1, winding = -1; float tipT = 0, scald = 0, scaldT = -9; int load = -1, puts[2] = {-1, -1}; float heldFor = 0, loadGoT = 0, putT = -1, crushT = -9, crushE = 0; bool loadUp = false, loadGo = false; Vec3 loadV{0, 0, 0}; /* a stone in both hands (heave.inl), and what he hung on himself to have them free */
-  int taking = -1; float takeT = 0; Ref<JPH::Constraint> both; bool toWeapon = false, hiltHit = false, buttHit = false; Vec3 onWeapon{0, 0, 0}; int tooClose = -1, neck = -1; float reachT = 0, hiltT = 9, buttT = 9, leapT = 9, turnT = 9, lungeT = 9, neckT = -9, choke = 0, outT = 0, blindT = -9; /* close.inl: the left hand on the weapon; who the hilt or fist is for; whose neck the arm goes round; how long he has had no air; how long he will lie senseless; until when he cannot see */
+  int taking = -1; float takeT = 0; Ref<JPH::Constraint> both; bool toWeapon = false, hiltHit = false, buttHit = false; Vec3 onWeapon{0, 0, 0}; int tooClose = -1, neck = -1; float wade = 0, under = 0, tug = 0; /* how deep they stand in water, against the height of their hips; how long their head has been under it; how long it has had hold of the shield */ float reachT = 0, hiltT = 9, buttT = 9, leapT = 9, turnT = 9, lungeT = 9, neckT = -9, choke = 0, outT = 0, blindT = -9; /* close.inl: the left hand on the weapon; who the hilt or fist is for; whose neck the arm goes round; how long he has had no air; how long he will lie senseless; until when he cannot see */
   int footDo = 0, heldBy = -1, heldHow = 0; float flow = 0, peril = 0, awe = 0, fame = 0, goodT = -9, steady = -9, dogged = 0; int aweOf = -1, wasPhase = 0; /* nerve.inl: how cleanly it has gone, in how much danger, for this one; how far this one is cowed, and by whom; what is told of them, 0 to 1; until when nothing cows them; and how little they care anyway */ float heldT = -9, fear = 0, lungs = 0, howlT = 9, shook = 0; /* footDo: 0 kick, 1 trip, 2 stomp; lungs: where in a breath he is, under half he is drawing it in; shook: how hard he is being dragged; gnd: the ground under the feet; lame: will not stand again tonight */ int pushedBy = -1;
 };
 struct Gate { std::string name; Vec3 at; int leaf[2] = {-1, -1}; int inward = -1; float bar = 0, barMax = 6500; bool barred = true; };
@@ -106,7 +106,7 @@ public:
   int spawnBuilding(int model, Vec3 pos);   // static voxels
   void ground(float half);
   void step(); void poise(); size_t evFrom = 0; long tickN = 0;
-  std::vector<Body *> slabs; float wide = 0; // the flat ground, round whatever is dug out of it
+  struct Flood { bool on = false; float z0 = 0, z1 = 0, top = 0, bed = 0, run = 0; } flood; void current(); /* a river: from bank to bank, its level, its bed and how fast it runs (river.inl) */ std::vector<Body *> slabs; float wide = 0; // the flat ground, round whatever is dug out of it
   float floorAt(Vec3 p, float up = 1.f);
   void bot(int man, float skill, float aggression, int target);
   void smash(int obj, Vec3 p, Vec3 dir, float energy);

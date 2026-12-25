@@ -269,7 +269,7 @@ Section 9: "Muscles drive a physical skeleton that balances, stumbles, braces, a
 
 - "Push ladders, cut ropes, stones, boiling water, spears in the gap" (6.1). "Drop stones, tip braziers" (6.7). Heaps of river boulders, 9 kg each, lie on the walk beside each ladder place and by the gate, in every fort.
 - "Everything is a real object with weight, material, and consequences" (2.2). A stone is bent for, lifted by arms with a limit, and tires whoever holds it. Sword and shield are hung on the body first and taken back after. What it does comes from mass and speed at the point of contact: from the wall it kills through a bare head, a helmet or a raised shield takes much of it, a man on a ladder loses his hold, and a metre to the side it does nothing.
-- "Everyone plays by the same rules" (2.3). The player (use key: lift, let fall; attack: throw it outward) and the garrison call the same functions. A defender with nobody in reach, who has seen or heard someone at the foot, goes for a stone. One who stands alone at an empty ladder kicks it away instead. Someone holding a stone when a Briton gets over throws it at him.
+- "Everyone plays by the same rules" (2, rule 3). The player (use key: lift, let fall; attack: throw it outward) and the garrison call the same functions. A defender with nobody in reach, who has seen or heard someone at the foot, goes for a stone. One who stands alone at an empty ladder kicks it away instead. Someone holding a stone when a Briton gets over throws it at him.
 - Own idea: by the next morning the stones are back on the wall, like the arrows. Somebody hauls them; it is not a chore on the slate yet. It serves the siege.
 
 ## Boiling pots and the log on a trip line (sections 6.1, 7.1, 7.2, 2.3, 14.3)
@@ -300,9 +300,17 @@ Section 9: "Muscles drive a physical skeleton that balances, stumbles, braces, a
 - Drawn only: beyond the playable ground nobody can climb or break it.
 - "Generated places must look composed by hand" (14.1). The made ground and the drawn country now use the same sums for grass, moss, mud and water, so no edge shows, and the roads go on over the hills.
 
-## The ditch, and what a slope costs (sections 14.1, 6.7, 7.1, 2.2)
+## The ditch, and what a slope costs (sections 14.1, 6.7, 7.1, 2)
 
 - "Forts follow real Roman logic, then get bent by terrain, repairs, collapse, shortage, and stubborn commanders" (14.1). Most forts now have a ditch across the front, dug out of the ground people stand on, with a causeway at the gate. Half-ruined forts have a shallow, silted one or none. On a crag the Wall has none, because the real one was left out there (`HISTORY.md` 4.6c).
 - 1.25 to 1.35 m deep and about 4 m wide: smaller than the measured 2.75 by 8.2 m, because the ground in front of these small forts is only 17 m deep. It runs across the front only.
-- "Everyone plays by the same rules" (2.3). Going uphill now costs speed and breath, on a bank or a stair, for anybody. Before this, a sprint out of a ditch cost nothing.
+- "Everyone plays by the same rules" (2, rule 3). Going uphill now costs speed and breath, on a bank or a stair, for anybody. Before this, a sprint out of a ditch cost nothing.
 - What it does to a night: ladders and men still arrive, a little spread out and shorter of breath, and a few trip.
+
+## A fort at a river crossing (sections 14.1, 6.7, 14.3)
+
+- "River crossing and bridge" is one of the forts named in 14.1. About one seed in four gets one. What a crossing looked like is in `HISTORY.md` 4.6c. Red sandstone walls and tiled roofs are ours (**Invented** for this place), so that it cannot be taken for the other forts.
+- "River | Let the current take his shield" (6.7). The river is water with a bed, a level and a current (`river.inl`). Whoever wades is slow, short of breath and easily unbalanced. The current pulls hardest on a shield. Wood floats off, iron sinks. A head kept under water drowns, whoever it belongs to.
+- **The bridge has no rail** (own idea; it improves the fight, Section 0 rule 2): a shove or a hook on the bridge puts a man in the river.
+- The Britons lie up on the far bank. The ram has to come over the bridge. The ladders go through the ford, or over the bridge when that is quicker.
+- Not there yet from 6.7: breaking the bridge, chains across the water, fire rafts, damming the river and letting it go. The bridge is one solid piece, not timbers that can be pulled up. Ice on the river in winter is not there either.

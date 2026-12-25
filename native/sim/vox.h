@@ -52,7 +52,7 @@ struct Volume {                             // what a thing is made of, right no
   long count() const;
 };
 struct Model {                              // the asset
-  std::vector<PalEntry> pal; std::vector<Bone> bones; std::vector<Seam> seams; Volume vol; Json meta; std::string name; std::vector<std::array<float, 6>> pits; /* where the flat ground is dug away: x0, z0, x1, z1, how deep, and which end is the causeway */
+  std::vector<PalEntry> pal; std::vector<Bone> bones; std::vector<Seam> seams; Volume vol; Json meta; std::string name; std::vector<std::array<float, 7>> pits; /* where the flat ground is dug away: x0, z0, x1, z1, how deep, which end is the causeway (0: neither end, it runs on), and how steep the sides are */
   bool load(const uint8_t *d, size_t n, const Materials &mats);
   void findSeams(); void stitch(const std::vector<Material> &mats); // sewn on: a sole, a buckle or a knife at the belt that touches nothing solid is still part of the whole, until somebody cuts it off
 };

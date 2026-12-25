@@ -9,13 +9,13 @@ namespace lamp {
 struct Nav {                                 // where feet can go
   struct Node { std::string name; Vec3 p; std::vector<int> to; }; std::vector<Node> n;
   void load(const Json &j); int find(const std::string &s) const; int near(Vec3 p) const;
-  std::vector<int> path(int a, int b, float cut = 24) const; std::map<uint64_t, int> shut; /* ways with timber across them, and which. cut: how far somebody would rather walk than hack through; under 0, not at all */
+  std::vector<int> path(int a, int b, float cut = 24) const; float wz0 = 0, wz1 = 0, wx = 0; /* a river across the way, and where its bridge is: wading counts for more than twice as far */ std::map<uint64_t, int> shut; /* ways with timber across them, and which. cut: how far somebody would rather walk than hack through; under 0, not at all */
 };
 enum Job { J_POST, J_SLEEP, J_WAKE, J_DEFEND, J_HUNT, J_CREEP, J_LADDER, J_RAM, J_CLIMB, J_OPEN, J_FLEE, J_PLAYER, J_TORCH, J_GONE, J_WORK };
 struct Chore { Vec3 at{0, 0, 0}; float yaw = 0, low = 0; int task = 0; bool lie = false, out = false, there = false; Vec3 face{0, 0, 0}; bool facing = false; float room = 0; }; // by day: where someone's work is, which way they face at it, what their hands do. out: through the gate and away
 struct Mind {
   int man = -1; Job job = J_POST; int post = -1, goal = -1, haul = -1, slot = 0, group = 0; std::vector<int> path; size_t at = 0; Vec3 aim{0, 0, 0}; float shootT = 0; int sentN = 0, mark = -1, duel = -1, price = -1; float duelT = 0; /* who they have sworn to fight, and until when; who there is a price on */ bool toAim = false, leader = false, awake = true;
-  float nerve = .75f, brave = .75f, skill = .5f, wait = 0, think = 0, stuck = 0, gateT = 0, upT = 0, look = 0, useT = 0, stoneT = 0; Vec3 last{0, 0, 0}; std::vector<float> known; /* by man */ Vec3 goQ{1e6f, 0, 0}; int round = 0; float roundT = -1; float goBest = 1e9f, goT = 0, navT = -1; bool warned = false, saidFlee = false, torch = false, ringer = false, lame = false, within = false;
+  float nerve = .75f, brave = .75f, skill = .5f, wait = 0, think = 0, stuck = 0, gateT = 0, upT = 0, look = 0, useT = 0, stoneT = 0; Vec3 last{0, 0, 0}; std::vector<float> known; /* by man */ Vec3 goQ{1e6f, 0, 0}; int round = 0; float roundT = -1; float goBest = 1e9f, goT = 0, navT = -1; bool wet = false; /* in the river, when they last looked */ bool warned = false, saidFlee = false, torch = false, ringer = false, lame = false, within = false;
   Chore ch; float dodge = 1, dodgeT = 0, cornered = 0, heard = 0, orderT = 0; int order = -1, need = -1, obj = -1;
 };
 struct Fire { Vec3 p; float heat = 1; bool roof = false; };
@@ -31,7 +31,7 @@ class Night {
 public:
   World &w; Nav nav; Json plan; std::vector<Mind> minds; std::vector<Fire> fires; int place = -1; uint32_t seed0 = 1; std::mt19937 rng{1};
   float t = 0, length = 420, moon = .10f, wet = .6f; bool alarm = false, bell = false; float alarmT = -1; bool lamp = true; int lampObj = -1; int result = 0; std::string why; // result: 1 the Romans held, 2 the Britons took it
-  struct Ground { float w = 12, n = 10.2f, s = 12, t = 2.2f, h = 3.6f, gx = 0; Vec3 hq{0, 0, 0}; float hx = 2.7f, hz = 1.85f; std::vector<float> climbs; } G; // the shape of this fort, from its plan
+  struct Ground { float w = 12, n = 10.2f, s = 12, t = 2.2f, h = 3.6f, gx = 0, far = 17, creep = 5.3f, lie = 7.3f, ram = 8.8f; /* how far the ground runs out in front, and where in it the climbers, the ladders and the ram wait for their moment */ Vec3 hq{0, 0, 0}; float hx = 2.7f, hz = 1.85f; std::vector<float> climbs; } G; // the shape of this fort, from its plan
   bool inside(Vec3 p) const { return std::abs(p.GetX()) < G.w && (p.GetY() > G.h - .6f ? p.GetZ() < G.n - .1f && p.GetZ() > -G.s + .1f : p.GetZ() < G.n - 1.3f && p.GetZ() > -G.s + 1.3f); }
   bool inHq(Vec3 p) const { return std::abs(p.GetX() - G.hq.GetX()) < G.hx && std::abs(p.GetZ() - G.hq.GetZ()) < G.hz; }
   bool lastStand = false; float hqT = 0; int north = 0, south = 1; int leaderOf[2] = {-1, -1}; int player = -1; int began[2] = {0, 0}, dead[2] = {0, 0}, fled[2] = {0, 0}, lame[2] = {0, 0}; std::string planName; std::vector<std::pair<int, std::string>> said; std::vector<Someone> roll[2]; std::vector<std::pair<int, int>> whoIs; /* by man: side, and place in the roll */ const Someone *someone(int man) const { return man >= 0 && man < (int)whoIs.size() && whoIs[man].second >= 0 ? &roll[whoIs[man].first][whoIs[man].second] : nullptr; }
@@ -53,7 +53,7 @@ public:
   struct Raid { int aim = R_BURN; std::vector<Goal> goals; std::string target, say; int prey = -1; bool go = false, leave = false, done = false, rush = false; std::vector<int> laden; } raid; bool home = false; int A = 1, D = 0, away = 0; bool slipped = false; bool over = false; Vec3 overIn{0, 0, 0}, overOut{0, 0, 0}, overTop{0, 0, 0}; /* a place at the back where the palisade can be climbed (6.7) */ std::vector<int> posts; int preyMan() const; bool errand(int man, float dt);
 private:
   std::vector<Vec3> from[2]; int slotAt = -1; Goal *goalNow(); Vec3 goalAt(const Goal &g) const; void raidStart(const Cast &c, const Hands &h); void addHome(int man, float skill, float brave, int k, bool post); void finished(int man); void kindle(Vec3 c); bool douse(Vec3 p, float dt); void raider(Mind &m); void waker(Mind &m); void raidJudge(); void backWay(Vec3 goal); bool crossing(Mind &m, bool in); void backOut(Mind &m);
-  struct HaulPlan { int haul = -1, group = 0; Vec3 foot, top, c, dir{0, 0, -1}; bool ram = false; }; std::vector<HaulPlan> gear; int tick = 0; float assaultT = 60, groupT[4] = {0, 0, 0, 0}; struct Burn { int part, chunk; float fuel, heat; Vec3 p; bool wide = false; }; // wide: not only thatch: whatever will burn
+  struct HaulPlan { int haul = -1, group = 0; Vec3 foot, top, c, dir{0, 0, -1}; bool ram = false, lost = false; /* the river has it */ }; std::vector<HaulPlan> gear; int tick = 0; float assaultT = 60, groupT[4] = {0, 0, 0, 0}; struct Burn { int part, chunk; float fuel, heat; Vec3 p; bool wide = false; }; // wide: not only thatch: whatever will burn
   std::vector<Burn> burn, thatch; bool looked = false; float gateT = -99, lampT = 0; bool wallAhead(int man, Vec3 &foot, Vec3 &top) const;
   float r01() { return (rng() % 100000) / 100000.f; }
   std::vector<int> rest[2]; Hands hands; int field[2] = {0, 0}, mySide = -1; float restT = 0, baseSkill[2] = {.55f, .55f}; void arrive(); void place_(int side, int i, Vec3 at, float yaw, bool post);

@@ -30,6 +30,7 @@ func build(w: LampWorld, seed_: int, kind: String, low_: bool) -> void:
 		for i in 26: var f := _fire(Vector3(0, -50, 0), 1.9, i < 5); _show(f, false); spare.append(f)
 	_land(); _trees(); _grass()
 	if land.has("curtain"): _curtain()
+	if plan.meta.has("river"): _river()
 	probe.position = Vector3(0, 2.4, -0.5); probe.size = Vector3(25.0, 11.0, 24.0); probe.origin_offset = Vector3(0, -0.4, 0); probe.box_projection = true; probe.ambient_mode = ReflectionProbe.AMBIENT_ENVIRONMENT; probe.max_distance = 220.0; probe.blend_distance = 1.5; probe.update_mode = ReflectionProbe.UPDATE_ONCE; probe.cull_mask = 1; add_child(probe)
 
 func dress(bare := false) -> void: ## clear the yard and set everything loose back in its place. bare: what is loose here is somewhere else by now
@@ -101,7 +102,7 @@ func _fire(at: Vector3, size: float, lit := true) -> Dictionary:
 
 func pit(x: float, z: float) -> float: ## how deep the ditch is here: the same sum as in build.cpp
 	var d: Array = plan.meta.get("ditch", []); if d.is_empty(): return 0.0
-	return d[2] * clampf(1.25 * (1.0 - absf(z - d[0]) / d[1]), 0.0, 1.0) * clampf(absf(x - d[3]) - d[4], 0.0, 1.0) * clampf((d[5] - absf(x)) / 1.6, 0.0, 1.0)
+	return d[2] * clampf((d[6] if d.size() > 6 else 1.25) * (1.0 - absf(z - d[0]) / d[1]), 0.0, 1.0) * clampf(absf(x - d[3]) - d[4], 0.0, 1.0) * clampf((d[5] - absf(x)) / 1.6, 0.0, 1.0)
 
 func road(z: float) -> float: ## where the road runs beyond the made ground, the same bends as in land.gdshader. Out of the north gate it is only a track
 	var north := z > 0.0; var e := maxf(0.0, z - land.z1 if north else land.z0 - z); var g: Array = plan.meta.gates; if g.size() < (1 if north else 2): return 9999.0
@@ -140,8 +141,26 @@ func _curtain() -> void: ## drawn only: the playable stretch of it is real and b
 		_many(meshes[key], spots[id], mats.tree, not low and id[0] == 0)
 
 func hill(x: float, z: float) -> float:
-	var n := noise; var d := maxf(absf(x) - land.x, maxf(z - land.z1, land.z0 - z)); if d <= 0.0: return -0.06
+	var n := noise; var d := maxf(absf(x) - land.x, maxf(z - land.z1, land.z0 - z)); if d <= 0.0: return -0.06 if not plan.meta.has("river") or absf(z - plan.meta.river[0]) > plan.meta.river[1] else -0.3 - plan.meta.river[2]
 	var k := smoothstep(0.0, 26.0, d); var far := smoothstep(30.0, 190.0, d)
+	var h := lie(x, z, n, k, far, d); if not plan.meta.has("river"): return h
+	var r: Array = plan.meta.river; var e := maxf(0.0, absf(x) - land.x); var off := absf(z - course(x)); var wide: float = r[1] + e * 0.012; if off < wide: return -0.10 - (r[2] + e * 0.03) * clampf(3.0 * (1.0 - off / wide), 0.0, 1.0)
+	return lerpf(-0.06, h, smoothstep(0.0, 30.0 + e * 0.15, off - wide)) # the river lies in a valley of its own making
+
+func course(x: float) -> float: ## where the river runs: straight past the fort, then winding
+	var e := maxf(0.0, absf(x) - land.x); return float(plan.meta.river[0]) + noise.get_noise_2d(x * 0.30, 1300.0) * 60.0 * smoothstep(0.0, 90.0, e)
+
+func _river() -> void:
+	var r: Array = plan.meta.river; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var x := -260.0; var old := []
+	while x <= 260.0:
+		var e := maxf(0.0, absf(x) - land.x); var w: float = r[1] + e * 0.012; var c := course(x); var slope := (course(x + 0.5) - course(x - 0.5)); var sl := sqrt(1.0 + slope * slope); var row := [Vector3(x, r[3], c - w * sl), Vector3(x, r[3], c), Vector3(x, r[3], c + w * sl), w]
+		if not old.is_empty():
+			for i in 2:
+				for q: Array in [[old, i], [row, i], [row, i + 1], [old, i], [row, i + 1], [old, i + 1]]: st.set_normal(Vector3.UP); st.set_uv(Vector2(0, (int(q[1]) - 1) * float(r[1]))); st.add_vertex(q[0][q[1]])
+		old = row; x += 0.6 if e <= 0.0 else 1.5 + e * 0.02
+	var mi := MeshInstance3D.new(); mi.mesh = st.commit(); mats.river = _mat("river", {"run": r[4], "half_": r[1], "bridge": Vector4(plan.meta.ditch[3], r[0], r[1] * 0.36, 0)}); mi.material_override = mats.river; mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
+
+func lie(x: float, z: float, n: FastNoiseLite, k: float, far: float, d: float) -> float:
 	return -0.06 + (ridge(x, z) if land.has("curtain") else 0.0) + n.get_noise_2d(x * 0.6, z * 0.6) * 5.0 * k * land.amp - land.drop * smoothstep(0.0, 70.0, d) + (n.get_noise_2d(x * 0.18 + 90, z * 0.18) * 0.5 + 0.42) * land.far * far + n.get_noise_2d(x * 3.1, z * 3.1) * 0.12 * k
 
 func _land() -> void: ## the country beyond the made ground. The mesh is only the lie of it; land.gdshader covers it with the same grass, moss and mud, and the fields
