@@ -1,37 +1,41 @@
 # Progress
 
-## Play it
+**No builds are made until the game is finished** (owner, 2026-12-25). It is run, looked at and measured here instead. Every world comes from a seed.
 
-| Version | Where |
+## Where it stands, 2026-12-25
+
+### Works, seen or tested
+
+| What | How it was checked |
 |---|---|
-| **Windows, the real game** | Sent as a file in the session chat. It has no lasting home yet: see `OWNER.md` |
-| **Browser, reduced graphics, same rules** | [Last Lamp North](https://claude.ai/artifact/TxKRqa8c5XqtYTKqR79AM8), private to the owner. **It may not start there:** see below. Needs a keyboard and mouse |
-| **Linux** | `tools/pack.sh linux`, then run `build/linux/LastLampNorth.x86_64` |
+| **Eight days from a seed, either side,** in the game. A slate shows people, work, stores, building, the enemy as you believe them to be, and tonight. Time runs by the hour | Seen in a picture. The rules alone: 300 weeks, Romans 132, Britons 144, the rest neither |
+| **The week walks into the night.** When a fight reaches the fort and you are in it, its own named people stand in the real yard, and what happens to their bodies is what happened | One raid carried through and back without a picture. **No whole week has been played by hand yet** |
+| **One night at the fort,** from either side: watch, alarm, walls, gate, ladders, ram, fire, fear | Seeds 60 to 62: two held, one taken |
+| **Building by hand and with a crew:** chalk, then timber, joints and loads | 22 checks, and pictures from chalk to barricade |
+| **Three kinds of fort** from any seed | Walkable and closed in the seeds tested |
+| **Twenty-two different people,** eleven a side, with weapons, shields, horns and masks | Contact sheet: `shots/people.jpg` |
+| **The fight:** aim, shields, seizing, dragging, tripping, throwing, seven ways of fighting, practised pairs | Tests below |
 
-Controls are in `HOW_TO_PLAY.txt`.
+### Broken or missing
 
-## The eight days, rules only (no picture yet, cannot be played)
+- **Up to six Romans and eight Britons stand in the yard.** The rest of the battle is reckoned quickly around them.
+- **Only fights at the fort can be fought by hand.** Meetings in the open and raids on the Briton camp are reckoned.
+- **The quick reckoning has never been checked against the real fight,** which Section 23.1 asks for.
+- **Between fights you give orders on the slate.** You cannot yet walk the fort by day, stand a watch in the week, eat with your eight or work with your hands there.
+- Five kinds of fort, the Briton home, the village and the valley cannot be visited yet.
+- Bows and slings do not shoot.
+- What happens after the eighth day is not built. Nor is co-op.
+- Horns, the title music and other sounds are placeholders. Nobody speaks.
+- Mirror-ball reflections are off: the probe turns white under bright skies.
+- Speed on a real graphics card is unknown. A controller and VR are untested.
 
-`native/sim/week.h` runs a whole seeded week of both sides, hour by hour. It is not connected to the game. Run it with `lamp_tests <game folder> week weekmany:1-301 weekplans:1-41 weektricks:1-51 weeksound:1-41 weeksizes`.
+### Next
 
-| Measured, with nobody playing | Result |
-|---|---|
-| 600 whole weeks (seeds 1 to 300, and 1001 to 1300, which were never tuned on) | Romans hold 261, Britons destroy it 285, neither 54 (taken, but not destroyed in time) |
-| One week takes | About 30 to 45 ms here |
-| First great attack, by day, on the fresh 300 | 64 25 39 39 49 29 34 15, and never in 6. Betting on the likeliest day is right 64 times in 300 |
-| Do the signs give it away? | A little: an attack comes within the day on 27 mornings in 100 when engines or ladders have been seen, on 20 when not |
-| Romans dead at the end | Least 0, middle 21, most 40 |
-| Twelve plans, each against every other, on 40 fresh worlds (1,440 weeks) | Best 52 in 100, worst 40. Either side can win all 40. On seeds 1 to 40, used for tuning: best 57, worst 36 |
-| Deaths without a cause in the log | 0 of 2,252 |
-| Save part way and load, same ending | 12 of 12 |
-
-**Weak or missing**
-
-- **Last Man was never won** in 40 weeks for either side with the computer in command. Veteran: 7 and 6 of 40.
-- **Most stories are still to be written:** 64 small, 40 medium and 13 large can start by themselves, where the document asks for 200, 80 and 25. Another 19 follow from those.
-- **The quick fight has never been checked against the real-time fight.** Section 23.1 asks for that regularly.
-- Balance was tuned for the Standard size only.
-- Nothing after day eight, no legacy runs, no co-op, no Open Valley.
+1. Your feedback, first.
+2. Play a whole week by hand here, and fix what breaks.
+3. A day you can walk through: the fort by daylight, with the week's people at their work.
+4. Check the quick reckoning against real fights.
+5. The Briton home, then the other kinds of fort.
 
 ## Session one
 

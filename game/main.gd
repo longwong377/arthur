@@ -161,7 +161,7 @@ func _end_night() -> void:
 func live_week(s: int, rank: int, again := false) -> void: ## eight days from this seed, or the ones you left
 	week = WeekRun.new(); var bad := week.open(); if bad != "": ui.say(bad, 6.0); week = null; return
 	if again and not week.restore(): ui.say("Those eight days could not be opened.", 5.0); week = null; return
-	if not again: week.begin(site.seed, s, rank, {"kind": place.plan.meta.kind})
+	if not again: week.begin(site.seed, s, rank, {"kind": place.plan.meta.kind, "why": place.plan.meta.why})
 	if again and int(week.w.info().seed) != site.seed: site = {"seed": int(week.w.info().seed), "kind": week.w.info().kind}; _raise(); picture()
 	command_view()
 
@@ -176,8 +176,11 @@ func _leave_week() -> void:
 	go_title()
 
 func _week_night(f: Dictionary) -> void: ## a fight has come to you. In the yard if it is at the fort, otherwise reckoned
-	if not week.at_fort(f): week.w.settle_fast(); return
-	guests = week.to_night(f); if guests.names[0].is_empty() or guests.names[1].is_empty(): guests = {}; week.w.settle_fast(); return
+	if not f.has("zones"): f = week.w.due()
+	if week.at_fort(f): guests = week.to_night(f)
+	if guests.is_empty() or guests.names[0].is_empty() or guests.names[1].is_empty(): # ground that is not built yet, or nobody left to meet
+		guests = {}; week.w.settle_fast(); if slate: slate.back("It is over. Read what happened.")
+		return
 	if slate: slate.queue_free(); slate = null
 	set_mood("storm_night" if float(f.get("rain", 0)) > .25 or float(f.get("fog", 0)) > .4 else "moon_night"); start_night("roman" if week.side == 0 else "briton")
 
