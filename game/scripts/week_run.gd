@@ -5,7 +5,10 @@ extends RefCounted
 
 const FILES := ["names", "traits", "places", "goods", "clans", "jobs", "builds", "plans", "week", "events"]
 const PATH := "user://eight_days.json"
-const FIELD := [10, 12] ## how many of each side stand in the yard at once. Everyone else comes as others fall (21.1)
+const YARD := 22 ## how many stand in the yard at once. Everyone else comes as others fall (21.1)
+static func field(romans: int, britons: int) -> Array: ## shared out as the numbers are: three times as many must count for something (the same sum as native/tests/match.inl)
+	var b := clampi(roundi(YARD * britons / maxf(1.0, britons + romans)), 11, 15); return [YARD - b, b]
+
 var w := LampWeek.new()
 var side := 0
 var rank := 2

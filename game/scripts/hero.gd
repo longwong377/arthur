@@ -88,7 +88,8 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e is InputEventJoypadButton and not e.pressed and e.button_index == JOY_BUTTON_RIGHT_SHOULDER: _point(false)
 	elif e is InputEventJoypadButton and e.pressed:
 		match e.button_index:
-			JOY_BUTTON_A: climbing = not climbing; climb_t = 0.0
+			JOY_BUTTON_A: if Input.is_joy_button_pressed(0, JOY_BUTTON_LEFT_SHOULDER): _regrip()
+			else: _up()
 			JOY_BUTTON_Y: asked.emit("use")
 			JOY_BUTTON_RIGHT_SHOULDER: _point(true)
 			JOY_BUTTON_BACK: queue = {"cast": 1} if info.get("shielded", false) else {"howl": true, "rattle": true}
@@ -112,7 +113,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif c in keys.cast: cast_t = 0.0
 		elif c in keys.howl: queue = {"howl": true, "rattle": true}
 		elif c in keys.bash: queue = {"bash": true}
-		elif c in keys.climb: climbing = not climbing; climb_t = 0.0
+		elif c in keys.climb: _up()
+		elif c in keys.grip: _regrip()
 		elif c in keys.use: asked.emit("use")
 		elif c in keys.order_follow: asked.emit("1")
 		elif c in keys.order_attack: asked.emit("2")
@@ -123,6 +125,15 @@ func _unhandled_input(e: InputEvent) -> void:
 func _point(on: bool) -> void: ## thrust: a tap is quick; held, you aim the point and let go to drive it in
 	if on: aiming = true; aim_t = 0.0
 	elif aiming: aiming = false; if aim_t < 0.14: thrust()
+
+func _up() -> void: ## one key for leaving the ground: at a run it is the leap (8.2), otherwise it is a climb
+	if not climbing and last.get("sprint", false) and Vector3(info.get("vel", Vector3.ZERO)).length() > 2.6: queue = {"leap": true}; return
+	climbing = not climbing; climb_t = 0.0
+
+var manner := 0 ## 0 as it is meant to be held, 1 both hands on it, 2 a sword turned round
+func _regrip() -> void:
+	if info.get("shielded", false): manner = 0; return # the other hand is busy
+	manner = (manner + 1) % 3
 
 func shoots() -> bool: return bool(info.get("bow", false)) or bool(info.get("sling", false)) ## what is in the hands is for sending, not for striking
 
@@ -168,6 +179,8 @@ func intent(delta: float) -> Dictionary:
 	mv = mv.limit_length(1.0)
 	var f := Vector2(sin(yaw), cos(yaw)); var r := Vector2(-cos(yaw), sin(yaw))
 	var d := {"move": f * mv.y + r * mv.x, "yaw": yaw, "sprint": down("sprint"), "crouch": down("crouch")}
+	if info.get("shielded", false) or not info.get("armed", false): manner = 0
+	d.manner = manner
 	var s: String = Settings.data.scheme
 	if building: holding = false; queue = {}
 	if holding: held += delta
@@ -186,7 +199,7 @@ func intent(delta: float) -> Dictionary:
 		d.grab = true; d.grab_at = Vector2(0, height()); d.haul = (Vector2(mv.x, mv.y) + tug).limit_length(1.0)
 	tug *= pow(0.02, delta)
 	if cast_t >= 0: cast_t += delta; if cast_t > 0.45: queue = {"cast": 2}; cast_t = -1.0
-	if building: for k: String in ["attack", "guard", "kick", "bash"]: d.erase(k)
+	if building: for k: String in ["attack", "guard", "kick", "bash", "leap"]: d.erase(k)
 	if climbing: # hold on until the hands are free again, or nothing was there to hold
 		climb_t += delta; d["climb"] = true; if climb_t > 0.7 and not info.get("climb", false): climbing = false
 	d.merge(queue, true); queue = {}
@@ -194,7 +207,7 @@ func intent(delta: float) -> Dictionary:
 		var t: Vector3 = sim.man(foe).pos - Vector3(info.pos); if t.length() < 6: yaw = lerp_angle(yaw, atan2(t.x, t.z), 1.0 - pow(0.12, delta)); pitch = lerpf(pitch, -0.10, 1.0 - pow(0.4, delta))
 		if d.get("guard", false): d["guard_at"] = _read_foe()
 	if calm:
-		for k: String in ["attack", "guard", "kick", "bash", "aim", "hurl", "grab", "trip", "stomp", "cast"]: d.erase(k)
+		for k: String in ["attack", "guard", "kick", "bash", "aim", "hurl", "grab", "trip", "stomp", "cast", "leap"]: d.erase(k)
 		d.task = 1
 	last = d
 	return d

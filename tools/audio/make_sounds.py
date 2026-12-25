@@ -82,3 +82,10 @@ for i in range(3): t = t_(.4); x = 1.1 * thud(210 + 40 * i, .4) * np.exp(-t * 10
 rng = np.random.default_rng(231)
 t = t_(1.3); save("pour", yard(bp(nz(1.3), 350, 4200) * np.clip(t / .05, 0, 1) * np.exp(-t * 2.6) * (.7 + .3 * np.sin(2 * np.pi * (9 + 5 * t) * t)) + .8 * late(thud(120, .5), .02, len(t)), .15, .4), .7)
 t = t_(.9); save("hiss", yard(hp(nz(.9), 2600) * np.clip(t / .01, 0, 1) * np.exp(-t * 4.2), .10, .3), .5)
+
+# too close for the edge (8.3): bronze or brow on bone, a joint giving way, and somebody without air
+t = t_(.3); save("knock", yard(.9 * thud(240, .3) * np.exp(-t * 20) + .8 * bp(nz(.3), 900, 3400) * np.exp(-t * 130) + .35 * np.sin(2 * np.pi * 610 * t) * np.exp(-t * 60), .12, .3), .8)
+t = t_(.5); x = np.zeros(len(t))
+for c, g_ in [(.0, 1.), (.028, .7), (.047, .9), (.085, .35)]: k = int(c * SR); x[k:] += g_ * (bp(nz(.5), 1100, 6000) * np.exp(-t * 210) + .5 * bp(nz(.5), 300, 900) * np.exp(-t * 60))[:len(t) - k]
+save("snap", yard(x + .5 * thud(120, .5) * np.exp(-t * 14), .12, .3), .9)
+t = t_(.7); f = 170 + 60 * np.sin(2 * np.pi * 5.5 * t) + 18 * np.cumsum(nz(.7)) / 60; v = np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) * .25; save("gasp", bp(v + .8 * nz(.7), 550, 2300) * np.sin(np.pi * np.clip(t / .7, 0, 1)) ** .6 * (.6 + .4 * np.sin(2 * np.pi * 23 * t)), .5)

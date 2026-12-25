@@ -7,6 +7,9 @@
   {"id": "hurl", "page": "Bows and throwing", "when": ["throws"], "did": "hurl", "times": 2, "say": "Hold {throw}, look where it should go, and let go. It is gone until you fetch it."},
   {"id": "pulling", "page": "Hands and feet", "when": ["holding"], "did": "trip", "times": 2, "say": "You have hold of them. Step back to drag, sideways to turn them. {kick} takes the leg away."},
   {"id": "stomp", "page": "Hands and feet", "when": ["fallen"], "did": "stomp", "times": 2, "say": "{kick} stamps on somebody who is down."},
+  {"id": "freed", "page": "Hands and feet", "when": ["held"], "did": "butt", "times": 1, "say": "They have hold of you. {bash}: the forehead, or the teeth."},
+  {"id": "hilt", "page": "Blade", "when": ["nose"], "did": "hilt", "times": 2, "say": "Too close to swing. Click anyway: the hilt goes first."},
+  {"id": "leap", "page": "Hands and feet", "when": ["running", "armed"], "did": "leap", "times": 1, "say": "Running at somebody, {climb} leaps. Come down with the point first, and do not be late."},
   {"id": "guard", "page": "Guard", "when": ["swinging"], "did": "block", "times": 4, "say": "Hold the right button to guard. Move it to where the blow is coming."},
   {"id": "cut", "page": "Blade", "when": ["near", "armed"], "did": "cut", "times": 4, "say": "Click: a cut, along the way the mouse is moving."},
   {"id": "thrust", "page": "Blade", "when": ["near", "armed"], "did": "thrust", "times": 3, "say": "{thrust}: a quick thrust. Points find the gaps in armour."},
@@ -21,9 +24,9 @@
   {"id": "breath", "page": "Nerve", "when": ["winded"], "did": "rested", "times": 2, "say": "You are out of breath. Slow arms miss. Step back and breathe."}
  ],
  "page": [
-  ["Blade", [["Click", "a cut, along the way the mouse is moving"], ["Hold left button", "steer the blade yourself"], ["{thrust}", "a quick thrust"], ["Hold {thrust}", "aim the point; let go to drive it in"], ["Right button during your own blow", "take it back: a feint"]]],
-  ["Guard", [["Hold right button", "shield or blade in the way; move it to where the blow comes"], ["{bash}", "ram with the shield"]]],
-  ["Hands and feet", [["{kick}", "kick. Someone on the ground: stamp. {crouch} with it, or while holding someone: take the leg"], ["Hold {grab}", "seize with an empty left hand; step to drag and turn them"], ["{cast}", "throw your shield away. Held: drop your weapon"], ["{use}", "take up a weapon or a shield, open a gate, help carry"], ["{climb}", "climb"]]],
+  ["Blade", [["Click", "a cut, along the way the mouse is moving"], ["Hold left button", "steer the blade yourself"], ["Click, nose to nose", "the hilt, or your fist"], ["{thrust}", "a quick thrust"], ["Hold {thrust}", "aim the point; let go to drive it in"], ["{grip}, without a shield", "both hands on it, then the sword turned round to strike with the hilt, then back"], ["Right button during your own blow", "take it back: a feint"]]],
+  ["Guard", [["Hold right button", "shield or blade in the way; move it to where the blow comes"], ["{bash}", "ram with the shield"], ["{bash} while you hold them, or are held", "the forehead, the thumbs or the teeth"]]],
+  ["Hands and feet", [["{kick}", "kick. Someone on the ground: stamp. {crouch} with it, or while holding someone: take the leg"], ["Hold {grab}", "seize with an empty left hand; step to drag and turn them. From behind, pull back: the arm goes round the neck. An arm held straight breaks sideways"], ["{grab} at a run", "take them down with your shoulder"], ["{climb} at a run", "leap"], ["{cast}", "throw your shield away. Held: drop your weapon"], ["{use}", "take up a weapon or a shield, open a gate, help carry"], ["{climb}", "climb"]]],
   ["Bows and throwing", [["Hold left button", "with a bow or sling in hand: draw, aim by looking, let go to send it"], ["Right button while you draw", "let the string down"], ["Hold {throw}", "throw whatever is in your right hand; let go to send it"], ["{change}", "change between the bow, sling or javelin and the blade"]]],
   ["Nerve", [["{howl}", "shout and rattle"], ["{order_follow} {order_attack} {order_hold} {order_back}", "with me, at them, hold, fall back"]]]
  ]
