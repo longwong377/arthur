@@ -95,7 +95,7 @@ func run() -> void:
 					if main.night:
 						var g: Array = main.guests.get("names", [[], []]); print("   -- ms %3d fight  %s  Romans %d Britons %d  you %s  objects %d" % [last, main.ns.get("raid", {}).get("aim", "at the fort"), g[0].size(), g[1].size(), main.sim.man(main.hero.id).name, main.sim.objects().size() if main.sim.has_method("objects") else 0])
 						main.hero.active = false; main.sim.night_auto(); var t1 := Time.get_ticks_msec(); var clock0: float = main.clock
-						while main.state == main.FIGHT and main.clock - clock0 < 600.0: main.clock += 1.0 / 30.0; main.sim.advance(1.0 / 30.0, 1.0); main.hear(main.sim.events()); main._watch(1.0 / 30.0); main._referee(1.0 / 30.0)
+						while main.state == main.FIGHT and main.clock - clock0 < 900.0: main.clock += 1.0 / 30.0; main.sim.advance(1.0 / 30.0, 1.0); main.hear(main.sim.events()); main._watch(1.0 / 30.0); main._referee(1.0 / 30.0)
 						print("   -- ms     %.0f s in %d ms: result %s  %s  dead %s fled %s lame %s  you %s" % [main.clock - clock0, Time.get_ticks_msec() - t1, main.ns.get("result"), main.ns.get("why"), main.ns.get("dead"), main.ns.get("fled"), main.ns.get("lame"), "dead" if main.sim.man(main.hero.id).dead else "alive"])
 						await main._on_with_week(); if main.week: print("   -- ms     after: hour ", main.week.w.info().hour, " alive ", main.week.w.info().alive, " day ", main.day != null, " slate ", main.slate != null)
 					elif int(lw.read("status", main.week.side).get("playerDead", 0)) != 0:
