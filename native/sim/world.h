@@ -5,19 +5,21 @@
 #include <Jolt/Physics/Body/Body.h>
 #include <Jolt/Physics/Constraints/TwoBodyConstraint.h>
 #include <deque>
+#include <functional>
 #include <random>
 namespace lamp {
 using JPH::Body; using JPH::Ref; using JPH::Quat;
 constexpr float DT = 1.f / 120.f;
 enum B { PELVIS, ABDOMEN, CHEST, HEAD, UARM_L, FARM_L, HAND_L, UARM_R, FARM_R, HAND_R, THIGH_L, SHIN_L, FOOT_L, THIGH_R, SHIN_R, FOOT_R, NB };
-enum Ev { EV_SWING, EV_CLASH, EV_CUT, EV_SLAP, EV_ARMOR, EV_SHIELD, EV_STEP, EV_FALL, EV_DEATH, EV_SEVER, EV_BREAK, EV_THUMP, EV_KICK, EV_THRUST, EV_WORLD, EV_GETUP, EV_DROP };
+enum Ev { EV_SWING, EV_CLASH, EV_CUT, EV_SLAP, EV_ARMOR, EV_SHIELD, EV_STEP, EV_FALL, EV_DEATH, EV_SEVER, EV_BREAK, EV_THUMP, EV_KICK, EV_THRUST, EV_WORLD, EV_GETUP, EV_DROP, EV_GATE, EV_FIRE, EV_SHOUT, EV_BELL, EV_GONE };
 struct Event { int type; Vec3 p, d; float e; int a, b, mat, bone; float t; };
 struct V2 { float x = 0, y = 0; V2() {} V2(float a, float b) : x(a), y(b) {} V2 operator+(V2 o) const { return {x + o.x, y + o.y}; } V2 operator-(V2 o) const { return {x - o.x, y - o.y}; } V2 operator*(float s) const { return {x * s, y * s}; } float len() const { return std::sqrt(x * x + y * y); } V2 norm() const { float l = len(); return l > 1e-6f ? V2(x / l, y / l) : V2(0, -1); } };
 
 struct Obj {                                // anything made of voxels
   int id = 0; Model *model = nullptr; Volume vol; Body *body[16] = {}; Vec3 com[16]; int alias[16]; int nb = 1; std::string name;
   int fighter = -1, owner = -1;             // whose body it is; who is holding it
-  int kind = 0;                             // 0 prop, 1 person, 2 weapon, 3 shield, 4 building
+  int kind = 0;                             // 0 prop, 1 person, 2 weapon, 3 shield, 4 building, 5 ladder, 6 gate leaf, 7 ram
+  int gate = -1;
   bool alive = true, rooted = false; float radius = 1; Vec3 centre; int parentObj = -1;
   float base = 0, tip = 0, width = 0, thick = 0, point = 1, mass = 1; Vec3 pa, pb; bool havePrev = false;
   std::vector<Ref<JPH::Constraint>> joints;
@@ -28,13 +30,13 @@ struct Intent {                             // the only way anyone, human or not
   V2 move; float yaw = 0; bool sprint = false, crouch = false;
   int attack = 0;                           // 1 tap cut, 2 thrust, 3 steer
   V2 dir{-.7f, -.7f}, centre; float power = 1; V2 steer; float edgeErr = 0;
-  bool guard = false; V2 guardAt; bool kick = false, bash = false;
+  bool guard = false; V2 guardAt; bool kick = false, bash = false, climb = false;
 };
 struct Wound { int bone; Vec3 bind, nrm; float flow, area; bool artery; float t; };
 struct Swing { int type = 0, phase = 0; float t = 0, s = 0; V2 dir, centre, from; float power = 1, err = 0; bool hit = false; };
 
 struct Bot {
-  bool on = false; float skill = .5f, aggression = .5f; int target = -1; float wait = 0, circle = 1, plan = 0, guardT = 0; int combo = 0; bool passive = false, press = true; std::mt19937 rng{1};
+  bool on = false; float skill = .5f, aggression = .5f; int target = -1; float wait = 0, circle = 1, plan = 0, guardT = 0; int combo = 0; bool passive = false, press = true, led = false; /* led: someone else chooses who to fight */ std::mt19937 rng{1};
   struct Seen { V2 pos; V2 dir, centre; int phase, type; float s; bool down; float guard, guardY; }; std::deque<Seen> mem;
 };
 
@@ -45,7 +47,11 @@ struct Fighter {
   bool down = false, dead = false; float downT = 0, upT = 9, deadT = 0, t = 0, kickT = 9, bashT = 9, breathT = 0; std::string cause; int killer = -1;
   struct Foot { Vec3 pos, from, to; float t = 1, dur = .3f; } foot[2]; std::vector<Wound> wounds; Vec3 vel; float hits = 0; Quat lastEdge;
   float stuck = 0; V2 pLast; Vec3 dbgH{0, 0, 0}, wristR{0, 0, 0}, wristL{0, 0, 0}; Quat q0R{0, 0, 0, 1}, q0L{0, 0, 0, 1}; Vec3 hLast{0, 0, 0}; bool hasLast = false; Vec3 wantB{0, 0, 1}, wantE{1, 0, 0}; float steerLag = 0; V2 steerP; int lastPhase = 0; float swingHeat = 0, lastTouch = -9, lastE = 0;
+  int climb = 0, climbObj = -1, climbStep = 0; float climbT = 9, climbS = 0, climbY = 0, climbD = 0; Vec3 climbN{0, 0, 1}, climbP{0, 0, 0}; // 1 a wall, 2 a ladder, 3 going over the top
+  float gnd = -99, ladderT = -9, lastPush = -9, fell = -9; bool lame = false; /* gnd: the ground under the feet; lame: will not stand again tonight */ int pushedBy = -1;
 };
+struct Gate { std::string name; Vec3 at; int leaf[2] = {-1, -1}; int inward = -1; float bar = 0, barMax = 6500; bool barred = true; };
+struct Haul { int obj = -1, n = 0; Vec3 grip[6]; int man[6] = {-1, -1, -1, -1, -1, -1}; int mode = 0; Vec3 foot, top; float t = 0; bool back = false; float still = 0; }; // 0 carried or lying, 1 being raised, 2 standing
 struct Stats { int cuts = 0, slaps = 0, armor = 0, shield = 0, clash = 0, severed = 0; double maxSpeed = 0; };
 
 class World {
@@ -65,8 +71,15 @@ public:
   void remove(int obj); void clearAll(); int addPlace(std::unique_ptr<Model> m, Vec3 pos);
   void letFall(int man, bool weapon) { drop(*men[man], weapon); }
   Vec3 bladeTip(const Obj &w) const; Vec3 bladeBase(const Obj &w) const; Vec3 bladeEdge(const Obj &w) const;
+  // sieges
+  std::vector<Event> fresh; void say(int type, Vec3 p, float e, int a) { ev(type, p, Vec3::sZero(), e, a); } void gone(int man);
+  std::vector<Gate> gates; std::vector<Haul> hauls; std::function<void()> minds; float wet = 0;
+  float ray(Vec3 a, Vec3 d, Vec3 *n = nullptr) const; bool ends(const Obj &o, Vec3 &foot, Vec3 &top) const;
+  int addGate(int leaf, Vec3 mid, float w, int inward, const std::string &name); float gateOpen(int g) const; void unbar(int g, bool broken); bool rebar(int g); void hurtGate(int leaf, float E, Vec3 p); void swingGate(int g, float dir, float force);
+  int addLong(int model, int kind, Vec3 pos, Quat rot); void letGoWall(Fighter &f, bool lost);
   JPH::PhysicsSystem *ps = nullptr;
 private:
+  bool climb(Fighter &f); void stow(Fighter &f, bool away); void reach(Fighter &f, int up, Vec3 target, Vec3 pole, bool leg, float tq); void haul(); void shoveLadders(Fighter &f); void landed(Fighter &f, int bone, Vec3 p, float v);
   struct Impl; std::unique_ptr<Impl> im; std::mt19937 rng{180};
   Body *makeBody(const JPH::Shape *s, Vec3 p, Quat q, int layer, float mass, int group, const JPH::MassProperties *mp = nullptr);
   Ref<JPH::Constraint> joint(Obj &o, int c, Body *a, Vec3 ca, Body *b, Vec3 cb, bool limp);

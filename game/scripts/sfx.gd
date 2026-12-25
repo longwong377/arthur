@@ -11,10 +11,10 @@ var breath := AudioStreamPlayer.new()
 var flat := AudioStreamPlayer.new()
 var music := AudioStreamPlayer.new()
 var mood_mix := {"rain": 0.0, "wind": 0.0, "birds": 0.0, "fire": 0.5}
-const E := {SWING = 0, CLASH = 1, CUT = 2, SLAP = 3, ARMOR = 4, SHIELD = 5, STEP = 6, FALL = 7, DEATH = 8, SEVER = 9, BREAK = 10, THUMP = 11, KICK = 12, GETUP = 15, DROP = 16}
+const E := {SWING = 0, CLASH = 1, CUT = 2, SLAP = 3, ARMOR = 4, SHIELD = 5, STEP = 6, FALL = 7, DEATH = 8, SEVER = 9, BREAK = 10, THUMP = 11, KICK = 12, GETUP = 15, DROP = 16, GATE = 17, FIRE = 18, SHOUT = 19, BELL = 20}
 
 func _ready() -> void:
-	for n: String in ["swing0", "swing1", "swing2", "clash0", "clash1", "clash2", "clash3", "shield0", "shield1", "shield2", "armor0", "armor1", "armor2", "flesh0", "flesh1", "flesh2", "slap0", "slap1", "step_stone0", "step_stone1", "step_stone2", "step_stone3", "step_mud0", "step_mud1", "step_mud2", "fall", "break0", "break1", "sever", "heart", "breath", "tick", "rain", "wind", "fire", "birds", "horn_roman", "horn_north", "title"]:
+	for n: String in ["swing0", "swing1", "swing2", "clash0", "clash1", "clash2", "clash3", "shield0", "shield1", "shield2", "armor0", "armor1", "armor2", "flesh0", "flesh1", "flesh2", "slap0", "slap1", "step_stone0", "step_stone1", "step_stone2", "step_stone3", "step_mud0", "step_mud1", "step_mud2", "fall", "break0", "break1", "sever", "heart", "breath", "tick", "rain", "wind", "fire", "birds", "horn_roman", "horn_north", "title", "bell"]:
 		bank[n] = load("res://assets/sound/%s.wav" % n)
 	for i in 22:
 		var p := AudioStreamPlayer3D.new(); p.unit_size = 5.0; p.max_distance = 60; p.attenuation_filter_cutoff_hz = 9000; add_child(p); pool.append(p)
@@ -46,9 +46,17 @@ func hear(ev: Array, wet: float) -> void:
 			E.BREAK: at(any("break", 2), p, 1.0)
 			E.THUMP: if x > 2.0: at("step_stone1", p, clampf(-20.0 + x, -22, -4), 0.7)
 			E.KICK: at("fall", p, -2.0, 1.35)
+			E.GATE: at("break1", p, -6.0, 0.55); at("step_stone1", p, 0.0, 0.5)
+			E.FIRE: if x > 0.0: at("slap0", p, -4.0, 0.5)
+			E.BELL: bell_t = 14.0; bell_at = p
 			E.DROP: at("clash1", p, -14.0, 0.7)
 
+var bell_t := 0.0
+var bell_n := 0.0
+var bell_at := Vector3.ZERO
 func tick(delta: float, who: Dictionary, title: float) -> void:
+	bell_t -= delta; bell_n -= delta
+	if bell_t > 0 and bell_n < 0: bell_n = 0.62; at("bell", bell_at, 6.0)
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.0001, Settings.data.volume)))
 	for n: String in loops:
 		var g: float = mood_mix.get(n, 0.0); loops[n].volume_db = lerpf(loops[n].volume_db, linear_to_db(maxf(0.0001, g * 0.42)), 1.0 - pow(0.05, delta))

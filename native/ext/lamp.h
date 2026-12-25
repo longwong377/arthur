@@ -2,12 +2,13 @@
 #pragma once
 #include "../sim/bits.h"
 #include "../sim/build.h"
+#include "../sim/night.h"
 #include <godot_cpp/classes/array_mesh.hpp>
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/packed_vector4_array.hpp>
 class LampWorld : public godot::RefCounted { GDCLASS(LampWorld, godot::RefCounted)
-  std::unique_ptr<lamp::World> w; lamp::Bits bits; std::map<int, godot::Ref<godot::ArrayMesh>> bases; std::map<int, std::map<uint64_t, int>> blockIds; size_t evAt = 0, evBits = 0; float accum = 0, alpha = 1; int seen = 0; lamp::Vec3 wind{0, 0, 0};
+  std::unique_ptr<lamp::World> w; std::unique_ptr<lamp::Night> night; size_t saidAt = 0; lamp::Bits bits; std::map<int, godot::Ref<godot::ArrayMesh>> bases; std::map<int, std::map<uint64_t, int>> blockIds; size_t evAt = 0, evBits = 0; float accum = 0, alpha = 1; int seen = 0; lamp::Vec3 wind{0, 0, 0};
   godot::Ref<godot::ArrayMesh> toMesh(const lamp::MeshOut &m, const std::vector<int> *ids); const std::map<uint64_t, int> &ids(int model); int modelOf(int obj) const;
 protected: static void _bind_methods();
 public:
@@ -16,6 +17,7 @@ public:
   int spawn_man(int model, int side, const godot::Vector3 &pos, float yaw, int weapon, int shield, const godot::String &name); int spawn_prop(int model, const godot::Vector3 &pos, float yaw, bool rooted);
   void bot(int man, float skill, float aggression, int target); void bot_passive(int man, bool p); void bot_off(int man);
   void intent(int man, const godot::Dictionary &d);
+  int night_start(const godot::String &place, const godot::String &things, int placeObj, int seed, const godot::Dictionary &opts, const godot::Dictionary &people, const godot::Dictionary &props); godot::Dictionary night_state(); godot::String night_use(int man); void night_order(int man, int kind); int night_next(int man); bool night_take(int man); void night_stop(); void night_auto(); lamp::Vec3 G2(int man);
   int advance(float dt, float speed); void step(int n);
   godot::Dictionary man(int id); int men(); godot::Array new_objects(); godot::Dictionary object(int id); bool alive(int id);
   godot::Ref<godot::ArrayMesh> base_mesh(int obj, int lod); godot::Array dirty(int obj, int max); int dirty_count(int obj);

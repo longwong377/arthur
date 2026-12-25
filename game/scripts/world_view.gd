@@ -40,6 +40,10 @@ func _init(w: LampWorld) -> void:
 	mi.custom_aabb = AABB(Vector3(-40, -4, -40), Vector3(80, 30, 80)); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 
+func wipe() -> void: ## a new world is coming: forget the old one
+	for v: View in views.values(): v.root.queue_free()
+	views.clear()
+
 func thing_mat(cell: float) -> ShaderMaterial:
 	if not thing_mats.has(cell):
 		var m := ShaderMaterial.new(); m.shader = load("res://shaders/thing.gdshader"); m.set_shader_parameter("cell", cell); m.set_shader_parameter("fleck", 1.0 if cell > 0.03 else 0.0); thing_mats[cell] = m
@@ -57,7 +61,7 @@ func _add(id: int) -> void:
 				v.root.add_child(mi); v.lods.append(mi)
 			v.base = v.lods[0]; _range(v)
 	else:
-		v.mat = thing_mat(0.04 if v.kind == 4 else 0.01)
+		v.mat = thing_mat(snappedf(o.voxel, 0.01))
 		if v.kind != 4 and o.parent < 0: sim.touch_all(id)
 
 func _range(v: View) -> void:

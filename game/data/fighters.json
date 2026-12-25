@@ -3,5 +3,5 @@
  "briton": {"title": "Briton", "line": "Take back the valley. Eight days.", "model": "briton_warrior", "weapon": "longsword", "shield": "shield_north", "foe": "roman"},
  "auxiliary": {"title": "Auxiliary", "model": "roman_auxiliary", "weapon": "spatha", "shield": "shield_oval", "foe": "briton"},
  "hillwoman": {"title": "Hill fighter", "model": "briton_hillwoman", "weapon": "spear", "shield": "shield_north", "foe": "roman"},
- "names": {"roman": ["Gaius Valerius", "Marcus Atilius", "Titus Sabinus", "Lucius Fronto"], "briton": ["Cunomar", "Taran", "Brica", "Senna"]}
+ "names": {"roman": ["Gaius Valerius", "Marcus Atilius", "Titus Sabinus", "Lucius Fronto", "Quintus Naso", "Publius Cotta", "Decimus Rufus", "Aulus Varro", "Sextus Pansa", "Manius Crispus"], "briton": ["Cunomar", "Taran", "Brica", "Senna", "Vindex", "Drustic", "Lossio", "Galan", "Melia", "Argent", "Corio", "Nemeta"]}
 }

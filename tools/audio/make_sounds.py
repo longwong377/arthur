@@ -69,3 +69,6 @@ sc = {k: 146.83 * 2 ** (s / 12) for k, s in dict(D=0, E=2, F=3, G=5, A=7, B=8, C
 m = [(0, "D"), (1.5, "A"), (2.25, "d"), (3, "f"), (4.5, "e"), (6, "C"), (7.5, "G"), (8.25, "A"), (9, "F"), (12, "D"), (13.5, "A"), (14.25, "d"), (15, "g"), (16.5, "f"), (17.25, "e"), (18, "d"), (19.5, "C"), (20.25, "A"), (21, "D")]
 x = score([(a, sc[k], .5 + .2 * rng.random()) for a, k in m] + [(a, sc[k] / 2, .45) for a, k in [(0, "D"), (6, "C"), (9, "F"), (12, "D"), (18, "G"), (21, "D")]], 24., [(73.4, .5), (110., .28), (146.8, .16)]); x = yard(x, .3, 1.6)[:int(26 * SR)]; n = int(2 * SR); y = x[:int(24 * SR)].copy(); y[:n] += x[int(24 * SR):int(24 * SR) + n]; save("title", y, .6, False)
 print(sum(os.path.getsize(f"{OUT}/{f}") for f in os.listdir(OUT)) // 1024, "KB")
+# the alarm bell by the lamp: a small cast bell, struck hard, slightly out of true
+b = sum(a * np.sin(2 * np.pi * 612 * r * t_(2.6)) * np.exp(-t_(2.6) * k) for r, a, k in ((.5, .5, 1.3), (1, 1, 1.9), (1.004, .7, 1.7), (1.19, .6, 2.4), (1.5, .5, 3.1), (2.02, .55, 4.2), (2.67, .4, 6.5), (3.01, .3, 8), (4.2, .25, 13)))
+save("bell", yard(b + late(hp(rng.standard_normal(int(.03 * SR)), 2500) * np.exp(-t_(.03) * 160) * 1.6, 0, len(b)), .2, .8), .8)

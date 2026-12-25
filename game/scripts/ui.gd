@@ -17,6 +17,10 @@ var hurt_mat := ShaderMaterial.new()
 var page := VBoxContainer.new()
 var hint := Label.new()
 var hint_t := 0.0
+var prompt := Label.new() # what the hands could do here
+var voice := Label.new()  # what somebody near you is shouting
+var voice_t := 0.0
+var dark := ColorRect.new()
 var flame := Flame.new()
 var focus_to: Control
 var here := ""
@@ -39,6 +43,9 @@ func _ready() -> void:
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT); shade.mouse_filter = Control.MOUSE_FILTER_IGNORE; var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/shade.gdshader"); shade.material = sm; root.add_child(shade)
 	page.set_anchors_preset(Control.PRESET_LEFT_WIDE); page.offset_left = 96; page.offset_right = 860; page.offset_top = 40; page.offset_bottom = -40; page.alignment = BoxContainer.ALIGNMENT_CENTER; page.add_theme_constant_override("separation", 2); root.add_child(page)
 	hint.set_anchors_preset(Control.PRESET_BOTTOM_WIDE); hint.offset_top = -92; hint.offset_bottom = -34; hint.offset_left = 80; hint.offset_right = -80; hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _type(hint, body_font, 25, BONE); hint.modulate.a = 0; root.add_child(hint)
+	prompt.set_anchors_preset(Control.PRESET_CENTER_BOTTOM); prompt.offset_left = -400; prompt.offset_right = 400; prompt.offset_top = -168; prompt.offset_bottom = -124; prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _type(prompt, body_font, 24, BONE); prompt.modulate.a = 0; root.add_child(prompt)
+	voice.set_anchors_preset(Control.PRESET_CENTER_BOTTOM); voice.offset_left = -500; voice.offset_right = 500; voice.offset_top = -124; voice.offset_bottom = -88; voice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _type(voice, body_font, 25, Color(1.0, 0.86, 0.62)); voice.modulate.a = 0; root.add_child(voice)
+	dark.color = Color(0.02, 0.018, 0.025); dark.set_anchors_preset(Control.PRESET_FULL_RECT); dark.mouse_filter = Control.MOUSE_FILTER_IGNORE; dark.modulate.a = 0; root.add_child(dark)
 	flame.size = Vector2(27, 30); flame.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(flame)
 
 func _type(l: Control, f: Font, s: int, c: Color) -> void:
@@ -67,19 +74,25 @@ func done(keep := "") -> void: ## give the lamp to the first choice, or keep it 
 		if c is Button and keep != "" and c.text.begins_with(keep): focus_to = c
 	if focus_to: (func(f: Control) -> void: if is_instance_valid(f) and f.is_inside_tree(): f.grab_focus()).call_deferred(focus_to)
 
+func hear(who: String, words_: String) -> void: voice.text = "%s:  %s" % [who, words_]; voice_t = 2.4 + words_.length() * 0.05
+
 func say(t: String, secs := 5.0) -> void: hint.text = t; hint_t = secs
 
 func title_page(o: Dictionary, keep := "") -> void:
 	clear("title")
 	var l := words("LAST LAMP\nNORTH", 92, BONE, title_font); l.add_theme_constant_override("line_spacing", -18); l.add_theme_constant_override("outline_size", 12)
 	words("The Wall, AD 180. Eight days.", 25, DIM); gap(26)
-	choice("Hold the yard as a Roman", "roman", 33); choice("Break it as a Briton", "briton", 33); gap(14)
-	choice("Sky:  " + o.mood, "mood", 25); choice("Against:  " + o.foes, "foes", 25); choice("They are:  " + o.skill, "skill", 25); choice("Controls:  " + o.scheme, "scheme", 25); gap(14)
+	choice("The night: hold the fort", "night_roman", 33); choice("The night: take the fort", "night_briton", 33); gap(6)
+	choice("The yard: a fight, as a Roman", "roman", 25); choice("The yard: a fight, as a Briton", "briton", 25); gap(12)
+	choice("Sky:  " + o.mood, "mood", 25); choice("In the yard, against:  " + o.foes, "foes", 25); choice("They are:  " + o.skill, "skill", 25); choice("Controls:  " + o.scheme, "scheme", 25); gap(14)
 	choice("Settings", "settings", 25); if not OS.has_feature("web"): choice("Leave", "quit", 25)
 	gap(10); words(o.how, 20, DIM); done(keep)
 
+func end_night(won: bool, head: String, why: String, tally: String) -> void:
+	clear("end"); words(head, 74, BONE if won else Color(0.93, 0.62, 0.50), title_font); words(why, 27, BONE); gap(4); words(tally, 21, DIM); gap(20); choice("Another night", "again", 33); choice("Back to the gate", "title", 27); done()
+
 func pause_page() -> void:
-	clear("pause"); words("Held breath", 58, BONE, title_font); gap(12); choice("Go on", "resume"); choice("Start this fight again", "again"); choice("Settings", "settings"); choice("Back to the gate", "title"); done()
+	clear("pause"); words("Held breath", 58, BONE, title_font); gap(12); choice("Go on", "resume"); choice("Start again", "again"); choice("Settings", "settings"); choice("Back to the gate", "title"); done()
 
 func settings_page(keep := "") -> void:
 	clear("settings"); var d := Settings.data
@@ -99,6 +112,7 @@ func note_page(send: Callable) -> void:
 func tick(delta: float, who: Dictionary) -> void:
 	var f := get_viewport().gui_get_focus_owner(); flame.visible = page.visible and f is Button
 	if flame.visible: flame.position = flame.position.lerp(f.global_position + Vector2(6, f.size.y * 0.5 - 20), 1.0 - pow(0.00001, delta))
+	voice_t -= delta; voice.modulate.a = move_toward(voice.modulate.a, 1.0 if voice_t > 0 and not page.visible else 0.0, delta * 5.0); prompt.modulate.a = move_toward(prompt.modulate.a, 1.0 if prompt.text != "" and not page.visible and Settings.data.hints else 0.0, delta * 6.0)
 	hint_t -= delta; hint.modulate.a = move_toward(hint.modulate.a, 1.0 if hint_t > 0 and Settings.data.hints else 0.0, delta * 2.5)
 	var h := 0.0; var g := 0.0
 	if not who.is_empty(): h = clampf((1.0 - who.blood) * 1.5, 0, 1); g = clampf(1.0 - who.breath * 1.8, 0, 1)

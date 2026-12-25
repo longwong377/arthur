@@ -2,6 +2,8 @@ class_name Hero
 extends Node3D
 ## The player's hands and eyes. Turns input into the same intent a bot gives; never touches the outcome.
 
+signal asked(what: String) ## use, or an order: things only the night can answer
+
 var sim: LampWorld
 var id := -1
 var foe := -1
@@ -29,6 +31,8 @@ var info := {}
 var pad_blade := false
 var touch_move := Vector2.ZERO
 var last := {}
+var climbing := false
+var climb_t := 0.0
 
 func _init(w: LampWorld) -> void:
 	sim = w; conf = Assets.json("data/controls.json")
@@ -46,7 +50,7 @@ func down(k: String) -> bool:
 func hush() -> void: deaf = Time.get_ticks_msec() + 250; wild = 2
 
 func take(man: int, against: int) -> void:
-	hush(); id = man; foe = against; info = sim.man(id); yaw = info.yaw; pitch = -0.10; queue = {}; holding = false; look = info.chest; orbit = 0; guard_at = Vector2(-0.35, 0)
+	hush(); id = man; foe = against; info = sim.man(id); yaw = info.yaw; pitch = -0.10; queue = {}; holding = false; climbing = false; look = info.chest; orbit = 0; guard_at = Vector2(-0.35, 0)
 
 func _unhandled_input(e: InputEvent) -> void:
 	if not active or id < 0: return
@@ -67,11 +71,25 @@ func _unhandled_input(e: InputEvent) -> void:
 			else: _release(s)
 		elif e.button_index == MOUSE_BUTTON_MIDDLE and e.pressed: thrust()
 		elif e.button_index == MOUSE_BUTTON_RIGHT and e.pressed: guard_at = Vector2(-0.30, 0.05)
+	elif e is InputEventJoypadButton and e.pressed:
+		match e.button_index:
+			JOY_BUTTON_A: climbing = not climbing; climb_t = 0.0
+			JOY_BUTTON_Y: asked.emit("use")
+			JOY_BUTTON_DPAD_UP: asked.emit("2")
+			JOY_BUTTON_DPAD_DOWN: asked.emit("3")
+			JOY_BUTTON_DPAD_LEFT: asked.emit("0")
+			JOY_BUTTON_DPAD_RIGHT: asked.emit("1")
 	elif e is InputEventKey and e.pressed and not e.echo:
 		var c: int = e.physical_keycode
 		if c in keys.thrust: thrust()
 		elif c in keys.kick: queue = {"kick": true}
 		elif c in keys.bash: queue = {"bash": true}
+		elif c in keys.climb: climbing = not climbing; climb_t = 0.0
+		elif c in keys.use: asked.emit("use")
+		elif c in keys.order_follow: asked.emit("1")
+		elif c in keys.order_attack: asked.emit("2")
+		elif c in keys.order_hold: asked.emit("0")
+		elif c in keys.order_back: asked.emit("3")
 		elif c in keys.view: Settings.data.first_person = not Settings.data.first_person
 
 func _release(s: String) -> void:
@@ -107,6 +125,8 @@ func intent(delta: float) -> Dictionary:
 	if holding and s == "steered" and held >= 0.17: d["attack"] = 3; d["steer"] = steer; d["centre"] = Vector2(0, height())
 	if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT): d["guard"] = true; d["guard_at"] = guard_at
 	_pad(d, delta, r)
+	if climbing: # hold on until the hands are free again, or nothing was there to hold
+		climb_t += delta; d["climb"] = true; if climb_t > 0.7 and not info.get("climb", false): climbing = false
 	d.merge(queue, true); queue = {}
 	if s == "simple" and foe >= 0 and not sim.man(foe).dead:
 		var t: Vector3 = sim.man(foe).pos - Vector3(info.pos); if t.length() < 6: yaw = lerp_angle(yaw, atan2(t.x, t.z), 1.0 - pow(0.12, delta)); pitch = lerpf(pitch, -0.10, 1.0 - pow(0.4, delta))
@@ -129,6 +149,7 @@ func _pad(d: Dictionary, delta: float, _r: Vector2) -> void:
 	if Input.is_joy_button_pressed(0, JOY_BUTTON_B): d["kick"] = true
 	if Input.is_joy_button_pressed(0, JOY_BUTTON_X): d["bash"] = true
 	if Input.is_joy_button_pressed(0, JOY_BUTTON_LEFT_STICK): d["sprint"] = true
+	if Input.is_joy_button_pressed(0, JOY_BUTTON_RIGHT_STICK): d["crouch"] = true
 
 func see(delta: float) -> void: ## put the camera where it can watch both people
 	if id < 0: return

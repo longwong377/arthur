@@ -28,6 +28,13 @@ var tcam := Camera3D.new()
 var low := false
 var rng := RandomNumberGenerator.new()
 var dev: Node
+var night := false ## a whole night at the fort, not a fight in the yard
+var ns := {}
+var heir := -1
+var gone_t := 0.0
+var told := {}
+var wait_t := -1.0
+var busy := false
 const SKILL := [["new to it", 0.12], ["steady", 0.5], ["hardened", 0.92]]
 
 func _ready() -> void:
@@ -36,13 +43,17 @@ func _ready() -> void:
 	if OS.get_environment("SEED") != "": rng.seed = int(OS.get_environment("SEED"))
 	if OS.get_environment("MOOD") != "": mood = OS.get_environment("MOOD")
 	look = Look.new(); add_child(look); cast = Assets.json("data/fighters.json"); sim.load_materials(Assets.text("data/materials.json"))
-	add_child(place); place.build(sim, "yard", low)
+	_raise("yard")
 	moods = Moods.new(low); add_child(moods); view = WorldView.new(sim); add_child(view)
-	hero = Hero.new(sim); add_child(hero); add_child(sfx); add_child(ui); ui.picked.connect(_picked)
+	hero = Hero.new(sim); add_child(hero); hero.asked.connect(_asked); add_child(sfx); add_child(ui); ui.picked.connect(_picked)
 	tcam.fov = 46; tcam.near = 0.06; tcam.far = 700; add_child(tcam); var q: MeshInstance3D = hero.cam.get_child(0).duplicate(); tcam.add_child(q)
 	look.changed.connect(func() -> void: place.quality(look.q))
 	look.wear(hero.cam); look.wear(tcam); tcam.make_current(); set_mood(mood); picture(); view.settle(); go_title()
 	if OS.get_environment("DEV") != "": dev = load("res://scripts/dev.gd").new(); dev.main = self; add_child(dev)
+
+func _raise(what: String) -> void: ## a fresh place in a fresh world
+	if place.name_id != "": sim.reset(); view.wipe(); remove_child(place); place.queue_free(); place = Place.new(); sim.load_materials(Assets.text("data/materials.json"))
+	add_child(place); place.build(sim, what, low)
 
 func picture() -> void: ## quality and film settings reach everything from here
 	look.apply(look.pick(), moods, get_viewport()); place.quality(look.q); view.detail(look.q.get("near", 1.0)); moods.apply(mood, place); RenderingServer.global_shader_parameter_set("bands", Settings.data.bands); place.reflect()
@@ -59,6 +70,8 @@ func spawn(who: String, s: int, at: Vector3, yaw: float, i: int) -> int:
 	var c: Dictionary = cast[who]; var id := sim.spawn_man(Assets.model(sim, place.models, c.model), s, at, yaw, Assets.model(sim, place.models, c.weapon), Assets.model(sim, place.models, c.shield), name_for(who, i)); men.append(id); return id
 
 func go_title(keep := "") -> void:
+	night = false; ns = {}; ui.prompt.text = ""
+	if place.name_id != "yard": _raise("yard"); picture()
 	state = TITLE; paused = false; hero.active = false; hero.id = -1; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; tcam.make_current(); _spar()
 	_title(keep)
 
@@ -71,7 +84,8 @@ func _spar() -> void: ## two strangers fight behind the title
 	sim.bot(a, 0.75, 0.7, b); sim.bot(b, 0.75, 0.7, a); view.settle()
 
 func start(who: String) -> void:
-	side = who; place.dress(); men.clear(); log_.clear(); trail.clear(); over_t = -1; clock = 0; speed = 1; paused = false; state = FIGHT
+	night = false; ns = {}; side = who; if place.name_id != "yard": _raise("yard"); picture()
+	place.dress(); men.clear(); log_.clear(); trail.clear(); over_t = -1; clock = 0; speed = 1; paused = false; state = FIGHT
 	var st: Array = place.plan.meta.start; var me := spawn(who, 0 if who == "roman" else 1, Vector3(st[0][0], 0, st[0][1]), st[0][2], 0); var k := rng.randi()
 	for i in foes:
 		var kind: String = (["briton", "hillwoman"] if who == "roman" else ["roman", "auxiliary"])[(k + i) % 2]
@@ -79,12 +93,65 @@ func start(who: String) -> void:
 	view.sync(0); view.settle(); hero.take(me, men[1]); hero.active = true; hero.cam.make_current(); hero.see(1.0); ui.clear(""); if DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	sim.set_gore([0.0, 0.45, 1.0][Settings.data.gore]); sfx.ui("horn_north" if who == "roman" else "horn_roman", -11); ui.say(hero.conf.schemes[Settings.data.scheme].how, 7.0)
 
+func start_night(who: String) -> void: ## the whole of it: watch, alarm, walls, gate, fear, dawn
+	if busy: return
+	busy = true; ui.clear(""); ui.dark.modulate.a = 1.0; ui.say("The lamp is lit. Night comes down on the Wall." if who == "roman" else "Dark. No talking now.", 6.0); ui.hint.modulate.a = 1.0
+	for i in 3: await get_tree().process_frame
+	if mood == "summer_noon" or mood == "frost_dawn": mood = "storm_night"
+	side = who; night = true; _raise("fort"); picture(); men.clear(); place.dress(); log_.clear(); trail.clear(); over_t = -1; clock = 0; speed = 1; paused = false; heir = -1; told = {}; gone_t = 0
+	var people := {}
+	for k: String in ["roman", "auxiliary", "briton", "hillwoman"]: var c: Dictionary = cast[k]; people[k] = [Assets.model(sim, place.models, c.model), Assets.model(sim, place.models, c.weapon), Assets.model(sim, place.models, c.shield), cast.names["roman" if k in ["roman", "auxiliary"] else "briton"]]
+	var k: float = SKILL[Settings.data.skill][1]; var foe_skill := lerpf(0.3, 0.75, k); var pal := 0.55; var m: Dictionary = moods.now
+	var me := sim.night_start(Assets.text("data/places/fort.json"), Assets.text("data/siege.json"), place.ground, rng.randi() & 0x7fffffff, {"side": 0 if who == "roman" else 1, "roman_skill": pal if who == "roman" else foe_skill, "briton_skill": foe_skill if who == "roman" else pal, "moon": m.get("moon", 0.1), "wet": m.wet}, people, {"brazier": Assets.model(sim, place.models, "brazier")})
+	for i in sim.men(): men.append(i)
+	view.sync(0); view.settle(); hero.take(me, -1); hero.active = true; hero.cam.make_current(); hero.see(1.0); state = FIGHT; ns = sim.night_state()
+	sim.set_gore([0.0, 0.45, 1.0][Settings.data.gore]); if DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	sfx.ui("horn_roman" if who == "roman" else "horn_north", -16); busy = false
+	ui.say("You command six. Two are asleep. Keep the lamp burning until dawn.\n1 with me   2 at them   3 hold   4 fall back      F use   Space climb" if who == "roman" else "You lead eight. Two ladders, a ram, and the dark. Stay low: the watch has eyes.\n1 with me   2 attack now   3 wait   4 fall back      F take hold, use   Space climb   Ctrl low", 12.0)
+
+func _asked(what: String) -> void:
+	if not night or paused or state != FIGHT: return
+	if what == "use":
+		if heir >= 0: _carry_on(); return
+		var did := sim.night_use(hero.id); if did != "": log_.append("%6.2f  you: %s" % [clock, did])
+	elif not sim.man(hero.id).dead: sim.night_order(hero.id, int(what))
+
+func _carry_on() -> void: ## you died; the night did not. Someone else has your place now
+	if heir < 0 or not sim.night_take(heir): return
+	hero.take(heir, -1); hero.active = true; ui.say("You are %s now." % sim.man(heir).name, 4.0); heir = -1; gone_t = 0; ui.prompt.text = ""
+
+func _watch(delta: float) -> void: ## everything the night tells us, once a frame
+	ns = sim.night_state(); if ns.is_empty(): return
+	place.burning(ns.flames, ns.lamp); var me := sim.man(hero.id); var here: Vector3 = hero.cam.global_position
+	for s: Array in ns.said:
+		var m := sim.man(s[0]); log_.append("%6.2f  %s: %s" % [clock, m.name, s[1]])
+		if s[0] != hero.id and Vector3(m.pos).distance_to(here) < 26.0: ui.hear(m.name if m.side == (0 if side == "roman" else 1) else ("a Briton" if side == "roman" else "a Roman"), s[1])
+	if not told.has("lamp") and not ns.lamp: told.lamp = 1; ui.say("The lamp is out." if side == "roman" else "Their lamp is out!", 4.0)
+	if ns.lamp and told.has("lamp"): told.erase("lamp")
+	if not told.has("alarm") and ns.alarm: told.alarm = 1; if side == "briton": ui.say("They have seen us.", 3.0)
+	var out_: bool = me.dead or me.lame; ui.prompt.text = ""
+	if over_t >= 0: return
+	if out_:
+		gone_t += delta; hero.active = false if me.dead else hero.active; heir = sim.night_next(hero.id) if gone_t > 1.6 else -1
+		if heir >= 0: ui.prompt.text = "F   carry on as %s" % sim.man(heir).name
+	elif String(ns.use) != "": ui.prompt.text = "F   " + ns.use
+	if ns.result != 0: over_t = 0.0
+
+func _end_night() -> void:
+	state = OVER; hero.active = false; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; var won: bool = (ns.result == 1) == (side == "roman"); var r: int = 0 if side == "roman" else 1; ui.prompt.text = ""
+	if ns.result == 1 and ns.t > ns.length: ui.dark.modulate.a = 1.0; set_mood("frost_dawn")
+	var head := ("The lamp still burns" if ns.lamp else "You held, in the dark") if won and r == 0 else "The fort is yours" if won else "The lamp is out" if r == 0 else "They held"
+	ui.end_night(won, head, ns.why, "Romans: %d dead, %d fled, %d cannot stand.  Britons: %d dead, %d fled, %d cannot stand.\nTheir plan was: %s.  %d minutes %d seconds." % [ns.dead[0], ns.fled[0], ns.lame[0], ns.dead[1], ns.fled[1], ns.lame[1], ns.plan, int(ns.t) / 60, int(ns.t) % 60])
+
 func _picked(w: String) -> void:
 	if w == "_tick": sfx.ui("tick", -20); return
 	sfx.ui("tick", -10); var d := Settings.data
 	match w:
 		"roman", "briton": start(w)
-		"again": start(side)
+		"night_roman", "night_briton": start_night(w.trim_prefix("night_"))
+		"again":
+			if ns.is_empty(): start(side)
+			else: start_night(side)
 		"title": go_title()
 		"mood": var k: Array = moods.all.keys(); set_mood(k[(k.find(mood) + 1) % k.size()]); _title("Sky")
 		"foes": foes = foes % 3 + 1; _title("Against")
@@ -114,7 +181,7 @@ func _picked(w: String) -> void:
 
 func pause(on: bool) -> void:
 	if state != FIGHT: return
-	paused = on; hero.active = not on; hero.holding = false
+	paused = on; hero.active = not on and not (night and sim.man(hero.id).dead); hero.holding = false
 	if on: ui.pause_page(); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	else: ui.clear(""); hero.hush(); Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -123,6 +190,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e.physical_keycode == KEY_ESCAPE:
 			if state == FIGHT: pause(not paused)
 			elif ui.here == "settings": _picked("back")
+		elif e.physical_keycode in hero.keys.use and night and heir >= 0 and not hero.active and state == FIGHT and not paused: _carry_on()
 		elif e.physical_keycode in hero.keys.feedback and state == FIGHT and not paused: feedback()
 		elif e.physical_keycode in hero.keys.slow and state == FIGHT and not paused and over_t < 0: speed = 1.0 if speed < 1.0 else 0.35; ui.say("Slow practice. T again for full speed." if speed < 1.0 else "Full speed.", 2.5)
 		elif e.physical_keycode in hero.keys.mood and state == FIGHT and not paused: var all := moods.all.keys(); set_mood(all[(all.find(mood) + 1) % all.size()]); ui.say(moods.now.title, 2.5)
@@ -133,8 +201,10 @@ func _unhandled_input(e: InputEvent) -> void:
 func _process(delta: float) -> void:
 	delta = minf(delta, 0.1); clock += delta; sky_t += delta; RenderingServer.global_shader_parameter_set("clock", sky_t)
 	if not paused:
-		if state == FIGHT and hero.active: sim.intent(hero.id, hero.intent(delta))
+		if state == FIGHT and hero.active and hero.id >= 0: sim.intent(hero.id, hero.intent(delta))
 		sim.advance(delta, speed); hear(sim.events())
+	if night and state != TITLE and not paused: _watch(delta)
+	if not busy: ui.dark.modulate.a = move_toward(ui.dark.modulate.a, 0.0, delta * 0.8)
 	view.sync(delta); place.tick(delta, moods.now.fire)
 	var me := {}
 	if state != TITLE: hero.see(delta); me = hero.info; moods.follow(hero.cam.global_position)
@@ -171,9 +241,16 @@ func describe(e: Array) -> String:
 		10: return "something breaks"
 		12: return who(a) + " kicks"
 		15: return who(a) + " gets up"
+		17: return "the gate " + ("is unbarred" if e[3] > 0.7 else "is barred")
+		20: return who(a) + " rings the bell"
+		21: return who(a) + " has fled"
 	return ""
 
 func _referee(delta: float) -> void:
+	if night:
+		if over_t >= 0 and state == FIGHT:
+			over_t += delta; if over_t > 3.0: _end_night()
+		return
 	if over_t < 0:
 		var mine := 0; var theirs := 0; var s0: int = sim.man(men[0]).side
 		for i in men:
@@ -202,7 +279,7 @@ func _remember(delta: float) -> void:
 	trail_t -= delta; if trail_t > 0 or state != FIGHT: return
 	trail_t = 0.1; var r := {"t": snappedf(clock, 0.01), "intent": var_to_str(hero.last)}
 	for i in men: var m := sim.man(i); r[str(i)] = {"pos": var_to_str(m.pos), "yaw": m.yaw, "phase": m.phase, "p": var_to_str(m.p), "blood": m.blood, "breath": m.breath, "balance": m.balance, "down": m.down, "dead": m.dead}
-	trail.append(r); if trail.size() > 100: trail.pop_front()
+	trail.append(r); if trail.size() > (40 if night else 100): trail.pop_front()
 
 func feedback() -> void:
 	await RenderingServer.frame_post_draw

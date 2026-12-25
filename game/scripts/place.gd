@@ -10,17 +10,25 @@ var fires: Array[Dictionary] = []
 var mats := {}
 var low := false
 var jump_t := 0.0
+var name_id := ""
+var land := {"x": 14.0, "z0": -14.0, "z1": 15.0, "wall_x": 12.0, "wall_z": 10.0, "hole": [-11.8, 11.0, -11.0, 11.0], "grass": [-11.8, 11.8, -11.0, 9.0]} # where the made ground ends and the hills begin
+var spare: Array[Dictionary] = [] # flames waiting for a roof to burn
+var lamp := {}
 var probe := ReflectionProbe.new()
 var grass_mm: Array[MultiMesh] = []
 var tree_mm: Array[MultiMesh] = []
 
 func build(w: LampWorld, name_: String, low_: bool) -> void:
-	sim = w; low = low_
+	sim = w; low = low_; name_id = name_
 	var txt := Assets.text("data/places/%s.json" % name_)
-	plan = JSON.parse_string(txt)
+	plan = JSON.parse_string(txt); land.merge(plan.meta.get("land", {}), true)
 	ground = sim.build_place(txt, Vector3.ZERO)
 	sim.ground(60)
 	for p: Array in plan.meta.fires: _fire(Vector3(p[1], 0.86, p[2]), 1.0)
+	for p: Array in plan.meta.get("torches", []): _fire(Vector3(p[0], p[1], p[2]), 0.8)
+	if plan.meta.has("lamp"):
+		var l: Array = plan.meta.lamp; lamp = _fire(Vector3(l[0], l[1] + 0.86, l[2]), 1.25)
+		for i in 26: var f := _fire(Vector3(0, -50, 0), 1.9, i < 5); _show(f, false); spare.append(f)
 	_land(); _trees(); _grass(); _banners()
 	probe.position = Vector3(0, 2.4, -0.5); probe.size = Vector3(25.0, 11.0, 24.0); probe.origin_offset = Vector3(0, -0.4, 0); probe.box_projection = true; probe.ambient_mode = ReflectionProbe.AMBIENT_ENVIRONMENT; probe.max_distance = 220.0; probe.blend_distance = 1.5; probe.update_mode = ReflectionProbe.UPDATE_ONCE; probe.cull_mask = 1; add_child(probe)
 
@@ -31,7 +39,7 @@ func dress() -> void: ## clear the yard and set everything loose back in its pla
 	for p: Array in plan.meta.fires: sim.spawn_prop(Assets.model(sim, models, p[0]), Vector3(p[1], 0, p[2]), 0.0, true)
 
 func quality(q: Dictionary) -> void:
-	for i in fires.size(): fires[i].light.shadow_enabled = i < int(q.fire_shadows)
+	for i in fires.size(): fires[i].light.shadow_enabled = i < int(q.fire_shadows) or fires[i] == lamp and int(q.fire_shadows) > 0
 	for g in grass_mm: g.visible_instance_count = int(g.instance_count * minf(1.0, q.grass / 1.4))
 	for t in tree_mm: t.visible_instance_count = int(t.instance_count * q.trees)
 	probe.visible = q.probe # OFF everywhere for now: its captured image runs away to infinity in summer_noon and frost_dawn. Open bug, see Docs/PROGRESS.md
@@ -45,8 +53,20 @@ func _mat(shader: String, params := {}) -> ShaderMaterial:
 	for k: String in params: m.set_shader_parameter(k, params[k])
 	return m
 
-func _fire(at: Vector3, size: float) -> void:
-	var f := {}
+func _show(f: Dictionary, on: bool) -> void:
+	f.on = on; f.flame.visible = on; f.smoke.visible = on; if f.light: f.light.visible = on
+
+func burning(at: PackedVector3Array, lamp_lit: bool) -> void: ## the simulation says what burns; this only draws it
+	if not lamp.is_empty() and lamp.on != lamp_lit: _show(lamp, lamp_lit)
+	for i in spare.size():
+		var f := spare[i]; var on := i < at.size()
+		if on:
+			var p := at[i * at.size() / mini(spare.size(), at.size()) if at.size() > spare.size() else i]
+			if f.at.distance_squared_to(p) > 0.01: f.at = p; f.flame.position = p; f.smoke.position = p; if f.light: f.light.position = p + Vector3(0, 0.9, 0)
+		if f.on != on: _show(f, on)
+
+func _fire(at: Vector3, size: float, lit := true) -> Dictionary:
+	var f := {"on": true, "light": null}
 	var cube := BoxMesh.new(); cube.size = Vector3.ONE; var puff := QuadMesh.new(); puff.size = Vector2.ONE
 	for s in 2:
 		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = cube if s == 0 else puff; mm.instance_count = [64, 20][s]
@@ -55,11 +75,13 @@ func _fire(at: Vector3, size: float) -> void:
 		n.custom_aabb = AABB(Vector3(-1, -0.2, -1), Vector3(2, 4, 2)); n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		n.material_override = _mat(["fire", "smoke"][s], {"height": [1.15, 2.8][s] * size, "width": [0.27, 0.16][s] * size}); n.set_instance_shader_parameter("seed", at.x * 0.37 + at.z)
 		add_child(n); f[["flame", "smoke"][s]] = n
+	f.at = at; f.seed = randf() * 10
+	if not lit: return f
 	var l := OmniLight3D.new(); l.position = at + Vector3(0, 0.55, 0); l.light_color = Color(1.0, 0.56, 0.22); l.omni_range = 14.0; l.omni_attenuation = 1.9; l.light_size = 0.12; l.light_specular = 1.0; l.shadow_bias = 0.04; l.omni_shadow_mode = OmniLight3D.SHADOW_CUBE if not low else OmniLight3D.SHADOW_DUAL_PARABOLOID; l.shadow_enabled = not low; l.light_volumetric_fog_energy = 0.8; l.light_color = Color(1.0, 0.60, 0.28)
-	add_child(l); f.light = l; f.at = at; f.seed = randf() * 10; fires.append(f)
+	add_child(l); f.light = l; fires.append(f); return f
 
-static func hill(x: float, z: float, n: FastNoiseLite) -> float:
-	var d := maxf(absf(x) - 14.0, maxf(z - 15.0, -z - 14.0))
+func hill(x: float, z: float, n: FastNoiseLite) -> float:
+	var d := maxf(absf(x) - land.x, maxf(z - land.z1, land.z0 - z))
 	var k := smoothstep(0.0, 26.0, d)
 	var far := smoothstep(30.0, 190.0, d)
 	var h := -2.2 * k + n.get_noise_2d(x * 0.6, z * 0.6) * 5.0 * k + (n.get_noise_2d(x * 0.18 + 90, z * 0.18) * 0.5 + 0.42) * 44.0 * far
@@ -76,7 +98,7 @@ func _land() -> void:
 			var e := 1.5; nn.append(Vector3(hill(p.x - e, p.z, n) - hill(p.x + e, p.z, n), 2 * e, hill(p.x, p.z - e, n) - hill(p.x, p.z + e, n)).normalized())
 			var t := n.get_noise_2d(p.x * 1.7, p.z * 1.7) * 0.5 + 0.5; var g := Color(0.27, 0.38, 0.16).lerp(Color(0.42, 0.52, 0.22), t).lerp(Color(0.40, 0.33, 0.26), smoothstep(8.0, 30.0, p.y) * 0.8); g.a = 1.0
 			col.append(g); uv.append(Vector2(26.03, 0))
-			if i < c - 1 and j < c - 1 and not (absf(xs[i] + 0.8) < 11.0 and absf(xs[i + 1]) < 11.0 and absf(xs[j]) < 11.0 and absf(xs[j + 1]) < 11.0):
+			if i < c - 1 and j < c - 1 and not (xs[i] > land.hole[0] and xs[i + 1] < land.hole[1] and xs[j] > land.hole[2] and xs[j + 1] < land.hole[3]):
 				var a := j * c + i; idx.append_array([a, a + 1, a + c + 1, a, a + c + 1, a + c])
 	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_NORMAL] = nn; arr[Mesh.ARRAY_COLOR] = col; arr[Mesh.ARRAY_TEX_UV] = uv; arr[Mesh.ARRAY_INDEX] = idx
 	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
@@ -87,7 +109,7 @@ func _land() -> void:
 	var tower := sim.make_mesh(JSON.stringify({"name": "tw", "voxel": 0.12, "bounds": [[-3, -6, -3], [3, 11, 3]], "ramps": {"mortar": ramps.mortar, "grey": ramps.grey, "cap": ramps.cap, "wood_dark": plan.ramps.wood_dark, "tile": plan.ramps.tile}, "build": [{"op": "stone", "at": [-2.2, -6, -2.2], "size": [4.4, 12.4, 4.4], "ramp": "grey", "course": 0.36, "stone": 0.84}, {"op": "stone", "at": [-2.4, 5.6, -2.4], "size": [4.8, 0.36, 4.8], "ramp": "cap", "course": 0.36, "stone": 0.84}, {"op": "cut", "at": [-0.4, 3.4, -2.6], "size": [0.6, 1.2, 0.9]}, {"op": "wood", "at": [-2.0, 6.4, -2.0], "size": [0.24, 1.8, 0.24], "ramp": "wood_dark", "axis": "y"}, {"op": "wood", "at": [1.76, 6.4, -2.0], "size": [0.24, 1.8, 0.24], "ramp": "wood_dark", "axis": "y"}, {"op": "wood", "at": [-2.0, 6.4, 1.76], "size": [0.24, 1.8, 0.24], "ramp": "wood_dark", "axis": "y"}, {"op": "wood", "at": [1.76, 6.4, 1.76], "size": [0.24, 1.8, 0.24], "ramp": "wood_dark", "axis": "y"}, {"op": "roof", "at": [-2.9, 7.9, -2.9], "size": [5.8, 2.0, 5.8], "kind": "hip", "ramp": "tile", "thick": 0.24, "row": 0.42, "tile": 0.48}]}))
 	mats.far = _mat("thing", {"cell": 0.12, "fleck": 1.0})
 	for side: float in [-1.0, 1.0]:
-		var p := Vector2(12.0 * side, 10.0); var ang := 0.0
+		var p := Vector2(land.wall_x * side, land.wall_z); var ang := 0.0
 		for i in 17:
 			ang = lerpf(ang, 0.32 + sin(i * 0.7 + side) * 0.35, 0.3)
 			var q := p + Vector2(cos(ang) * side, sin(ang)) * 11.6
@@ -108,7 +130,7 @@ func _trees() -> void:
 	var spots := [[], [], [], [], [], []]
 	for i in 2400:
 		var a := rng.randf() * TAU; var r := 24.0 + pow(rng.randf(), 1.5) * 200.0; var p := Vector3(cos(a) * r, 0, sin(a) * r)
-		if absf(p.z - 12) < 9 and absf(p.x) < 60: continue
+		if absf(p.z - 12) < 9 + (land.z1 - 15.0) * 0.8 and absf(p.x) < 60: continue
 		if n.get_noise_2d(p.x * 0.9 + 40, p.z * 0.9) < 0.02 + (0.12 if r < 60 else 0.0): continue
 		p.y = hill(p.x, p.z, n) - 0.2
 		if p.y > 24: continue
@@ -130,8 +152,8 @@ func _grass() -> void:
 			var up := Vector3(0, u * tall, 0); var q := [p - ax, p + ax, p + ax + up, p - ax + up]
 			for i: int in [0, 1, 2, 0, 2, 3]: st.set_color(c); st.set_normal(Vector3.UP); st.add_vertex(q[i])
 	var mesh := st.commit(); var cells := {}; mats.grass = _mat("grass")
-	for i in (4200 if low else 15000):
-		var p := Vector3(rng.randf_range(-11.8, 11.8), 0.4, rng.randf_range(-11.0, 9.0)); var g := sim.probe(ground, p)
+	for i in int((4200 if low else 15000) * (land.grass[1] - land.grass[0]) * (land.grass[3] - land.grass[2]) / 472.0):
+		var p := Vector3(rng.randf_range(land.grass[0], land.grass[1]), 0.4, rng.randf_range(land.grass[2], land.grass[3])); var g := sim.probe(ground, p)
 		if not g.begins_with("grass"): continue
 		var c := Vector2i(floori(p.x / 6.0), floori(p.z / 6.0))
 		if not cells.has(c): cells[c] = []
@@ -143,9 +165,9 @@ func _grass() -> void:
 
 func _banners() -> void:
 	mats.banner = _mat("banner")
-	for b: Array in [[Vector3(-3.4, 3.7, 9.06), 0.0], [Vector3(3.4, 3.7, 9.06), 0.0], [Vector3(6.6, 4.9, 8.16), 0.0]]:
+	for b: Array in plan.meta.get("banners", [[-3.4, 3.7, 9.06], [3.4, 3.7, 9.06], [6.6, 4.9, 8.16]]):
 		var q := PlaneMesh.new(); q.size = Vector2(1.0, 2.0); q.subdivide_width = 12; q.subdivide_depth = 24; q.orientation = PlaneMesh.FACE_Z
-		var mi := MeshInstance3D.new(); mi.mesh = q; mi.material_override = mats.banner; mi.position = b[0] - Vector3(0, 1.0, 0); mi.rotation.y = PI; add_child(mi)
+		var mi := MeshInstance3D.new(); mi.mesh = q; mi.material_override = mats.banner; mi.position = Vector3(b[0], b[1] - 1.0, b[2]); mi.rotation.y = 0.0 if b.size() > 3 else PI; add_child(mi)
 
 func tick(delta: float, bright: float) -> void:
 	var t := Time.get_ticks_msec() * 0.001
@@ -155,6 +177,7 @@ func tick(delta: float, bright: float) -> void:
 		for f in fires:
 			if f.at.distance_to(eye.global_position) < bd: bd = f.at.distance_to(eye.global_position); nearest = f
 	for f in fires:
+		if not f.on: continue
 		var k: float = 0.86 + 0.10 * sin(t * 9.0 + f.seed) + 0.07 * sin(t * 23.0 + f.seed * 3.0)
 		f.light.light_energy = bright * k
 		if f == nearest and jump: f.light.position = f.at + Vector3(sin(t * 7 + f.seed) * 0.03, 0.55 + sin(t * 11 + f.seed) * 0.03, 0)

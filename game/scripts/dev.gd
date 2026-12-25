@@ -8,7 +8,11 @@ func run() -> void:
 	for step in OS.get_environment("DEV").split(";"):
 		var a := step.split(":"); var v := a[1] if a.size() > 1 else ""
 		match a[0]:
-			"wait": for i in int(float(v) * 10): main.sim.advance(0.1, main.speed); main.hear(main.sim.events()); main._referee(0.1)
+			"wait":
+				for i in int(float(v) * 24): main.sim.advance(0.0417, main.speed); main.hear(main.sim.events()); main._referee(0.0417)
+				if main.night: main._watch(0.0)
+			"watch": var m: Dictionary = main.sim.man(int(v)); main.hero.id = int(v); main.hero.yaw = m.yaw; main.hero.info = m; main.hero.look = m.pos; print("   -- ms ", v, " ", m.name, " at ", m.pos, " climb ", m.climb, " t ", main.ns.get("t", 0))
+			"status": print("   -- ms ", main.ns)
 			"frames":
 				var t0 := Time.get_ticks_msec()
 				for i in int(v): await get_tree().process_frame
@@ -41,6 +45,7 @@ func run() -> void:
 			"pick": main._picked(v)
 			"mood": main.set_mood(v)
 			"foes": main.foes = int(v)
+			"auto" when main.night: main.hero.active = false; main.sim.night_auto()
 			"auto": main.hero.active = false; main.sim.bot(main.men[0], float(v) if v else 0.9, 0.9, -1)
 			"face": var m: Dictionary = main.sim.man(0); var t: Vector3 = main.sim.man(1).pos - m.pos; main.hero.yaw = atan2(t.x, t.z); main.hero.look = m.pos + Vector3(0, .6, 0)
 			"cam": var f := v.split_floats(","); main.tcam.make_current(); main.set_process(false); main.tcam.position = Vector3(f[0], f[1], f[2]); main.tcam.look_at(Vector3(f[3], f[4], f[5])); main.tcam.fov = f[6] if f.size() > 6 else 50.0; main.view.sync(0); main.view.settle(); main.moods.follow(main.tcam.position)
