@@ -1,0 +1,105 @@
+class_name Ui
+extends CanvasLayer
+## Everything drawn on the glass. Quiet by default: one flame, a few words, no frames or bars.
+
+signal picked(what: String)
+const INK := Color(0.055, 0.045, 0.05)
+const BONE := Color(0.96, 0.91, 0.80)
+const DIM := Color(0.96, 0.91, 0.80, 0.62)
+const FLAME := Color(1.0, 0.66, 0.24)
+
+var title_font: Font = load("res://ui/fonts/Marcellus-Regular.ttf")
+var body_font: Font = load("res://ui/fonts/AlegreyaSans-Medium.ttf")
+var root := Control.new()
+var shade := ColorRect.new()
+var hurt := ColorRect.new()
+var hurt_mat := ShaderMaterial.new()
+var page := VBoxContainer.new()
+var hint := Label.new()
+var hint_t := 0.0
+var flame := Flame.new()
+var focus_to: Control
+var here := ""
+
+class Flame extends Control: ## the lamp: small stacked cubes of light, never the same twice
+	var level := 1.0
+	func _process(_d: float) -> void: queue_redraw()
+	func _draw() -> void:
+		var t := Time.get_ticks_msec() * 0.001; var u := floorf(size.x / 9.0); var w := [1, 3, 5, 5, 5, 3, 3, 1, 1]
+		for y in 9:
+			var sway := sin(t * 5.0 + y * 0.7) * 0.10 * y + sin(t * 11.3 + y) * 0.05 * y; var n: float = w[y] * (0.75 + 0.25 * level) + sin(t * 9.0 + y * 1.9) * 0.5
+			var i := int(maxf(1, roundf(n))); if y > 8 * level: continue
+			for x in i:
+				var k := absf(x - (i - 1) * 0.5) / 2.5; var c := Color(1.0, 0.93, 0.62).lerp(Color(1.0, 0.60, 0.16), clampf(k * 1.2 + y * 0.07, 0, 1)).lerp(Color(0.82, 0.20, 0.06), clampf(y * 0.13 + k * 0.4 - 0.45, 0, 1))
+				draw_rect(Rect2(roundf(size.x * 0.5 + (x - i * 0.5 + sway) * u), size.y - (y + 1) * u, u, u), c)
+
+func _ready() -> void:
+	layer = 5; root.set_anchors_preset(Control.PRESET_FULL_RECT); root.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(root)
+	hurt.set_anchors_preset(Control.PRESET_FULL_RECT); hurt.mouse_filter = Control.MOUSE_FILTER_IGNORE; hurt_mat.shader = load("res://shaders/hurt.gdshader"); hurt.material = hurt_mat; root.add_child(hurt)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT); shade.mouse_filter = Control.MOUSE_FILTER_IGNORE; var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/shade.gdshader"); shade.material = sm; root.add_child(shade)
+	page.set_anchors_preset(Control.PRESET_LEFT_WIDE); page.offset_left = 96; page.offset_right = 860; page.offset_top = 40; page.offset_bottom = -40; page.alignment = BoxContainer.ALIGNMENT_CENTER; page.add_theme_constant_override("separation", 2); root.add_child(page)
+	hint.set_anchors_preset(Control.PRESET_BOTTOM_WIDE); hint.offset_top = -92; hint.offset_bottom = -34; hint.offset_left = 80; hint.offset_right = -80; hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _type(hint, body_font, 25, BONE); hint.modulate.a = 0; root.add_child(hint)
+	flame.size = Vector2(27, 30); flame.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(flame)
+
+func _type(l: Control, f: Font, s: int, c: Color) -> void:
+	l.add_theme_font_override("font", f); l.add_theme_font_size_override("font_size", int(s * Settings.data.text)); l.add_theme_color_override("font_color", c); l.add_theme_color_override("font_outline_color", Color(INK, 0.85)); l.add_theme_constant_override("outline_size", 7)
+
+func words(t: String, s := 23, c := DIM, f: Font = null) -> Label:
+	var l := Label.new(); l.text = t; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _type(l, f if f else body_font, s, c); page.add_child(l); return l
+
+func gap(h: int) -> void: var c := Control.new(); c.custom_minimum_size.y = h; page.add_child(c)
+
+func choice(t: String, act: String, s := 30) -> Button:
+	var b := Button.new(); b.text = t; b.flat = true; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.focus_mode = Control.FOCUS_ALL; b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	for n: String in ["normal", "hover", "pressed", "focus", "disabled"]: var e := StyleBoxEmpty.new(); e.content_margin_left = 44; e.content_margin_top = 3; e.content_margin_bottom = 3; b.add_theme_stylebox_override(n, e)
+	_type(b, title_font, s, BONE); for n: String in ["font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]: b.add_theme_color_override(n, FLAME)
+	b.pressed.connect(func() -> void: picked.emit(act)); b.mouse_entered.connect(func() -> void: b.grab_focus()); b.focus_entered.connect(func() -> void: if visible: picked.emit("_tick"))
+	page.add_child(b); if not focus_to: focus_to = b
+	return b
+
+func clear(name_: String) -> void:
+	here = name_; focus_to = null; hint.modulate.a = 0; hint_t = 0
+	for c in page.get_children(): page.remove_child(c); c.queue_free()
+	page.visible = name_ != ""; shade.visible = name_ != ""
+
+func done(keep := "") -> void: ## give the lamp to the first choice, or keep it where it was
+	for c in page.get_children():
+		if c is Button and keep != "" and c.text.begins_with(keep): focus_to = c
+	if focus_to: focus_to.grab_focus.call_deferred()
+
+func say(t: String, secs := 5.0) -> void: hint.text = t; hint_t = secs
+
+func title_page(o: Dictionary, keep := "") -> void:
+	clear("title")
+	var l := words("LAST LAMP\nNORTH", 92, BONE, title_font); l.add_theme_constant_override("line_spacing", -18); l.add_theme_constant_override("outline_size", 12)
+	words("The Wall, AD 180. Eight days.", 25, DIM); gap(26)
+	choice("Hold the yard as a Roman", "roman", 33); choice("Break it as a Briton", "briton", 33); gap(14)
+	choice("Sky:  " + o.mood, "mood", 25); choice("Against:  " + o.foes, "foes", 25); choice("They are:  " + o.skill, "skill", 25); choice("Controls:  " + o.scheme, "scheme", 25); gap(14)
+	choice("Settings", "settings", 25); if not OS.has_feature("web"): choice("Leave", "quit", 25)
+	gap(10); words(o.how, 20, DIM); done(keep)
+
+func pause_page() -> void:
+	clear("pause"); words("Held breath", 58, BONE, title_font); gap(12); choice("Go on", "resume"); choice("Start this fight again", "again"); choice("Settings", "settings"); choice("Back to the gate", "title"); done()
+
+func settings_page(keep := "") -> void:
+	clear("settings"); var d := Settings.data
+	words("Settings", 58, BONE, title_font); gap(8)
+	var rows := [["Blood:  " + ["none", "little", "full"][d.gore], "s_gore"], ["Ink lines:  " + ("full" if d.ink > 0.7 else "light" if d.ink > 0.1 else "off"), "s_ink"], ["Camera:  " + ("through their eyes" if d.first_person else "over the shoulder"), "s_view"], ["Field of view:  %d" % int(d.fov), "s_fov"], ["Camera shake:  " + ("on" if d.shake > 0.5 else "off"), "s_shake"], ["Mouse speed:  %d%%" % int(d.sensitivity * 100), "s_sens"], ["Look up and down:  " + ("inverted" if d.invert else "normal"), "s_invert"], ["Sound:  %d%%" % int(d.volume * 100), "s_vol"], ["Text size:  %d%%" % int(d.text * 100), "s_text"], ["Hints:  " + ("on" if d.hints else "off"), "s_hints"]]
+	for r: Array in rows: choice(r[0], r[1], 25)
+	gap(12); choice("Done", "back", 28); done(keep)
+
+func end_page(won: bool, head: String, why: String, tally: String) -> void:
+	clear("end"); words(head, 74, BONE if won else Color(0.93, 0.62, 0.50), title_font); words(why, 27, BONE); gap(4); words(tally, 21, DIM); gap(20); choice("Again", "again", 33); choice("Back to the gate", "title", 27); done()
+
+func note_page(send: Callable) -> void:
+	clear("note"); words("What just happened?", 50, BONE, title_font); words("Your note is kept with a picture and the last ten seconds of the fight.", 22, DIM); gap(10)
+	var t := LineEdit.new(); t.placeholder_text = "Type here, then Enter"; t.custom_minimum_size = Vector2(700, 54); _type(t, body_font, 26, BONE); var sb := StyleBoxFlat.new(); sb.bg_color = Color(INK, 0.75); sb.border_width_bottom = 3; sb.border_color = FLAME; sb.content_margin_left = 14; t.add_theme_stylebox_override("normal", sb); t.add_theme_stylebox_override("focus", sb); page.add_child(t)
+	t.text_submitted.connect(func(s: String) -> void: send.call(s)); t.grab_focus.call_deferred(); gap(8); choice("Never mind", "resume", 25)
+
+func tick(delta: float, who: Dictionary) -> void:
+	var f := get_viewport().gui_get_focus_owner(); flame.visible = page.visible and f is Button
+	if flame.visible: flame.position = flame.position.lerp(f.global_position + Vector2(6, f.size.y * 0.5 - 20), 1.0 - pow(0.00001, delta))
+	hint_t -= delta; hint.modulate.a = move_toward(hint.modulate.a, 1.0 if hint_t > 0 and Settings.data.hints else 0.0, delta * 2.5)
+	var h := 0.0; var g := 0.0
+	if not who.is_empty(): h = clampf((1.0 - who.blood) * 1.5, 0, 1); g = clampf(1.0 - who.breath * 1.8, 0, 1)
+	hurt_mat.set_shader_parameter("hurt", lerpf(hurt_mat.get_shader_parameter("hurt") if hurt_mat.get_shader_parameter("hurt") != null else 0.0, h, 0.1)); hurt_mat.set_shader_parameter("winded", g)

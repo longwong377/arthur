@@ -1,0 +1,143 @@
+class_name Hero
+extends Node3D
+## The player's hands and eyes. Turns input into the same intent a bot gives; never touches the outcome.
+
+var sim: LampWorld
+var id := -1
+var foe := -1
+var cam := Camera3D.new()
+var ink := ShaderMaterial.new()
+var yaw := 0.0
+var pitch := -0.10
+var active := false
+var keys := {}
+var conf := {}
+var flick := Vector2.ZERO      # recent mouse travel, the direction of a cut
+var held := 0.0
+var holding := false
+var steer := Vector2.ZERO
+var stroke := Vector2.ZERO
+var guard_at := Vector2(-0.35, 0.0)
+var queue := {}
+var side := 1.0
+var look := Vector3.ZERO
+var shake := 0.0
+var orbit := 0.0
+var info := {}
+var pad_blade := false
+var touch_move := Vector2.ZERO
+var last := {}
+
+func _init(w: LampWorld) -> void:
+	sim = w; conf = Assets.json("data/controls.json")
+	for k: String in conf.keys:
+		keys[k] = []
+		for n: String in conf.keys[k]: keys[k].append(OS.find_keycode_from_string(n))
+	cam.near = 0.05; cam.far = 700; cam.fov = 62; add_child(cam)
+	var q := MeshInstance3D.new(); q.mesh = QuadMesh.new(); q.extra_cull_margin = 16384; ink.shader = load("res://shaders/ink.gdshader"); ink.render_priority = -100; q.material_override = ink; q.position.z = -1; cam.add_child(q)
+
+func down(k: String) -> bool:
+	for c: int in keys[k]:
+		if Input.is_physical_key_pressed(c): return true
+	return false
+
+func take(man: int, against: int) -> void:
+	id = man; foe = against; info = sim.man(id); yaw = info.yaw; pitch = -0.10; queue = {}; holding = false; look = info.chest; orbit = 0; guard_at = Vector2(-0.35, 0)
+
+func _unhandled_input(e: InputEvent) -> void:
+	if not active or id < 0: return
+	var s: String = Settings.data.scheme
+	if e is InputEventMouseMotion:
+		var m: Vector2 = e.relative * conf.mouse * Settings.data.sensitivity
+		var d := Vector2(m.x, -m.y)
+		flick = flick * 0.7 + d
+		var guarding := Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+		var free := 1.0
+		if holding and s != "simple": free = 0.22 if s == "steered" else 0.0; steer += d * 5.2; steer = steer.limit_length(1.9); stroke += d
+		elif guarding: guard_at = (guard_at + d * 3.2).clamp(Vector2(-1.1, -1.0), Vector2(1.0, 0.95)); free = 0.35
+		yaw -= m.x * free; pitch = clampf(pitch - m.y * free * (-1.0 if Settings.data.invert else 1.0), -1.0, 0.75)
+	elif e is InputEventMouseButton:
+		if e.button_index == MOUSE_BUTTON_LEFT:
+			if e.pressed: holding = true; held = 0.0; stroke = Vector2.ZERO; steer = Vector2(info.p) if info.has("p") else Vector2.ZERO
+			else: _release(s)
+		elif e.button_index == MOUSE_BUTTON_MIDDLE and e.pressed: thrust()
+		elif e.button_index == MOUSE_BUTTON_RIGHT and e.pressed: guard_at = Vector2(-0.30, 0.05)
+	elif e is InputEventKey and e.pressed and not e.echo:
+		var c: int = e.physical_keycode
+		if c in keys.thrust: thrust()
+		elif c in keys.kick: queue = {"kick": true}
+		elif c in keys.bash: queue = {"bash": true}
+		elif c in keys.view: Settings.data.first_person = not Settings.data.first_person
+
+func _release(s: String) -> void:
+	if not holding: return
+	holding = false
+	if s == "drawn":
+		if stroke.length() < 0.012: cut(Vector2(-side, -0.5)); side = -side
+		elif absf(stroke.x) < stroke.y * 0.35 and stroke.y > 0.05 and held < 0.16: thrust()
+		else: cut(stroke)
+	elif held < 0.17: cut(flick if flick.length() > 0.006 else Vector2(-side, -0.55))
+	if s != "drawn": side = -side
+
+func height() -> float: ## where on the other body you are looking: high, middle or low
+	return clampf(pitch + 0.10, -0.75, 0.5) * 0.9
+
+func cut(d: Vector2) -> void:
+	queue = {"attack": 1, "dir": d.normalized(), "centre": Vector2(0, height()), "power": 1.0}
+
+func thrust() -> void:
+	queue = {"attack": 2, "centre": Vector2(0.06, height() - 0.08), "power": 1.0}
+
+func intent(delta: float) -> Dictionary:
+	var mv := Vector2(float(down("right")) - float(down("left")), float(down("forward")) - float(down("back"))) + touch_move
+	mv += Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), -Input.get_joy_axis(0, JOY_AXIS_LEFT_Y)) if Input.get_connected_joypads().size() > 0 else Vector2.ZERO
+	if mv.length() < 0.18: mv = Vector2.ZERO
+	mv = mv.limit_length(1.0)
+	var f := Vector2(sin(yaw), cos(yaw)); var r := Vector2(-cos(yaw), sin(yaw))
+	var d := {"move": f * mv.y + r * mv.x, "yaw": yaw, "sprint": down("sprint"), "crouch": down("crouch")}
+	var s: String = Settings.data.scheme
+	if holding: held += delta
+	flick *= pow(0.02, delta)
+	if holding and s == "simple" and held < 0.05: cut(Vector2(-1.0 if mv.x < -0.2 else 1.0 if mv.x > 0.2 else -side, -0.55)); side = -side; holding = false
+	if holding and s == "steered" and held >= 0.17: d["attack"] = 3; d["steer"] = steer; d["centre"] = Vector2(0, height())
+	if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT): d["guard"] = true; d["guard_at"] = guard_at
+	_pad(d, delta, r)
+	d.merge(queue, true); queue = {}
+	if s == "simple" and foe >= 0 and not sim.man(foe).dead:
+		var t: Vector3 = sim.man(foe).pos - Vector3(info.pos); if t.length() < 6: yaw = lerp_angle(yaw, atan2(t.x, t.z), 1.0 - pow(0.12, delta)); pitch = lerpf(pitch, -0.10, 1.0 - pow(0.4, delta))
+		if d.get("guard", false): d["guard_at"] = _read_foe()
+	last = d
+	return d
+
+func _read_foe() -> Vector2: ## simple controls: the guard goes roughly where the blow is coming from
+	var m := sim.man(foe); if m.phase == 1 or m.phase == 2: var w: Vector2 = m.swing_dir; return Vector2(w.x * -0.55, w.y * -0.55).clamp(Vector2(-1, -0.9), Vector2(0.9, 0.9))
+	return Vector2(-0.25, 0.05)
+
+func _pad(d: Dictionary, delta: float, _r: Vector2) -> void:
+	if Input.get_connected_joypads().is_empty(): return
+	var st := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), -Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)); if st.length() < 0.15: st = Vector2.ZERO
+	var rt := Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > 0.4; var lt := Input.get_joy_axis(0, JOY_AXIS_TRIGGER_LEFT) > 0.4
+	if rt: d["attack"] = 3; steer = steer.lerp(st * 1.7, 1.0 - pow(0.0001, delta)); d["steer"] = steer; pad_blade = true
+	elif lt: d["guard"] = true; d["guard_at"] = st
+	else: yaw -= st.x * conf.stick * delta; pitch = clampf(pitch + st.y * conf.stick * 0.6 * delta, -1.0, 0.75); pad_blade = false
+	if Input.is_joy_button_pressed(0, JOY_BUTTON_RIGHT_SHOULDER): d["attack"] = 2; d["centre"] = Vector2(0.06, height() - 0.08)
+	if Input.is_joy_button_pressed(0, JOY_BUTTON_B): d["kick"] = true
+	if Input.is_joy_button_pressed(0, JOY_BUTTON_X): d["bash"] = true
+	if Input.is_joy_button_pressed(0, JOY_BUTTON_LEFT_STICK): d["sprint"] = true
+
+func see(delta: float) -> void: ## put the camera where it can watch both people
+	if id < 0: return
+	info = sim.man(id)
+	var f := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)); var r := Vector3(-cos(yaw), 0, sin(yaw)); shake = maxf(0.0, shake - delta * 2.6)
+	var tgt: Vector3 = info.pos + Vector3(0, 0.62, 0); if info.down: tgt = info.pos + Vector3(0, 0.45, 0)
+	look = look.lerp(tgt, 1.0 - pow(0.00002, delta))
+	var jolt: Vector3 = Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * shake * shake * 0.05 * Settings.data.shake
+	if info.dead:
+		orbit += delta * 0.18; var a := yaw + PI + 0.5 + orbit; var e := look + Vector3(sin(a) * 2.9, 1.25, cos(a) * 2.9); _clear(look + Vector3(0, 0.3, 0), e); cam.look_at(look + Vector3(0, -0.1, 0)); cam.fov = 52
+	elif Settings.data.first_person:
+		cam.position = Vector3(info.head) + f * 0.10; cam.look_at(cam.position + f + jolt); cam.fov = 78
+	else:
+		var from := look + r * 0.52 + Vector3(0, 0.16, 0); _clear(from, from - f * 2.35 + Vector3(0, 0.10, 0)); cam.look_at(cam.position + f * 4.0 + Vector3(0, -0.12, 0) + jolt * 4.0); cam.fov = Settings.data.fov
+
+func _clear(a: Vector3, b: Vector3) -> void:
+	var k := sim.ray(a, b + (b - a).normalized() * 0.2); cam.position = a.lerp(b, clampf(k - 0.06, 0.12, 1.0)); cam.position.y = maxf(cam.position.y, 0.16)

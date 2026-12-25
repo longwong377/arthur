@@ -74,12 +74,16 @@ void meshBlock(const Part &p, const std::vector<PalEntry> &pal, const std::vecto
   static const int D[6][3] = {{1,0,0},{-1,0,0},{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}};
   // corners wound so the outside is the front in Godot (clockwise)
   static const int Q[6][4][3] = {{{1,0,0},{1,0,1},{1,1,1},{1,1,0}},{{0,0,1},{0,0,0},{0,1,0},{0,1,1}},{{0,1,0},{1,1,0},{1,1,1},{0,1,1}},{{0,0,1},{1,0,1},{1,0,0},{0,0,0}},{{1,0,1},{0,0,1},{0,1,1},{1,1,1}},{{0,0,0},{1,0,0},{1,1,0},{0,1,0}}};
-  auto quad = [&](int fc, const float c[4][3], Vec3 n, const PalEntry &e, float ao, float stain, uint8_t bn, uint8_t w) {
+  auto quad = [&](int fc, const float c[4][3], Vec3 n, const PalEntry &e, float ao, float stain, const uint16_t *skin) {
     int b = (int)out.pos.size() / 3; for (int k = 0; k < 4; ++k) { for (int a = 0; a < 3; ++a) out.pos.push_back(c[k][a]); out.nrm.push_back(n.GetX()); out.nrm.push_back(n.GetY()); out.nrm.push_back(n.GetZ());
       out.uv.push_back(e.mat + e.gloss * .9f); out.uv.push_back(stain); out.col.push_back(e.r | e.g << 8 | e.b << 16 | (uint32_t)(ao * 255) << 24);
-      if (skinned) { out.bones.push_back(bn & 15); out.bones.push_back(bn >> 4); out.bones.push_back(0); out.bones.push_back(0); float t = w / 127.f; out.wts.push_back(1 - t); out.wts.push_back(t); out.wts.push_back(0); out.wts.push_back(0); } }
+      if (skinned) { int bn = skin[k] & 255; float t = (skin[k] >> 8) / 255.f; out.bones.push_back(bn & 15); out.bones.push_back(bn >> 4); out.bones.push_back(0); out.bones.push_back(0); out.wts.push_back(1 - t); out.wts.push_back(t); out.wts.push_back(0); out.wts.push_back(0); } }
     int q[6] = {0, 1, 2, 0, 2, 3}; for (int k : q) out.idx.push_back(b + k); };
   if (!greedy) {
+    // every corner takes the average of the voxels around it, so bent joints stay closed
+    static thread_local std::vector<int32_t> sk; if (skinned) sk.assign((N + 1) * (N + 1) * (N + 1), -1);
+    auto corner = [&](int x, int y, int z) -> uint16_t { int32_t &r = sk[x + (N + 1) * (y + (N + 1) * z)]; if (r >= 0) return (uint16_t)r; float bw[16] = {}; for (int t = 0; t < 8; ++t) { int a = x - (t & 1), b = y - (t >> 1 & 1), c = z - (t >> 2); if (!s[I(a, b, c)]) continue; int gx = a + x0, gy = b + y0, gz = c + z0; const Chunk *k = p.chunk(gx >> 4, gy >> 4, gz >> 4); int q = Part::vi(gx, gy, gz); float w = k->w[q] / 127.f; bw[k->bn[q] & 15] += 1 - w; bw[k->bn[q] >> 4] += w; }
+      int i = 0; for (int t = 1; t < 16; ++t) if (bw[t] > bw[i]) i = t; int j = i ? 0 : 1; for (int t = 0; t < 16; ++t) if (t != i && bw[t] > bw[j]) j = t; if (bw[j] <= 0) j = i; float tot = bw[i] + (j != i ? bw[j] : 0); int lo = std::min(i, j), hi = std::max(i, j); r = lo | hi << 4 | (int)std::lround(lo == hi ? 0 : bw[hi] / tot * 255) << 8; return (uint16_t)r; };
     for (int z = R; z < R + BN; ++z) for (int y = R; y < R + BN; ++y) for (int x = R; x < R + BN; ++x) { int i = I(x, y, z); uint8_t v = s[i]; if (!v) continue;
       bool ex = false; for (auto &d : D) if (!s[I(x + d[0], y + d[1], z + d[2])]) { ex = true; break; } if (!ex) continue;
       Vec3 G(f[i - 1] - f[i + 1], f[i - N] - f[i + N], f[i - N * N] - f[i + N * N]); float gl = G.Length(); G = gl > 1e-4f ? G / gl : Vec3(0, 1, 0);
@@ -87,20 +91,21 @@ void meshBlock(const Part &p, const std::vector<PalEntry> &pal, const std::vecto
       for (int fc = 0; fc < 6; ++fc) { int a = x + D[fc][0], b = y + D[fc][1], c = z + D[fc][2]; if (s[I(a, b, c)]) continue;
         Vec3 fn((float)D[fc][0], (float)D[fc][1], (float)D[fc][2]); Vec3 n = (G + fn * .22f).NormalizedOr(fn);
         float occ = f[I(a, b, c)]; float ao = std::min(1.f, std::max(0.f, 1.55f - occ * 2.1f)); float cr[4][3]; for (int t = 0; t < 4; ++t) { cr[t][0] = (gx + Q[fc][t][0] + p.o[0]) * p.v; cr[t][1] = (gy + Q[fc][t][1] + p.o[1]) * p.v; cr[t][2] = (gz + Q[fc][t][2] + p.o[2]) * p.v; }
-        quad(fc, cr, n, e, ao, stain, k->bn[q], k->w[q]); } }
+        uint16_t sw[4]; if (skinned) for (int t = 0; t < 4; ++t) sw[t] = corner(x + Q[fc][t][0], y + Q[fc][t][1], z + Q[fc][t][2]);
+        quad(fc, cr, n, e, ao, stain, sw); } }
     return;
   }
   // greedy: merge coplanar faces of one colour
-  static thread_local std::vector<uint8_t> m; m.assign(BN * BN, 0);
+  static thread_local std::vector<uint16_t> m; m.assign(BN * BN, 0);
   for (int fc = 0; fc < 6; ++fc) { int ax = fc / 2, ua = ax == 0 ? 1 : 0, va = ax == 2 ? 1 : 2; Vec3 fn((float)D[fc][0], (float)D[fc][1], (float)D[fc][2]);
     for (int l = 0; l < BN; ++l) { bool some = false;
-      for (int b = 0; b < BN; ++b) for (int a = 0; a < BN; ++a) { int c[3]; c[ax] = l + R; c[ua] = a + R; c[va] = b + R; uint8_t v = s[I(c[0], c[1], c[2])]; if (v && s[I(c[0] + D[fc][0], c[1] + D[fc][1], c[2] + D[fc][2])]) v = 0; m[a + BN * b] = v; some |= v; }
+      for (int b = 0; b < BN; ++b) for (int a = 0; a < BN; ++a) { int c[3]; c[ax] = l + R; c[ua] = a + R; c[va] = b + R; uint16_t v = s[I(c[0], c[1], c[2])]; if (v && s[I(c[0] + D[fc][0], c[1] + D[fc][1], c[2] + D[fc][2])]) v = 0; if (v) { int gx = c[0] + x0, gy = c[1] + y0, gz = c[2] + z0; const Chunk *k = p.chunk(gx >> 4, gy >> 4, gz >> 4); v |= (k->stain[Part::vi(gx, gy, gz)] >> 5) << 8; } m[a + BN * b] = v; some |= v != 0; }
       if (!some) continue;
-      for (int b = 0; b < BN; ++b) for (int a = 0; a < BN;) { uint8_t v = m[a + BN * b]; if (!v) { ++a; continue; } int w = 1; while (a + w < BN && m[a + w + BN * b] == v) ++w; int h = 1; for (; b + h < BN; ++h) { bool ok = true; for (int k = 0; k < w; ++k) if (m[a + k + BN * (b + h)] != v) { ok = false; break; } if (!ok) break; }
-        for (int t = 0; t < h; ++t) memset(&m[a + BN * (b + t)], 0, w);
+      for (int b = 0; b < BN; ++b) for (int a = 0; a < BN;) { uint16_t v = m[a + BN * b]; if (!v) { ++a; continue; } int w = 1; while (a + w < BN && m[a + w + BN * b] == v) ++w; int h = 1; for (; b + h < BN; ++h) { bool ok = true; for (int k = 0; k < w; ++k) if (m[a + k + BN * (b + h)] != v) { ok = false; break; } if (!ok) break; }
+        for (int t = 0; t < h; ++t) memset(&m[a + BN * (b + t)], 0, w * 2);
         float cr[4][3]; int base[3]; base[ax] = l; base[ua] = a; base[va] = b; int ext[3] = {1, 1, 1}; ext[ua] = w; ext[va] = h; int bo[3] = {bx * BN, by * BN, bz * BN};
         for (int t = 0; t < 4; ++t) for (int k = 0; k < 3; ++k) cr[t][k] = (bo[k] + base[k] + Q[fc][t][k] * ext[k] + p.o[k]) * p.v;
-        quad(fc, cr, fn, pal[v], 1.f, 0.f, 0, 0); a += w; } } }
+        quad(fc, cr, fn, pal[v & 255], 1.f, (v >> 8) / 7.f, nullptr); a += w; } } }
 }
 
 // ------------------------------------------------------------------ cutting

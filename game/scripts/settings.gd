@@ -1,0 +1,16 @@
+class_name Settings
+## The player's choices, kept between visits.
+
+const PATH := "user://settings.cfg"
+static var data := {"scheme": "steered", "gore": 2, "ink": 1.0, "shake": 1.0, "volume": 0.8, "sensitivity": 1.0, "invert": false, "skill": 1, "first_person": false, "text": 1.0, "hints": true, "quality": 1, "fov": 62.0}
+
+static func load_all() -> void:
+	var c := ConfigFile.new()
+	if c.load(PATH) == OK:
+		for k: String in data:
+			var v: Variant = c.get_value("s", k, data[k]); if typeof(v) == typeof(data[k]): data[k] = v
+
+static func save_all() -> void:
+	var c := ConfigFile.new()
+	for k: String in data: c.set_value("s", k, data[k])
+	c.save(PATH)

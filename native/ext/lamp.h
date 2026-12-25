@@ -1,0 +1,25 @@
+// What Godot sees of the simulation. Everything here copies data across; no rules live in this file.
+#pragma once
+#include "../sim/bits.h"
+#include "../sim/build.h"
+#include <godot_cpp/classes/array_mesh.hpp>
+#include <godot_cpp/classes/ref_counted.hpp>
+#include <godot_cpp/core/class_db.hpp>
+#include <godot_cpp/variant/packed_vector4_array.hpp>
+class LampWorld : public godot::RefCounted { GDCLASS(LampWorld, godot::RefCounted)
+  std::unique_ptr<lamp::World> w; lamp::Bits bits; std::map<int, godot::Ref<godot::ArrayMesh>> bases; std::map<int, std::map<uint64_t, int>> blockIds; size_t evAt = 0, evBits = 0; float accum = 0, alpha = 1; int seen = 0; lamp::Vec3 wind{0, 0, 0};
+  godot::Ref<godot::ArrayMesh> toMesh(const lamp::MeshOut &m, const std::vector<int> *ids); const std::map<uint64_t, int> &ids(int model); int modelOf(int obj) const;
+protected: static void _bind_methods();
+public:
+  LampWorld(); ~LampWorld();
+  void reset(); void load_materials(const godot::String &json); int add_model(const godot::String &name, const godot::PackedByteArray &b); int build_place(const godot::String &json, const godot::Vector3 &pos); void ground(float half); void touch_all(int obj); void clear_all(); godot::Ref<godot::ArrayMesh> make_mesh(const godot::String &json); godot::String probe(int obj, const godot::Vector3 &p);
+  int spawn_man(int model, int side, const godot::Vector3 &pos, float yaw, int weapon, int shield, const godot::String &name); int spawn_prop(int model, const godot::Vector3 &pos, float yaw, bool rooted);
+  void bot(int man, float skill, float aggression, int target); void bot_passive(int man, bool p); void bot_off(int man);
+  void intent(int man, const godot::Dictionary &d);
+  int advance(float dt, float speed); void step(int n);
+  godot::Dictionary man(int id); int men(); godot::Array new_objects(); godot::Dictionary object(int id); bool alive(int id);
+  godot::Ref<godot::ArrayMesh> base_mesh(int obj); godot::Array dirty(int obj, int max); int dirty_count(int obj);
+  godot::Transform3D xform(int obj); godot::PackedVector4Array bones(int obj, const godot::Vector3 &origin); godot::Transform3D bone(int obj, int b);
+  godot::Array events(); godot::Dictionary bits_draw(int cap); void set_gore(float g); void set_wind(const godot::Vector3 &v); void ember(const godot::Vector3 &p, int n);
+  void smash(int obj, const godot::Vector3 &p, const godot::Vector3 &d, float e); void remove(int obj); float floor_at(const godot::Vector3 &p); godot::Dictionary stats(); float ray(const godot::Vector3 &from, const godot::Vector3 &to);
+};

@@ -21,7 +21,7 @@ struct Obj {                                // anything made of voxels
   bool alive = true, rooted = false; float radius = 1; Vec3 centre; int parentObj = -1;
   float base = 0, tip = 0, width = 0, thick = 0, point = 1, mass = 1; Vec3 pa, pb; bool havePrev = false;
   std::vector<Ref<JPH::Constraint>> joints;
-  SkinPose pose() const;
+  Vec3 pp[16]; Quat pq[16]; bool hasPrev = false; SkinPose pose() const; SkinPose poseAt(float a) const; // between the last two steps
 };
 
 struct Intent {                             // the only way anyone, human or not, moves a body
@@ -62,7 +62,8 @@ public:
   float floorAt(Vec3 p, float up = 1.f);
   void bot(int man, float skill, float aggression, int target);
   void smash(int obj, Vec3 p, Vec3 dir, float energy);
-  void remove(int obj);
+  void remove(int obj); void clearAll(); int addPlace(std::unique_ptr<Model> m, Vec3 pos);
+  void letFall(int man, bool weapon) { drop(*men[man], weapon); }
   Vec3 bladeTip(const Obj &w) const; Vec3 bladeBase(const Obj &w) const; Vec3 bladeEdge(const Obj &w) const;
   JPH::PhysicsSystem *ps = nullptr;
 private:
