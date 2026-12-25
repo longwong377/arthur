@@ -55,17 +55,21 @@ func from_night(sim: LampWorld, ns: Dictionary) -> Dictionary: ## the fates of t
 	for i: int in bodies:
 		var m: Dictionary = bodies[i]; var id: int = name_id[i]; if id < 0: continue
 		var x: Dictionary = {"id": id, "what": 0, "by": name_id.get(int(m.killer), -1), "zone": by[id].zone if by.has(id) else 0, "minute": int(float(ns.t) / 4.0), "how": "", "hurts": [], "killed": [], "spent": 0.6}
-		if m.dead: x.what = 2; x.how = String(m.cause)
-		elif m.get("gone", false): x.what = 4 if int(m.side) == 0 else 5
+		if String(m.cause) == "ran": x.what = 5 if int(m.side) == 0 else 4 # ours hide till morning, theirs go home
+		elif m.dead: x.what = 2; x.how = String(m.cause)
 		else:
 			var parts := [[3, 0], [4, 4], [7, 5], [6, 6], [9, 7], [10, 8], [13, 9]]; var fn: PackedFloat32Array = m.func
 			for p: Array in parts: if p[0] < fn.size() and fn[p[0]] < 0.75: x.hurts.append({"part": p[1], "kind": 0, "deep": clampf(1.0 - fn[p[0]], 0.1, 0.8)})
 			if m.blood < 0.8 and x.hurts.is_empty(): x.hurts.append({"part": 2, "kind": 0, "deep": clampf(1.0 - m.blood, 0.1, 0.7)})
 			if m.lame or not x.hurts.is_empty(): x.what = 1
 		by[id] = x
-	for i: int in bodies: if bodies[i].dead and name_id.get(int(bodies[i].killer), -1) >= 0 and by.has(name_id[int(bodies[i].killer)]): by[name_id[int(bodies[i].killer)]].killed.append(name_id[i])
+	var seen := {}; for i: int in name_id: seen[int(name_id[i])] = true
+	for x: Dictionary in o.fates: # nobody far off was hurt by someone you were looking at
+		if not seen.has(int(x.id)) and seen.has(int(x.by)): by[int(x.id)] = {"id": x.id, "what": 0, "by": -1, "zone": x.zone, "minute": x.minute, "how": "", "hurts": [], "killed": [], "spent": x.spent}
+	for i: int in bodies: if bodies[i].dead and String(bodies[i].cause) != "ran" and name_id.get(int(bodies[i].killer), -1) >= 0 and by.has(name_id[int(bodies[i].killer)]): by[name_id[int(bodies[i].killer)]].killed.append(name_id[i])
 	o.fates = by.values(); o.alarm = ns.alarm; o.took = int(ns.result) == 2 and not fight.get("raid", false); o.done = int(ns.result) == 2; o.end = "taken" if o.took else "it was done" if o.done else "beaten off"; var held := []
 	for z: Dictionary in fight.zones: held.append(1 if o.took and int(z.kind) != 0 else z.held)
+	if not o.done: o.broke = [] # they never got to it
 	o.held = held; o.beats = [{"m": int(float(ns.t) / 4.0), "w": 4, "who": -1, "say": String(ns.why)}]
 	return o
 

@@ -157,7 +157,7 @@ func _watch(delta: float) -> void: ## everything the night tells us, once a fram
 	if out_:
 		gone_t += delta; hero.active = false if me.dead else hero.active; heir = sim.night_next(hero.id) if gone_t > 1.6 else -1
 		if heir >= 0: ui.prompt.text = "F   carry on as %s" % sim.man(heir).name
-	elif String(ns.use) != "": ui.prompt.text = "F   " + ns.use
+	elif String(ns.get("use", "")) != "": ui.prompt.text = "F   " + ns.use
 	if ns.result != 0: over_t = 0.0
 
 func _end_night() -> void:
