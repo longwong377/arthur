@@ -184,7 +184,10 @@ Section 9: "Muscles drive a physical skeleton that balances, stumbles, braces, a
 - "Grip limbs, hair, armor, straps, shields, ledges, and weapons, including his" (8.3): `hands.inl` seizes, drags, trips, throws and stomps. Leverage and footing decide it.
 - "Each kind changes how you must fight" (11.2): seven ways of fighting in `styles.json`. A test tells them apart by what they do, not by name.
 - "Every pair should develop its own habits" (13.2): two people who have practised read each other's cues. Two of them beat one stronger man more often than two strangers do. Equal pairs against each other show no gain yet, which falls short of 13.2.
-- The computer's people use all of these. The player's controls do not reach most of them yet.
+- "Separate inputs for grab, kick or shove, and changing edge or grip" and "hold to aim the point, release to drive it in" (8.1): the player now has all of them. One key is the right foot: it kicks, stamps on whoever lies there, or takes the leg of whoever you hold. Right button during your own blow takes it back, which is the feint.
+- "If an enemy is wearing it, you can take it off his body" (8.6): anyone can take up a fallen weapon or shield, the same one with its notches. A disarmed fighter goes for what lies near. Armour cannot be taken off yet.
+- "Learning prompts until you've learned them" (19): `lessons.json` shows one thing at a time, when it would help, and stops once you have done it a few times. The page "What your hands can do" lists everything.
+- People and things are checked to be one connected piece as made (`lamp_tests whole`). Before that, a loose boot sole or belt knife counted as a severed part of the body and killed its owner.
 
 ## Open questions to settle by playing
 

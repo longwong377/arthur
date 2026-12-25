@@ -55,6 +55,16 @@ func run() -> void:
 				var f := v.split_floats(","); var g: Dictionary = main.place.plan.meta.gates[0]; main.tcam.global_position = Vector3(g.x + f[0], f[1], g.z - 3.2 + f[2]); main.tcam.look_at(Vector3(g.x, .9, g.z - 3.2)); main.tcam.make_current(); main.set_process(false); main.moods.follow(main.tcam.global_position); main.view.sync(0); main.view.settle(); print("   -- ms gate ", g.x, " ", g.z)
 			"stand": # stand:dx,dz  put the player in the yard, that far from where the barricade goes, facing it
 				var f := v.split_floats(","); var g: Dictionary = main.place.plan.meta.gates[0]; main.sim.put_man(main.hero.id, Vector3(g.x + f[0], 0, g.z - 3.2 + f[1])); main.hero.yaw = atan2(-f[0], -f[1]); main.sim.advance(0.04, 1.0); main.hero.info = main.sim.man(main.hero.id); main.hero.look = main.hero.info.chest; main.hero.see(1.0)
+			"foe": # foe:1.1,kind  the other one stands that far in front of you and does nothing
+				var me: Dictionary = main.sim.man(main.hero.id); var o: int = main.men[1]; main.hero.foe = o; var f := Vector3(sin(main.hero.yaw), 0, cos(main.hero.yaw)); main.sim.bot_passive(o, a.size() < 3 or a[2] != "live"); main.sim.put_man(o, Vector3(me.pos) * Vector3(1, 0, 1) + f * float(v))
+			"key", "hold", "lift": # key:E  a tap; hold:E and lift:E  the real keyboard path, as if a finger did it
+				for on in ([true, false] if a[0] == "key" else [a[0] == "hold"]):
+					var e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(v); e.keycode = e.physical_keycode; e.pressed = on; Input.parse_input_event(e); await get_tree().process_frame; await get_tree().process_frame
+			"button": # button:1,1  mouse button, down or up
+				var f := v.split(","); var e := InputEventMouseButton.new(); e.button_index = int(f[0]) as MouseButton; e.pressed = f[1] == "1"; Input.parse_input_event(e); await get_tree().process_frame
+			"until_t": var end: float = main.clock + float(v); while main.clock < end: await get_tree().process_frame
+			"both":
+				for i: int in [main.hero.id, main.men[1]]: var m: Dictionary = main.sim.man(i); print("   -- ms %s: phase %d type %d holding %d shield %s weapon %s down %s dead %s pain %.2f bal %.2f breath %.2f wounds %d dist %.2f" % [m.name, m.phase, m.type, m.holding, m.get("shielded"), m.get("armed"), m.down, m.dead, m.pain, m.balance, m.breath, m.bleeding, (Vector3(m.pos) - Vector3(main.sim.man(main.hero.id).pos)).length()])
 			"ghost":
 				for i in 2: main.hero.see(1.0)
 				main.build.tick(); var q: Dictionary = main.build.ghost; print("   -- ms ", main.build.words()); print("   -- ms   from ", q.get("a"), " to ", q.get("b"), " joints ", q.get("joints", []).size(), " have ", q.get("have"), " | aimed ", main.build.aimed.get("obj"), " at ", main.build.aimed.get("at"))

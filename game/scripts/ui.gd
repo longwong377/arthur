@@ -86,12 +86,15 @@ func title_page(o: Dictionary, keep := "") -> void:
 	words(o.place, 23, BONE); gap(12)
 	choice("Eight days: hold it", "week_roman", 33); choice("Eight days: take it", "week_briton", 33)
 	if FileAccess.file_exists(WeekRun.PATH): choice("Go on with your eight days", "week_on", 33)
-	gap(6); choice("The night: hold the fort", "night_roman", 27); choice("The night: take the fort", "night_briton", 27); gap(6)
-	choice("One fight at the gate, as a Roman", "roman", 25); choice("One fight at the gate, as a Briton", "briton", 25); gap(12)
-	choice("Another place", "site", 25)
-	choice("Sky:  " + o.mood, "mood", 25); choice("One fight, against:  " + o.foes, "foes", 25); choice("They are:  " + o.skill, "skill", 25); choice("Controls:  " + o.scheme, "scheme", 25); gap(14)
-	choice("Settings", "settings", 25); if not OS.has_feature("web"): choice("Leave", "quit", 25)
-	gap(10); words(o.how, 20, DIM); done(keep)
+	gap(8); choice("One night, one fight", "ways", 27); choice("What your hands can do", "moves", 27); choice("Settings", "settings", 27); choice("Another place", "site", 27); if not OS.has_feature("web"): choice("Leave", "quit", 27)
+	done(keep)
+
+func ways_page(o: Dictionary, keep := "") -> void: ## shorter ways in, on the same ground
+	clear("ways"); words("One night, one fight", 58, BONE, title_font); words(o.place, 21, DIM); gap(10)
+	choice("The night: hold the fort", "night_roman", 29); choice("The night: take the fort", "night_briton", 29); gap(6)
+	choice("One fight at the gate, as a Roman", "roman", 29); choice("One fight at the gate, as a Briton", "briton", 29); gap(12)
+	choice("One fight, against:  " + o.foes, "foes", 25); choice("They are:  " + o.skill, "skill", 25); choice("Sky:  " + o.mood, "mood", 25); choice("Controls:  " + o.scheme, "scheme", 25)
+	words(o.how, 20, DIM); gap(10); choice("Back", "back", 27); done(keep)
 
 func end_night(won: bool, head: String, why: String, tally: String, in_week := false) -> void:
 	clear("end"); words(head, 74, BONE if won else Color(0.93, 0.62, 0.50), title_font); words(why, 27, BONE); gap(4); words(tally, 21, DIM); gap(20)
@@ -100,7 +103,16 @@ func end_night(won: bool, head: String, why: String, tally: String, in_week := f
 	done()
 
 func pause_page() -> void:
-	clear("pause"); words("Held breath", 58, BONE, title_font); gap(12); choice("Go on", "resume"); choice("Start again", "again"); choice("Settings", "settings"); choice("Back to the gate", "title"); done()
+	clear("pause"); words("Held breath", 58, BONE, title_font); gap(12); choice("Go on", "resume"); choice("Start again", "again"); choice("What your hands can do", "moves"); choice("Settings", "settings"); choice("Back to the gate", "title"); done()
+
+func moves_page(l: Lessons) -> void: ## everything your hands can do, on one page
+	clear("settings"); words("What your hands can do", 50, BONE, title_font); gap(4)
+	var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 34); g.add_theme_constant_override("v_separation", 3); page.add_child(g)
+	for part: Array in l.conf.page:
+		var h := Label.new(); h.text = part[0]; _type(h, title_font, 27, FLAME); g.add_child(h); g.add_child(Control.new())
+		for r: Array in part[1]:
+			for i in 2: var t := Label.new(); t.text = l.words(r[i]); _type(t, body_font, 21, BONE if i == 0 else DIM); g.add_child(t)
+	gap(10); choice("Done", "back", 28); done()
 
 func settings_page(keep := "") -> void:
 	clear("settings"); var d := Settings.data

@@ -53,7 +53,7 @@ struct Volume {                             // what a thing is made of, right no
 struct Model {                              // the asset
   std::vector<PalEntry> pal; std::vector<Bone> bones; std::vector<Seam> seams; Volume vol; Json meta; std::string name;
   bool load(const uint8_t *d, size_t n, const Materials &mats);
-  void findSeams();
+  void findSeams(); void stitch(const std::vector<Material> &mats); // sewn on: a sole, a buckle or a knife at the belt that touches nothing solid is still part of the whole, until somebody cuts it off
 };
 
 constexpr int BN = 48;                      // mesh block edge in voxels (3 chunks)

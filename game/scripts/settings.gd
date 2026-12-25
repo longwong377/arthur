@@ -2,7 +2,7 @@ class_name Settings
 ## The player's choices, kept between visits.
 
 const PATH := "user://settings.cfg"
-static var data := {"scheme": "steered", "gore": 2, "ink": 1.0, "shake": 1.0, "volume": 0.8, "sensitivity": 1.0, "invert": false, "skill": 1, "first_person": false, "text": 1.0, "hints": true, "quality": "auto", "motion_blur": 1.0, "film": 1.0, "bands": 0.35, "fov": 62.0}
+static var data := {"scheme": "steered", "gore": 2, "ink": 1.0, "shake": 1.0, "volume": 0.8, "sensitivity": 1.0, "invert": false, "skill": 1, "first_person": false, "text": 1.0, "hints": true, "quality": "auto", "motion_blur": 1.0, "film": 1.0, "bands": 0.35, "fov": 62.0, "learned": {}}
 
 static func load_all() -> void:
 	var c := ConfigFile.new()

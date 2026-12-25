@@ -8,6 +8,7 @@ var moods: Moods
 var view: WorldView
 var hero: Hero
 var build: Builder
+var lessons: Lessons
 var ui := Ui.new()
 var sfx := Sfx.new()
 var look: Look
@@ -52,7 +53,7 @@ func _ready() -> void:
 	look = Look.new(); add_child(look); cast = Assets.json("data/fighters.json"); sim.load_materials(Assets.text("data/materials.json"))
 	_new_site()
 	moods = Moods.new(low); add_child(moods); view = WorldView.new(sim); add_child(view)
-	hero = Hero.new(sim); add_child(hero); hero.asked.connect(_asked); build = Builder.new(sim, hero); add_child(build); add_child(sfx); add_child(ui); ui.picked.connect(_picked)
+	hero = Hero.new(sim); add_child(hero); hero.asked.connect(_asked); build = Builder.new(sim, hero); lessons = Lessons.new(hero, sim); add_child(build); add_child(sfx); add_child(ui); ui.picked.connect(_picked)
 	tcam.fov = 46; tcam.near = 0.06; tcam.far = 700; add_child(tcam); var q: MeshInstance3D = hero.cam.get_child(0).duplicate(); tcam.add_child(q)
 	look.changed.connect(func() -> void: place.quality(look.q))
 	look.wear(hero.cam); look.wear(tcam); tcam.make_current(); set_mood(mood); picture(); view.settle(); go_title()
@@ -74,10 +75,10 @@ func set_mood(m: String) -> void:
 	sfx.mood_mix = {"rain": s.rain, "wind": s.wind, "birds": s.birds, "fire": 0.35}
 
 func name_for(who: String, i: int) -> String:
-	var l: Array = cast.names["roman" if who in ["roman", "auxiliary"] else "briton"]; return l[i % l.size()]
+	var l: Array = cast.names[cast[who].side]; return l[i % l.size()]
 
 func spawn(who: String, s: int, at: Vector3, yaw: float, i: int) -> int:
-	var c: Dictionary = cast[who]; var id := sim.spawn_man(Assets.model(sim, place.models, c.model), s, at, yaw, Assets.model(sim, place.models, c.weapon), Assets.model(sim, place.models, c.shield), name_for(who, i)); men.append(id); return id
+	var c: Dictionary = cast[who]; var id := sim.spawn_man(Assets.model(sim, place.models, c.model), s, at, yaw, Assets.model(sim, place.models, c.get("sidearm", c.weapon)), Assets.model(sim, place.models, c.shield) if c.shield != "" else -1, name_for(who, i)); men.append(id); return id
 
 func go_title(keep := "") -> void:
 	night = false; ns = {}; ui.prompt.text = ""
@@ -85,12 +86,17 @@ func go_title(keep := "") -> void:
 	state = TITLE; paused = false; hero.active = false; hero.id = -1; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; tcam.make_current(); _spar()
 	_title(keep)
 
-func _title(keep := "") -> void:
-	ui.title_page({"place": "%s.\n%s   Seed %d" % [place.plan.meta.title, place.plan.meta.story, site.seed], "mood": moods.now.title, "foes": ["one of them", "two of them", "three of them"][foes - 1], "skill": SKILL[Settings.data.skill][0], "scheme": hero.conf.schemes[Settings.data.scheme].title, "how": hero.conf.schemes[Settings.data.scheme].how + "\nWASD walk, Shift run, Ctrl low, E thrust, Q kick, R shield, V view, Esc pause."}, keep)
+func _title(keep := "") -> void: ui.title_page(_words(), keep)
+func _ways(keep := "") -> void: ui.ways_page(_words(), keep)
+func _words() -> Dictionary:
+	return ({"place": "%s.\n%s   Seed %d" % [place.plan.meta.title, place.plan.meta.story, site.seed], "mood": moods.now.title, "foes": ["one of them", "two of them", "three of them"][foes - 1], "skill": SKILL[Settings.data.skill][0], "scheme": hero.conf.schemes[Settings.data.scheme].title, "how": hero.conf.schemes[Settings.data.scheme].how + "\nWASD walk, Shift run, Ctrl low, E thrust, Q kick, R shield, V view, Esc pause."})
+
+func _kinds(who: String) -> Array: ## everybody on that side who fights (11.2)
+	return cast.keys().filter(func(k: String) -> bool: return not k.begins_with("_") and k != "names" and cast[k].side == who and cast[k].role != "helper")
 
 func _spar() -> void: ## two strangers fight behind the title
 	place.dress(); men.clear(); over_t = -1; var k := rng.randi()
-	var st: Array = place.plan.meta.start; var a := spawn(["roman", "auxiliary"][k % 2], 0, Vector3(st[1][0], 0, st[1][1]), 0.0, k / 2 % 4); var b := spawn(["briton", "hillwoman"][k / 3 % 2], 1, Vector3(st[0][0], 0, st[1][1] + 2.6), PI, k / 5 % 4)
+	var st: Array = place.plan.meta.start; var ra := _kinds("roman"); var ba := _kinds("briton"); var a := spawn(ra[k % ra.size()], 0, Vector3(st[1][0], 0, st[1][1]), 0.0, k / 2 % 4); var b := spawn(ba[k / 7 % ba.size()], 1, Vector3(st[0][0], 0, st[1][1] + 2.6), PI, k / 5 % 4)
 	sim.bot(a, 0.75, 0.7, b); sim.bot(b, 0.75, 0.7, a); view.settle()
 
 func start(who: String) -> void:
@@ -99,9 +105,10 @@ func start(who: String) -> void:
 	var st: Array = place.plan.meta.start.duplicate(); if who == "roman": st = [[st[1][0], st[1][1], 0.0], [st[0][0], st[0][1], PI]]
 	else: st = [[st[0][0], st[0][1], PI], [st[1][0], st[1][1], 0.0]]
 	var me := spawn(who, 0 if who == "roman" else 1, Vector3(st[0][0], 0, st[0][1]), st[0][2], 0); var k := rng.randi()
+	sim.load_styles(Assets.text("data/styles.json")); var kinds := _kinds("briton" if who == "roman" else "roman")
 	for i in foes:
-		var kind: String = (["briton", "hillwoman"] if who == "roman" else ["roman", "auxiliary"])[(k + i) % 2]
-		var f := spawn(kind, 1 if who == "roman" else 0, Vector3(st[1][0] + (i - (foes - 1) * 0.5) * 1.9, 0, st[1][1] + (i % 2) * 0.7), st[1][2], 1 + i); sim.bot(f, clampf(SKILL[Settings.data.skill][1] + rng.randf_range(-0.08, 0.08), 0, 1), 0.45 + 0.2 * Settings.data.skill, me)
+		var kind: String = kinds[(k + i * 3) % kinds.size()]
+		var f := spawn(kind, 1 if who == "roman" else 0, Vector3(st[1][0] + (i - (foes - 1) * 0.5) * 1.9, 0, st[1][1] + (i % 2) * 0.7), st[1][2], 1 + i); sim.bot(f, clampf(SKILL[Settings.data.skill][1] + rng.randf_range(-0.08, 0.08), 0, 1), 0.45 + 0.2 * Settings.data.skill, me); sim.manner(f, cast[kind].way)
 	view.sync(0); view.settle(); hero.take(me, men[1]); hero.active = true; hero.cam.make_current(); hero.see(1.0); ui.clear(""); if DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	sim.set_gore([0.0, 0.45, 1.0][Settings.data.gore]); sfx.ui("horn_north" if who == "roman" else "horn_roman", -11); ui.say(hero.conf.schemes[Settings.data.scheme].how, 7.0)
 
@@ -240,11 +247,13 @@ func _picked(w: String) -> void:
 		"week_on": live_week(0, 2, true)
 		"week_go": _on_with_week()
 		"site": _new_site(); picture(); go_title("Another")
-		"mood": var k: Array = moods.all.keys(); set_mood(k[(k.find(mood) + 1) % k.size()]); _title("Sky")
-		"foes": foes = foes % 3 + 1; _title("Against")
-		"skill": d.skill = (d.skill + 1) % 3; _title("They")
-		"scheme": var k: Array = hero.conf.schemes.keys(); d.scheme = k[(k.find(d.scheme) + 1) % k.size()]; _title("Controls")
+		"mood": var k: Array = moods.all.keys(); set_mood(k[(k.find(mood) + 1) % k.size()]); _ways("Sky")
+		"foes": foes = foes % 3 + 1; _ways("One fight, against")
+		"skill": d.skill = (d.skill + 1) % 3; _ways("They")
+		"scheme": var k: Array = hero.conf.schemes.keys(); d.scheme = k[(k.find(d.scheme) + 1) % k.size()]; _ways("Controls")
 		"settings": ui.settings_page()
+		"ways": _ways()
+		"moves": ui.moves_page(lessons)
 		"back":
 			Settings.save_all()
 			if state == TITLE: _title("Settings")
@@ -304,6 +313,9 @@ func _process(delta: float) -> void:
 	else: _drift(delta); moods.follow(tcam.global_position)
 	moods.env.adjustment_saturation = moods.now.sat * (1.0 if me.is_empty() else clampf(0.35 + me.blood * 0.9, 0.35, 1.0))
 	look.tick(delta, moods, get_viewport()); hero.ink.set_shader_parameter("strength", Settings.data.ink)
+	var teach := lessons.tick(delta, ui.prompt.text.contains("take up")) if state == FIGHT and not paused and not (day and day.on) else ""
+	if ui.hint_t <= 0.0 and teach != "": ui.say(teach, 0.5)
+	elif teach != "" and ui.hint.text == teach: ui.hint_t = 0.5
 	ui.tick(delta, me if state == FIGHT else {}); sfx.tick(delta, me, 1.0 if state == TITLE else 0.0)
 	if not paused: _referee(delta); _remember(delta)
 
@@ -311,7 +323,7 @@ func _drift(_delta: float) -> void:
 	var t := clock * 0.05; var st: Array = place.plan.meta.start; var c := Vector3((st[0][0] + st[1][0]) * 0.5, 1.0, st[1][1] + 1.4); var a := 0.55 + sin(t) * 0.45; tcam.position = c + Vector3(sin(a) * 6.2, 0.95 + sin(t * 1.7) * 0.25, cos(a) * 6.2); tcam.look_at(c + Vector3(-cos(a) * 1.7, 0.75, sin(a) * 1.7))
 
 func hear(ev: Array) -> void:
-	sfx.hear(ev, moods.now.wet)
+	sfx.hear(ev, moods.now.wet); if state == FIGHT and not day: lessons.hear(ev)
 	for e: Array in ev:
 		if state == TITLE: continue
 		if (e[4] == hero.id or e[5] == hero.id) and e[0] in [1, 2, 4, 5, 9, 12]: hero.shake = minf(1.0, hero.shake + clampf(float(e[3]) * 0.004, 0.10, 0.45))
@@ -333,6 +345,12 @@ func describe(e: Array) -> String:
 		9: return "%s's %s is cut off" % [who(b), part]
 		10: return "something breaks"
 		12: return who(a) + " kicks"
+		16: return who(a) + " bends down" if e[3] < 0.5 else who(a) + " lets go of something"
+		22: return "%s seizes %s" % [who(a), who(b)]
+		23: return who(a) + " loses hold"
+		24: return "%s takes the leg from under %s" % [who(a), who(b)]
+		25: return "%s stamps on %s" % [who(a), who(b)]
+		27: return who(a) + "'s weapon is stuck fast"
 		15: return who(a) + " gets up"
 		17: return "the gate " + ("is unbarred" if e[3] > 0.7 else "is barred")
 		20: return who(a) + " rings the bell"

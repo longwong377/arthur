@@ -1,0 +1,25 @@
+{
+ "_about": "What the game shows you until you can do it (master prompt 19: learning prompts until you've learned them; 8.1: easy to start). One at a time, only when it would help right now. when: every named thing must be true (lessons.gd, _now). did: what counts as doing it. times: how often before it is learned and never shown again. {key} becomes the key it is bound to. page: the group it stands under on the page of moves; first match is shown first.",
+ "lessons": [
+  {"id": "pulling", "page": "Hands and feet", "when": ["holding"], "did": "trip", "times": 2, "say": "You have hold of them. Step back to drag, sideways to turn them. {kick} takes the leg away."},
+  {"id": "stomp", "page": "Hands and feet", "when": ["fallen"], "did": "stomp", "times": 2, "say": "{kick} stamps on somebody who is down."},
+  {"id": "guard", "page": "Guard", "when": ["swinging"], "did": "block", "times": 4, "say": "Hold the right button to guard. Move it to where the blow is coming."},
+  {"id": "cut", "page": "Blade", "when": ["near", "armed"], "did": "cut", "times": 4, "say": "Click: a cut, along the way the mouse is moving."},
+  {"id": "thrust", "page": "Blade", "when": ["near", "armed"], "did": "thrust", "times": 3, "say": "{thrust}: a quick thrust. Points find the gaps in armour."},
+  {"id": "kick", "page": "Hands and feet", "when": ["touching", "blocked"], "did": "kick", "times": 2, "say": "Their shield stops everything. {kick} kicks it, {bash} rams with yours."},
+  {"id": "aim", "page": "Blade", "when": ["near", "armed", "blocked"], "did": "aim", "times": 3, "say": "Hold {thrust}: the arm draws back and the point follows your eyes. Let go to drive it in."},
+  {"id": "steer", "page": "Blade", "when": ["near", "armed", "blocked"], "did": "steer", "times": 3, "say": "Hold the left button and the blade follows your hand, round a shield or under it."},
+  {"id": "feint", "page": "Blade", "when": ["near", "armed", "shielded", "blocked"], "did": "pull", "times": 3, "say": "Start a blow, then tap the right button. It is taken back, and their guard has already moved."},
+  {"id": "grab", "page": "Hands and feet", "when": ["touching", "unshielded"], "did": "grab", "times": 2, "say": "Your left hand is empty. Hold {grab} to seize an arm, a strap or a shield's rim."},
+  {"id": "cast", "page": "Hands and feet", "when": ["touching", "shielded", "blocked"], "did": "cast", "times": 1, "say": "{cast} throws your shield away and frees the hand. {grab} seizes theirs."},
+  {"id": "howl", "page": "Nerve", "when": ["far"], "did": "howl", "times": 2, "say": "{howl}: shout and rattle. It costs you breath and them some courage."},
+  {"id": "take", "page": "Hands and feet", "when": ["emptyhand", "loose"], "did": "take", "times": 2, "say": "{use} takes up what lies on the ground."},
+  {"id": "breath", "page": "Nerve", "when": ["winded"], "did": "rested", "times": 2, "say": "You are out of breath. Slow arms miss. Step back and breathe."}
+ ],
+ "page": [
+  ["Blade", [["Click", "a cut, along the way the mouse is moving"], ["Hold left button", "steer the blade yourself"], ["{thrust}", "a quick thrust"], ["Hold {thrust}", "aim the point; let go to drive it in"], ["Right button during your own blow", "take it back: a feint"]]],
+  ["Guard", [["Hold right button", "shield or blade in the way; move it to where the blow comes"], ["{bash}", "ram with the shield"]]],
+  ["Hands and feet", [["{kick}", "kick. Someone on the ground: stamp. {crouch} with it, or while holding someone: take the leg"], ["Hold {grab}", "seize with an empty left hand; step to drag and turn them"], ["{cast}", "throw your shield away. Held: drop your weapon"], ["{use}", "take up a weapon or a shield, open a gate, help carry"], ["{climb}", "climb"]]],
+  ["Nerve", [["{howl}", "shout and rattle"], ["{order_follow} {order_attack} {order_hold} {order_back}", "with me, at them, hold, fall back"]]]
+ ]
+}

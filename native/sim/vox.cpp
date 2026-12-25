@@ -43,7 +43,14 @@ bool Model::load(const uint8_t *d, size_t n, const Materials &mats) {
     size_t i = 0; for (int z = 0; z < nz; ++z) for (int y = 0; y < ny; ++y) for (int x = 0; x < nx; ++x, ++i) if (pl[0][i]) P.set(x, y, z, pl[0][i], pl[1][i], pl[2][i]);
     vol.parts.push_back(std::move(P));
   }
-  findSeams(); for (auto &p : vol.parts) relabel(p, pal, mats.m); return true;
+  findSeams(); for (auto &p : vol.parts) relabel(p, pal, mats.m); stitch(mats.m); return true;
+}
+void Model::stitch(const std::vector<Material> &mats) {
+  Split S = connect(vol, seams, pal, mats); if (S.comps.size() < 2) return; size_t main = 0; for (size_t i = 0; i < S.comps.size(); ++i) if (S.comps[i].solid > S.comps[main].solid) main = i;
+  struct At { Vec3 p; int part, x, y, z; }; std::vector<At> body; std::vector<std::vector<At>> bit(S.comps.size()), frill(S.comps.size()); uint32_t k = 0;
+  for (size_t pi = 0; pi < vol.parts.size(); ++pi) { Part &P = vol.parts[pi]; for (int z = 0; z < P.c[2]; ++z) for (int y = 0; y < P.c[1]; ++y) for (int x = 0; x < P.c[0]; ++x) { int ci = P.ci(x, y, z); const Chunk *c = P.ch[ci].get(); if (!c || !c->count) continue;
+      for (int i = 0; i < CV; ++i) if (c->pal[i]) { int l = c->lab[i], id = S.of[pi][ci * 64 + l]; if (id < 0) continue; bool soft = c->softLab[l]; if (id == (int)main) { if (soft || (k++ * 2654435761u) >> 29) continue; } int X = x * 16 + (i & 15), Y = y * 16 + (i >> 4 & 15), Z = z * 16 + (i >> 8); (id == (int)main ? body : soft ? frill[id] : bit[id]).push_back({P.pos(X, Y, Z), (int)pi, X, Y, Z}); } } }
+  if (body.empty()) return; for (size_t i = 0; i < S.comps.size(); ++i) { if (i == main) continue; auto &v = bit[i].empty() ? frill[i] : bit[i]; const int n = std::min<int>(8, (int)v.size()); for (int j = 0; j < n; ++j) { const At &a = v[v.size() * j / n]; const At *b = &body[0]; float bd = 1e9; for (auto &q : body) { float d = (q.p - a.p).LengthSq(); if (d < bd) { bd = d; b = &q; } } seams.push_back({a.part, a.x, a.y, a.z, b->part, b->x, b->y, b->z}); } }
 }
 void Model::findSeams() {
   seams.clear();

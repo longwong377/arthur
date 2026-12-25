@@ -32,6 +32,10 @@ var pad_blade := false
 var touch_move := Vector2.ZERO
 var last := {}
 var climbing := false
+var aiming := false ## the arm is back and the point follows your eyes (8.1): let go and it drives
+var aim_t := 0.0
+var cast_t := -1.0
+var tug := Vector2.ZERO ## the mouse while your hand has hold of somebody
 var climb_t := 0.0
 var calm := false ## by day: nobody is an enemy, the arms hang, and nothing cuts
 var building := false ## chalk in hand: no blows, no guard
@@ -52,7 +56,7 @@ func down(k: String) -> bool:
 func hush() -> void: deaf = Time.get_ticks_msec() + 250; wild = 2
 
 func take(man: int, against: int) -> void:
-	hush(); id = man; foe = against; info = sim.man(id); yaw = info.yaw; pitch = -0.10; queue = {}; holding = false; climbing = false; look = info.chest; orbit = 0; guard_at = Vector2(-0.35, 0)
+	hush(); id = man; foe = against; info = sim.man(id); yaw = info.yaw; pitch = -0.10; queue = {}; holding = false; climbing = false; aiming = false; cast_t = -1.0; look = info.chest; orbit = 0; guard_at = Vector2(-0.35, 0)
 
 func _unhandled_input(e: InputEvent) -> void:
 	if not active or id < 0: return
@@ -65,26 +69,37 @@ func _unhandled_input(e: InputEvent) -> void:
 		var guarding := Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 		var free := 1.0
 		if holding and s != "simple": free = 0.22 if s == "steered" else 0.0; steer += d * 5.2; steer = steer.limit_length(1.9); stroke += d
+		elif down("grab") and int(info.get("holding", 0)) > 0: tug = (tug + Vector2(d.x, d.y) * 9.0).limit_length(1.0); free = 0.35
 		elif guarding: guard_at = (guard_at + d * 3.2).clamp(Vector2(-1.1, -1.0), Vector2(1.0, 0.95)); free = 0.35
 		yaw -= m.x * free; pitch = clampf(pitch - m.y * free * (-1.0 if Settings.data.invert else 1.0), -1.0, 0.6)
 	elif e is InputEventMouseButton:
 		if e.button_index == MOUSE_BUTTON_LEFT:
 			if e.pressed: holding = true; held = 0.0; stroke = Vector2.ZERO; steer = Vector2(info.p) if info.has("p") else Vector2.ZERO
 			else: _release(s)
-		elif e.button_index == MOUSE_BUTTON_MIDDLE and e.pressed: thrust()
-		elif e.button_index == MOUSE_BUTTON_RIGHT and e.pressed: guard_at = Vector2(-0.30, 0.05)
+		elif e.button_index == MOUSE_BUTTON_MIDDLE: _point(e.pressed)
+		elif e.button_index == MOUSE_BUTTON_RIGHT and e.pressed:
+			guard_at = Vector2(-0.30, 0.05); if int(info.get("phase", 0)) == 1: queue = {"pull": true}; aiming = false; holding = false ## a blow taken back before it leaves: a feint
+	elif e is InputEventJoypadButton and not e.pressed and e.button_index == JOY_BUTTON_RIGHT_SHOULDER: _point(false)
 	elif e is InputEventJoypadButton and e.pressed:
 		match e.button_index:
 			JOY_BUTTON_A: climbing = not climbing; climb_t = 0.0
 			JOY_BUTTON_Y: asked.emit("use")
+			JOY_BUTTON_RIGHT_SHOULDER: _point(true)
+			JOY_BUTTON_BACK: queue = {"cast": 1} if info.get("shielded", false) else {"howl": true, "rattle": true}
 			JOY_BUTTON_DPAD_UP: asked.emit("2")
 			JOY_BUTTON_DPAD_DOWN: asked.emit("3")
 			JOY_BUTTON_DPAD_LEFT: asked.emit("0")
 			JOY_BUTTON_DPAD_RIGHT: asked.emit("1")
+	elif e is InputEventKey and not e.pressed and e.physical_keycode in keys.thrust: _point(false)
+	elif e is InputEventKey and not e.pressed and e.physical_keycode in keys.cast:
+		if cast_t >= 0: queue = {"cast": 1}
+		cast_t = -1.0
 	elif e is InputEventKey and e.pressed and not e.echo:
 		var c: int = e.physical_keycode
-		if c in keys.thrust: thrust()
-		elif c in keys.kick: queue = {"kick": true}
+		if c in keys.thrust: _point(true)
+		elif c in keys.kick: queue = foot()
+		elif c in keys.cast: cast_t = 0.0
+		elif c in keys.howl: queue = {"howl": true, "rattle": true}
 		elif c in keys.bash: queue = {"bash": true}
 		elif c in keys.climb: climbing = not climbing; climb_t = 0.0
 		elif c in keys.use: asked.emit("use")
@@ -93,6 +108,19 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif c in keys.order_hold: asked.emit("0")
 		elif c in keys.order_back: asked.emit("3")
 		elif c in keys.view: Settings.data.first_person = not Settings.data.first_person
+
+func _point(on: bool) -> void: ## thrust: a tap is quick; held, you aim the point and let go to drive it in
+	if on: aiming = true; aim_t = 0.0
+	elif aiming: aiming = false; if aim_t < 0.14: thrust()
+
+func foot() -> Dictionary: ## one key for the right foot. What it does follows from where they are, and what you hold
+	if down("crouch") or int(info.get("holding", 0)) > 0: return {"trip": true}
+	var f := Vector3(sin(yaw), 0, cos(yaw))
+	for m in sim.men():
+		if m == id: continue
+		var q := sim.man(m); if not q.down or q.gone or q.side == info.side: continue
+		var v: Vector3 = Vector3(q.pos) - Vector3(info.pos); v.y = 0; if v.length() < 1.15 and v.normalized().dot(f) > 0.2: return {"stomp": true}
+	return {"kick": true}
 
 func _release(s: String) -> void:
 	if not holding: return
@@ -128,6 +156,12 @@ func intent(delta: float) -> Dictionary:
 	if holding and s == "steered" and held >= 0.17: d["attack"] = 3; d["steer"] = steer; d["centre"] = Vector2(0, height())
 	if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and not building: d["guard"] = true; d["guard_at"] = guard_at
 	_pad(d, delta, r)
+	if aiming:
+		aim_t += delta; if aim_t >= 0.14 and int(info.get("phase", 0)) != 2: d.aim = true; d.centre = Vector2(0.06, height() - 0.08)
+	if down("grab"): ## the hand goes where you look, and pulling is stepping: back drags them, sideways turns them
+		d.grab = true; d.grab_at = Vector2(0, height()); d.haul = (Vector2(mv.x, mv.y) + tug).limit_length(1.0)
+	tug *= pow(0.02, delta)
+	if cast_t >= 0: cast_t += delta; if cast_t > 0.45: queue = {"cast": 2}; cast_t = -1.0
 	if building: for k: String in ["attack", "guard", "kick", "bash"]: d.erase(k)
 	if climbing: # hold on until the hands are free again, or nothing was there to hold
 		climb_t += delta; d["climb"] = true; if climb_t > 0.7 and not info.get("climb", false): climbing = false
@@ -136,7 +170,7 @@ func intent(delta: float) -> Dictionary:
 		var t: Vector3 = sim.man(foe).pos - Vector3(info.pos); if t.length() < 6: yaw = lerp_angle(yaw, atan2(t.x, t.z), 1.0 - pow(0.12, delta)); pitch = lerpf(pitch, -0.10, 1.0 - pow(0.4, delta))
 		if d.get("guard", false): d["guard_at"] = _read_foe()
 	if calm:
-		for k: String in ["attack", "guard", "kick", "bash"]: d.erase(k)
+		for k: String in ["attack", "guard", "kick", "bash", "aim", "grab", "trip", "stomp", "cast"]: d.erase(k)
 		d.task = 1
 	last = d
 	return d
@@ -152,8 +186,9 @@ func _pad(d: Dictionary, delta: float, _r: Vector2) -> void:
 	if rt: d["attack"] = 3; steer = steer.lerp(st * 1.7, 1.0 - pow(0.0001, delta)); d["steer"] = steer; pad_blade = true
 	elif lt: d["guard"] = true; d["guard_at"] = st
 	else: yaw -= st.x * conf.stick * delta; pitch = clampf(pitch + st.y * conf.stick * 0.6 * delta, -1.0, 0.6); pad_blade = false
-	if Input.is_joy_button_pressed(0, JOY_BUTTON_RIGHT_SHOULDER): d["attack"] = 2; d["centre"] = Vector2(0.06, height() - 0.08)
-	if Input.is_joy_button_pressed(0, JOY_BUTTON_B): d["kick"] = true
+	if lt and int(info.get("phase", 0)) == 1: d["pull"] = true
+	if Input.is_joy_button_pressed(0, JOY_BUTTON_LEFT_SHOULDER): d["grab"] = true; d["grab_at"] = Vector2(0, height()); d["haul"] = Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), -Input.get_joy_axis(0, JOY_AXIS_LEFT_Y)).limit_length(1.0)
+	if Input.is_joy_button_pressed(0, JOY_BUTTON_B): d.merge(foot())
 	if Input.is_joy_button_pressed(0, JOY_BUTTON_X): d["bash"] = true
 	if Input.is_joy_button_pressed(0, JOY_BUTTON_LEFT_STICK): d["sprint"] = true
 	if Input.is_joy_button_pressed(0, JOY_BUTTON_RIGHT_STICK): d["crouch"] = true

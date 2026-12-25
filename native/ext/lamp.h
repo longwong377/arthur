@@ -8,7 +8,7 @@
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/packed_vector4_array.hpp>
 class LampWorld : public godot::RefCounted { GDCLASS(LampWorld, godot::RefCounted)
-  std::unique_ptr<lamp::World> w; std::unique_ptr<lamp::Night> night; size_t saidAt = 0; lamp::Bits bits; std::map<int, godot::Ref<godot::ArrayMesh>> bases; std::map<int, std::map<uint64_t, int>> blockIds; size_t evAt = 0, evBits = 0; float accum = 0, alpha = 1; int seen = 0; lamp::Vec3 wind{0, 0, 0};
+  std::unique_ptr<lamp::World> w; std::unique_ptr<lamp::Night> night; size_t saidAt = 0; lamp::Bits bits; std::map<int, godot::Ref<godot::ArrayMesh>> bases; std::map<int, std::map<uint64_t, int>> blockIds; size_t evAt = 0, evBits = 0; float accum = 0, alpha = 1; int askedOf = -1; double askedAt = -1; int seen = 0; lamp::Vec3 wind{0, 0, 0};
   godot::Ref<godot::ArrayMesh> toMesh(const lamp::MeshOut &m, const std::vector<int> *ids); const std::map<uint64_t, int> &ids(int model); int modelOf(int obj) const;
 protected: static void _bind_methods();
 public:
@@ -25,5 +25,5 @@ public:
   godot::Ref<godot::ArrayMesh> base_mesh(int obj, int lod); godot::Array dirty(int obj, int max); int dirty_count(int obj);
   godot::Transform3D xform(int obj); godot::PackedVector4Array bones(int obj, const godot::Vector3 &origin); godot::Transform3D bone(int obj, int b);
   godot::Array events(); godot::Dictionary bits_draw(int cap); void set_gore(float g); void set_wind(const godot::Vector3 &v); void ember(const godot::Vector3 &p, int n);
-  void smash(int obj, const godot::Vector3 &p, const godot::Vector3 &d, float e); void remove(int obj); void put_man(int man, const godot::Vector3 &p); float floor_at(const godot::Vector3 &p); godot::Dictionary stats(); float ray(const godot::Vector3 &from, const godot::Vector3 &to);
+  void smash(int obj, const godot::Vector3 &p, const godot::Vector3 &d, float e); void remove(int obj); void load_styles(const godot::String &j); void manner(int man, const godot::String &style); void put_man(int man, const godot::Vector3 &p); float floor_at(const godot::Vector3 &p); godot::Dictionary stats(); float ray(const godot::Vector3 &from, const godot::Vector3 &to);
 };
