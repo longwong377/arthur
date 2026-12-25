@@ -132,6 +132,8 @@ Section 9: "Muscles drive a physical skeleton that balances, stumbles, braces, a
 
 **Own ideas:** the brewer lays hands on people like a giant does, because she throws drunks out for a living (the people); the oath-man fights like a shield man and has more nerve than anyone, which is how "don't stop when they should" was read (the fight).
 
+**Not finished:** getting over a bare wall by hand ends in a fall off the inner edge of the walk for about 3 people in 22, and not always the same ones, so the test `everyone` fails on that line (ladder and gate: 22 of 22). Long axes and the falx are swung with one hand. Two people of the same kind have the same body, which shows only in garrisons above eight and bands above twelve. The dog-handler has no dog, and nobody throws a javelin.
+
 ## The eight days without a picture
 
 `native/sim/folk, lore, fray, week, work, war, words, teller, table` and `game/data/{names,traits,places,goods,clans,jobs,builds,plans,week,events}.json`. How to call it is written at the top of `native/sim/week.h`.
