@@ -95,8 +95,9 @@ func title_page(o: Dictionary, keep := "") -> void:
 	words("North of the Wall, AD 180. Eight days.", 25, DIM); gap(18)
 	words(o.place, 23, BONE); gap(12)
 	choice("Eight days: hold it", "week_roman", 33); choice("Eight days: take it", "week_briton", 33)
-	if FileAccess.file_exists(WeekRun.PATH): choice("Go on with your eight days", "week_on", 33)
-	gap(8); choice("One night, one fight", "ways", 27); choice("What your hands can do", "moves", 27); choice("Settings", "settings", 27); choice("Another place", "site", 27); if not OS.has_feature("web"): choice("Leave", "quit", 27)
+	if o.get("open", 0) > 0: choice("Go on with your eight days" if o.open == 1 else "Go on with eight days you have begun", "week_on", 33)
+	gap(8); choice("One night, one fight", "ways", 27); choice("What your hands can do", "moves", 27); choice("Settings", "settings", 27); choice("Another place", "site", 27); if o.get("closed", 0) > 0: choice("The Chronicle", "chronicle", 27)
+	if not OS.has_feature("web"): choice("Leave", "quit", 27)
 	done(keep)
 
 const BEGIN := { ## what can be chosen before eight days begin (3.2, 3.3, 3.6, 13.7, 15, 16.1): setting -> [what it is called, [value, how it reads, what it means] ...]
@@ -110,8 +111,13 @@ const BEGIN := { ## what can be chosen before eight days begin (3.2, 3.3, 3.6, 1
 	"season": ["The season", [["", "whatever it is", "The seed decides."], ["autumn", "autumn", "Fog, and full stores."], ["winter", "winter", "Frozen bogs, and long nights."], ["spring", "spring", "Mud, and high water."], ["summer", "summer", "Short nights, and fast fires."]]],
 	"why": ["Why the fort is weak", [["", "whatever it is", "The seed decides."], ["attack", "the last attack", "It killed half of them."], ["fever", "fever", "It went through the barracks."], ["marched", "the men were marched south", "Their beds are still made."], ["fire", "fire", "It took the stores a week ago."]]]}
 const KINDS := [["", "any kind"], ["stone", "a stone fort"], ["turf", "turf and timber"], ["ruin", "half a ruin"], ["wall", "on the great Wall"], ["river", "at a river crossing"]]
-static func choices(d: Dictionary) -> Dictionary: ## everything that was not chosen is the first of its kind
-	var r := {}; for k: String in BEGIN: var l: Array = BEGIN[k][1]; r[k] = l[0][0]; for q: Array in l: if typeof(q[0]) == typeof(d.get(k)) and q[0] == d[k] or q[0] is int and d.get(k) is float and int(d[k]) == q[0]: r[k] = q[0]
+const AFTER := { ## what comes after the eighth day (3.5)
+	"who": ["You", [["stay", "stay", "You are the veteran now. The new people have heard about you, and they do not know anything yet."], ["new", "come back as a new arrival", "The same place, among the people who lived through it. The one you were may be one of them."], ["other_new", "come to the other side, new", "You built what they have to break, or broke what they have to hold. You remember. Your new people have to find out."], ["other_one", "were on the other side all along", "One of those who stood across the wall from you that last night, and lived."]]],
+	"wait": ["Until it is weak again", [["season", "a season goes by", "Time to bury the dead, mend the walls, and get used to the new faces."], ["weeks", "a few weeks go by", "The wounds are hardly closed, and half of what was broken is still broken."], ["years", "years go by", "People go home, people come. The ones who are left tell it differently every winter."]]],
+	"care1": ["First of all they see to", [["walls", "the walls and the gates", "What came down goes up again, thicker."], ["roofs", "the roofs and the beds", "Dry people sleep, and people who sleep can fight."], ["drill", "drill", "Every morning in the yard, until nobody has to think."], ["stores", "the stores", "Every sack that comes up the road, and two for the bad days."]]],
+	"care2": ["And after that", [["drill", "drill", "Every morning in the yard, until nobody has to think."], ["stores", "the stores", "Every sack that comes up the road, and two for the bad days."], ["walls", "the walls and the gates", "What came down goes up again, thicker."], ["roofs", "the roofs and the beds", "Dry people sleep, and people who sleep can fight."]]]}
+static func choices(d: Dictionary, table := BEGIN) -> Dictionary: ## everything that was not chosen is the first of its kind
+	var r := {}; for k: String in table: var l: Array = table[k][1]; r[k] = l[0][0]; for q: Array in l: if typeof(q[0]) == typeof(d.get(k)) and q[0] == d[k] or q[0] is int and d.get(k) is float and int(d[k]) == q[0]: r[k] = q[0]
 	return r
 
 func begin_page(briton: bool, o: Dictionary, d: Dictionary, keep := "") -> void: ## the way in to eight days
@@ -128,6 +134,25 @@ func begin_page(briton: bool, o: Dictionary, d: Dictionary, keep := "") -> void:
 	var seed_ := LineEdit.new(); seed_.text = str(o.seed); seed_.max_length = 24; seed_.custom_minimum_size = Vector2(220, 40); _type(seed_, body_font, 22, BONE); var sb := StyleBoxFlat.new(); sb.bg_color = Color(INK, 0.7); sb.border_width_bottom = 2; sb.border_color = FLAME; sb.content_margin_left = 10; seed_.add_theme_stylebox_override("normal", sb); seed_.add_theme_stylebox_override("focus", sb); var sl := words("Seed, a word or a number", 21); sl.autowrap_mode = TextServer.AUTOWRAP_OFF; sl.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER; seed_.size_flags_vertical = Control.SIZE_SHRINK_CENTER; page.remove_child(sl); line.add_child(sl); line.add_child(seed_)
 	seed_.text_submitted.connect(func(t: String) -> void: picked.emit("w_seed:" + t))
 	note.custom_minimum_size.y = 62; note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _type(note, body_font, 21, DIM); page.add_child(note); choice("Back", "back", 27); done(keep)
+
+func after_page(o: Dictionary, d: Dictionary, keep := "") -> void: ## eight days are over. What does your person do now? (3.5)
+	clear("after"); words("After the eighth day", 54, BONE, title_font); words(o.place, 22, BONE); gap(4); var c := choices(d, AFTER); var note := Label.new()
+	if o.left: words("%s went home when the road opened, and is remembered here." % o.you, 21, DIM)
+	choice("Eight more days", "after_go", 36)
+	for k: String in ["who", "rank", "trade", "wait", "care1", "care2"]:
+		var mine: Dictionary = AFTER if AFTER.has(k) else BEGIN; if not AFTER.has(k): c.merge(choices(d, BEGIN)); if not str(c.who).ends_with("new") and (k == "trade" or str(c.who) == "stay"): continue
+		var l: Array = mine[k][1].filter(func(q: Array) -> bool: return not (k == "who" and q[0] == "stay" and o.left) and not (k == "care2" and q[0] == c.care1)); var q: Array = l[0]; for x: Array in l: if x[0] == c[k]: q = x
+		var briton: bool = o.briton != str(c.who).begins_with("other"); var say_: String = q[1]; if k == "rank" and briton: say_ = {1: "one of the warriors", 2: "leader of a band", 4: "the war leader"}[q[0]]
+		if k == "who" and q[0] == "stay" and o.heir != "": say_ = "go on as %s" % o.heir
+		var b := choice(mine[k][0] + ":  " + say_, "a_" + k, 25); var t: String = q[2]; b.focus_entered.connect(func() -> void: note.text = t)
+	note.custom_minimum_size.y = 62; note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _type(note, body_font, 21, DIM); page.add_child(note); gap(4)
+	if not o.left: choice("Leave. %s has done enough" % o.you, "after_leave", 27)
+	choice("Back", "back", 27); done(keep)
+
+func chronicle_page(l: Array) -> void: ## every eight days ever lived (14.6)
+	clear("chronicle"); words("The Chronicle", 58, BONE, title_font); gap(4); if l.is_empty(): words("Nothing yet. The first eight days are still to come.", 23, DIM)
+	for q: Dictionary in l.slice(0, 9): choice(q.head, "book:" + q.path, 27); var s := words(q.line, 20, DIM); var e := StyleBoxEmpty.new(); e.content_margin_left = 44; s.add_theme_stylebox_override("normal", e); gap(2)
+	gap(8); choice("Back", "back", 27); done()
 
 func ways_page(o: Dictionary, keep := "") -> void: ## shorter ways in, on the same ground
 	clear("ways"); words("One night, one fight", 58, BONE, title_font); words(o.place, 21, DIM); gap(10)

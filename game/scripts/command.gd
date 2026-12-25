@@ -5,6 +5,7 @@ extends CanvasLayer
 ## When a fight is due and you are in it, the week waits and night_asked goes out with whatever week.info() says about it. Settle it, then call c.back("what to say").
 
 signal closed
+signal onward ## it is over, and you want to know what comes next (3.5)
 signal night_asked(fray: Dictionary)
 
 const SOOT := Color(0.05, 0.043, 0.047)
@@ -239,7 +240,16 @@ func _paths() -> void: ## left and right always lead somewhere sensible, for key
 
 func _ending() -> void: ## when it is over, that comes first on every leaf
 	if int(status.get("over", 0)) == 0: return
-	var won := int(status.get("roman" if side == 0 else "briton", 0)); say(sheet, "You held." if won > 0 and side == 0 else "The fort is gone." if won > 0 else "It is lost." if won < 0 else "It is over.", 46, OCHRE if won > 0 else RED if won < 0 else BONE, title_font); say(sheet, str(status.get("say", "")), 22); press(sheet, "Read the week from the first morning", "tale", tale, 21, OCHRE).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; space(sheet, 10)
+	var won := int(status.get("roman" if side == 0 else "briton", 0)); say(sheet, "You held." if won > 0 and side == 0 else "The fort is gone." if won > 0 else "It is lost." if won < 0 else "It is over.", 46, OCHRE if won > 0 else RED if won < 0 else BONE, title_font); say(sheet, str(status.get("say", "")), 22); var f := flow(sheet, 22); press(f, "What now?", "onward", func() -> void: onward.emit(), 25, OCHRE); press(f, "Read the week from the first morning", "tale", tale, 21, OCHRE); space(sheet, 10)
+
+func _fates() -> void: ## what became of everyone (3.4)
+	var l := list(ask("fates")); var heads := {0: "You", 1: "Those who stood beside you", 2: "The others", 4: "The others", 3: "The ones across the wall" if side == 0 else "The ones inside the wall"}; var under := ""
+	var n := [0, 0]; for q: Dictionary in l: if int(q.near) != 3: n[0 if int(q.what) < 2 else 1] += 1
+	say(sheet, "%d of your own people are alive and free. %d are not." % [n[0], n[1]] if side == 0 else "", 20, DIM)
+	for q: Dictionary in l:
+		var h: String = heads[int(q.near)]; if h != under: under = h; space(sheet, 6); title(sheet, h)
+		var r := row(sheet, 12); var c: Color = [BONE, OCHRE, WOAD, RED][int(q.what)]; wide(say(r, str(q.name), 21 if int(q.near) < 2 else 19, BONE if int(q.what) < 2 else DIM, null, false), 190).clip_contents = true
+		var v := VBoxContainer.new(); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; v.add_theme_constant_override("separation", -2); r.add_child(v); say(v, big((str(q.role) + ". " if str(q.role) != "" else "") + big(str(q.how)) + "."), 19, c); if str(q.deed) != "": say(v, str(q.deed), SMALL, DIM)
 
 func tale() -> void: ## the week as a story, in place of the leaf
 	_wipe(sheet); title(sheet, "The eight days"); var v: Variant = ask("chronicle"); var lines: PackedStringArray = v.split("\n") if v is String else PackedStringArray(list(v).map(func(x: Variant) -> String: return str(dict(x).get("say", x))))
@@ -253,7 +263,7 @@ func _head() -> void:
 	_wipe(head); var s := status; var dark := int(s.get("dark", 0)) == 1
 	var a := VBoxContainer.new(); a.custom_minimum_size.x = 560; a.add_theme_constant_override("separation", 0); head.add_child(a)
 	var r := row(a, 16); say(r, "Day %d" % int(s.get("day", 1)), 46, BONE, title_font, false); var c := VBoxContainer.new(); c.alignment = BoxContainer.ALIGNMENT_CENTER; c.add_theme_constant_override("separation", 0); c.size_flags_horizontal = Control.SIZE_EXPAND_FILL; r.add_child(c)
-	say(c, "%s,  %s" % [hour_say(int(s.get("hour", 0))), _sky()], 21, WOAD if dark else OCHRE); var left := int(s.get("left", 0)); say(c, "%d hours until the soldiers come up the road" % left if side == 0 else "%d hours before their soldiers come" % left, SMALL, DIM)
+	say(c, "%s,  %s" % [hour_say(int(s.get("hour", 0))), _sky()], 21, WOAD if dark else OCHRE); var left := int(s.get("left", 0)); say(c, "The horns are on the road" if left <= 0 else "It ended with %d hours to go" % left if int(s.get("over", 0)) == 1 else "%d hours until the soldiers come up the road" % left if side == 0 else "%d hours before their soldiers come" % left, SMALL, DIM)
 	var h := Hours.new(); h.custom_minimum_size = Vector2(540, 32); h.day = int(s.get("day", 1)); h.hour = int(s.get("hour", 0)); h.rise = posmod(h.hour - int(s.get("t", 0)), 24); h.length = {"winter": 8, "spring": 13, "summer": 17, "autumn": 11}.get(str(s.get("season", "")), 11); a.add_child(h)
 	var food := float(s.get("foodDays", 0)); var m := float(s.get("mood", 0.5)); var goods := {}; for g: Dictionary in list(dict(ask("stores")).get("goods", [])): goods[g.id] = float(g.have)
 	var hurt := PackedStringArray(); for q: Array in [["hurt", "hurt"], ["sick", "sick"], ["unburied", "unburied"]]: if int(s.get(q[0], 0)) > 0: hurt.append("%d %s" % [int(s[q[0]]), q[1]])
@@ -299,8 +309,9 @@ func _news() -> void:
 func _foot() -> void:
 	if said.get_parent(): said.get_parent().remove_child(said)
 	_wipe(foot)
-	press(foot, "Hold" if running != "" else "One hour", "one", (func() -> void: run(running)) if running != "" else one_hour, 22); press(foot, "Until something needs you", "run_need", run.bind("need"), 22, BONE, running == "need"); press(foot, "Until dusk", "run_dusk", run.bind("dusk"), 22, BONE, running == "dusk")
-	_type(said, 21, said_c); said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; said.size_flags_horizontal = Control.SIZE_EXPAND_FILL; said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; said.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; said.custom_minimum_size.y = 52; foot.add_child(said); press(foot, "Back to your own two hands", "close", close, 22)
+	var ended := int(status.get("over", 0)) == 1
+	if not ended: press(foot, "Hold" if running != "" else "One hour", "one", (func() -> void: run(running)) if running != "" else one_hour, 22); press(foot, "Until something needs you", "run_need", run.bind("need"), 22, BONE, running == "need"); press(foot, "Until dusk", "run_dusk", run.bind("dusk"), 22, BONE, running == "dusk")
+	_type(said, 21, said_c); said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; said.size_flags_horizontal = Control.SIZE_EXPAND_FILL; said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; said.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; said.custom_minimum_size.y = 52; foot.add_child(said); press(foot, "Back to the gate" if ended else "Back to your own two hands", "close", close, 22)
 
 func explain(entry: int) -> void: ## why it happened, step by step
 	opened_by = get_viewport().gui_get_focus_owner(); running = ""; var key := str(opened_by.get_meta("key", "")) if opened_by else ""; why_box.set_meta("key", key); _wipe(why); title(why, "Why it happened"); var v: Variant = ask("explain", entry); var lines: PackedStringArray = v.split("\n", false) if v is String else PackedStringArray(list(v).map(func(x: Variant) -> String: return x if x is String else str(dict(x).get("say", x)))); var n := 0
@@ -323,10 +334,10 @@ func _wounds(p: Dictionary, most := 1) -> String: ## the worst first
 func _group(p: Dictionary) -> String: return str(p.get("clan", "")) if side == 1 and str(p.get("clan", "")) != "" else ["The first squad", "The second squad", "The third squad"][int(p.get("band", 0))] if side == 0 and int(p.get("band", -1)) in [0, 1, 2] and int(p.get("fighter", 0)) else "The others"
 
 func _leaf_people() -> void:
-	var ended := int(status.get("over", 0)) == 1
-	if int(status.get("playerDead", 0)) == 1 and not ended: say(sheet, "You are dead. Choose one of your own to carry on as.", 23, RED)
+	if int(status.get("over", 0)) == 1: _fates(); return
+	if int(status.get("playerDead", 0)) == 1: say(sheet, "You are dead. Choose one of your own to carry on as.", 23, RED)
 	var here: Array = folk.values().filter(func(p: Dictionary) -> bool: return not str(p.state) in ["dead", "gone"]); var lost: Array = folk.values().filter(func(p: Dictionary) -> bool: return str(p.state) in ["dead", "gone"])
-	if chosen >= 0 and not ended and folk.has(chosen) and here.has(folk[chosen]): _card(folk[chosen])
+	if chosen >= 0 and folk.has(chosen) and here.has(folk[chosen]): _card(folk[chosen])
 	var groups := {}; for p: Dictionary in here: var g := _group(p); if not groups.has(g): groups[g] = []
 	for p: Dictionary in here: groups[_group(p)].append(p)
 	var order_: Array = groups.keys(); order_.sort_custom(func(a: String, b: String) -> bool: return ["The first squad", "The second squad", "The third squad", "The others"].find(a) < ["The first squad", "The second squad", "The third squad", "The others"].find(b)) 

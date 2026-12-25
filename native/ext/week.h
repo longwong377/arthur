@@ -10,7 +10,7 @@ class LampWeek : public godot::RefCounted {
   std::unique_ptr<lamp::days::Lore> lore; std::unique_ptr<lamp::days::Week> w; godot::String trouble;
 public:
   LampWeek(); ~LampWeek();
-  bool load(const godot::Dictionary &texts); godot::String begin(const godot::String &setup); void step(); bool over() const; bool waiting() const;
+  bool load(const godot::Dictionary &texts); godot::String begin(const godot::String &setup); godot::String onward(const godot::String &setup, const godot::Dictionary &how); void step(); bool over() const; bool waiting() const;
   godot::Variant read(const godot::String &what, int side, int n); godot::String order(const godot::String &what, const godot::Array &args); godot::Dictionary info() const;
   godot::Variant due(); godot::String settle(const godot::String &out); godot::String settle_fast(); godot::String quick(); void by_hand(int how); /* 0 none, 1 those the player is in, 2 all */
   godot::String save(); bool restore(const godot::String &text); godot::PackedInt32Array heirs() const; void set_player(int id);

@@ -323,3 +323,15 @@ Section 9: "Muscles drive a physical skeleton that balances, stumbles, braces, a
 - "Players who mainly want to fight should never be forced to manage" (7.2). Whoever comes to command finds everything but the nights in other hands, and takes back what they want.
 - "Longer trips skip the empty road unless something happens on it" (14.2). When your work is beyond the walls, or you are hiding in the woods after the fort has fallen, the screen goes dark, says where you are and with whom, and the hours run until you are back. The country itself cannot be walked yet, so this is a stand-in, not the finished feature.
 - Being hurt no longer keeps a Briton player out of the great attack if they can walk. A Roman who cannot stand sees the night through the hands of someone who can, and is told whose.
+
+## After the eighth day (sections 3.4, 3.5, 3.7, 14.6, 21.2)
+
+- "When it's over, you see what became of everyone" (3.4). The slate opens on it: you first, then those who stood beside you, the rest, and the enemies you had a name for. Each has how they ended and one thing the week wrote down about them.
+- "Leave", "Stay" and "Start again as a new arrival" (3.5) are on one page, with "Fight your own legacy": come to the other side as somebody new, or as one of those who were there all along (own idea for that last one: the document says survivor or new arrival, and this is its survivor).
+- "Weeks, months, or years pass. You choose what gets repaired and built, who trains". Three lengths of time and two things to see to first. The numbers are in `week.json`, "after". Building freely between two eight days (7.1, "Room to go big") and choosing who is buried where are **not made yet**.
+- "Then something leaves the fort weak again". The reason is never the same twice running. It may cost people, but never anyone who shares your squad or is close to you, because "Your own people never die as a line in a report" (13.6).
+- "Every scar, ruin, grave, grudge, and friendship is still there." People keep their number, name, face, bonds, memories, skills and scars. Broken walls are built up column by column in new stone that can be told from the old.
+- The outcomes follow the table in 3.5. If the Britons burned the fort, Rome builds another nearby, higher and thicker, from a new seed, and the survivors serve in it. Their iron and engines are the Britons', and one more clan joins. The burned ground is kept in the save. It cannot be visited yet.
+- "The planning table, your companions, and their orders still depend on what this side has learned": each side keeps its own beliefs as hearsay, and stays wary of tricks that were used on it.
+- "Keep the completed run intact" (21.2). A finished week goes into the Chronicle as its own file, which nothing writes to again. Whoever goes on does so in a new file. A week that is still being lived is never written over by starting another.
+- **Not made yet:** the time-lapse from the first morning to the last (7.6), and your old self fighting by your own habits (11.1). The old self is there, with the same body, gear and wounds, but fights by the ordinary rules.

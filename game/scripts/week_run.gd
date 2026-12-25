@@ -21,6 +21,10 @@ var site := {} ## the seed and the kind of place that was asked for: the ground 
 var other := {} ## the same for the ground you are not on: the fort, or the home across the valley
 var on_home := false ## which of the two scars and graves belong to now
 var laid := false ## the ground now standing is this week's, with everything on it that should be
+var path := PATH ## where this game is written down
+var sealed := false ## it is over, and written down as it ended. Nothing changes it any more: whoever goes on from here goes on in a book of their own (3.5, 21.2)
+var mend := 0.0 ## months have gone by since anybody stood here: how much of what was broken is built up again when the ground is laid
+var before: Array = [] ## the ground of forts that burned down before this one was built, with everything on them
 var dug: Array = [] ## those dug on the ground as it stands now
 
 func open() -> String:
@@ -31,22 +35,60 @@ func open() -> String:
 func begin(seed_: int, s: int, r: int, extra := {}) -> void:
 	side = s; rank = r; var d := {"seed": str(seed_), "side": s, "rank": r}; d.merge(extra, true); w.begin(JSON.stringify(d)); w.by_hand(1)
 
+func when() -> int: var i: Dictionary = w.info(); return int(i.ago) + int(i.hour) ## hours since the first morning this place ever had. Things that lie about know their age by it
 func save() -> bool:
+	if sealed: return true
 	var was := on_home; turn_to(false); var o := _written(); var h := other.duplicate(); turn_to(was)
-	var f := FileAccess.open(PATH, FileAccess.WRITE); if not f: return false
-	o.merge({"side": side, "rank": rank, "week": w.save(), "looks": looks, "site": site, "stood": stood, "home": _pack(h)}); f.store_string(JSON.stringify(o)); return true
+	var f := FileAccess.open(path, FileAccess.WRITE); if not f: return false
+	o.merge({"side": side, "rank": rank, "week": w.save(), "looks": looks, "site": site, "stood": stood, "home": _pack(h), "mend": mend, "before": before}); f.store_string(JSON.stringify(o)); f.close(); _note(path, w.over()); return true
 func _written() -> Dictionary: return _pack({"scars": scars, "graves": graves})
 static func _pack(d: Dictionary) -> Dictionary: var b: PackedByteArray = d.get("scars", PackedByteArray()); return {"graves": d.get("graves", []), "scars": Marshalls.raw_to_base64(b.compress(FileAccess.COMPRESSION_ZSTD)) if b.size() else "", "scars_size": b.size()}
 static func _unpack(d: Dictionary) -> Dictionary: return {"graves": d.get("graves", []).map(func(x: Variant) -> int: return int(x)), "scars": Marshalls.base64_to_raw(d.scars).decompress(int(d.scars_size), FileAccess.COMPRESSION_ZSTD) if String(d.get("scars", "")) != "" else PackedByteArray()}
 func turn_to(home: bool) -> void: ## the other ground's scars and graves come to hand
 	if home == on_home: return
 	on_home = home; var o := {"scars": scars, "graves": graves}; scars = other.get("scars", PackedByteArray()); graves = other.get("graves", []); other = o
-func home_kind() -> String: return "home:" + str(w.info().kind)
+func home_kind() -> String: return "home:" + str(site.get("home_kind", w.info().kind))
+func home_seed() -> int: return int(site.get("home_seed", site.seed)) ## their home stays where it is when Rome builds another fort
+
+# ---------------------------------------------------------------- the Chronicle: every eight days ever lived, each as it ended (3.5, 14.6)
+const INDEX := "user://chronicle.json"
+const ENDED := "user://ended"
+static func chronicle() -> Dictionary: ## file -> what there is to say about it, without opening it
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(INDEX)) if FileAccess.file_exists(INDEX) else {}; var r: Dictionary = d if d is Dictionary else {}
+	for k: String in r.keys(): if not FileAccess.file_exists(k): r.erase(k)
+	if FileAccess.file_exists(PATH) and not r.has(PATH): r[PATH] = {"title": "Your eight days", "over": false, "at": FileAccess.get_modified_time(PATH)}
+	return r
+static func open_books() -> Array: var c := chronicle(); var l: Array = c.keys().filter(func(k: String) -> bool: return not c[k].over); l.sort_custom(func(a: String, b: String) -> bool: return c[a].at > c[b].at); return l ## weeks still being lived, the latest first
+static func closed_books() -> Array: var c := chronicle(); var l: Array = c.keys().filter(func(k: String) -> bool: return c[k].over); l.sort_custom(func(a: String, b: String) -> bool: return c[a].at > c[b].at); return l
+static func new_book() -> String: ## a week that is not finished is never written over
+	if not FileAccess.file_exists(PATH): return PATH
+	var n := 2; while FileAccess.file_exists("user://eight_days_%d.json" % n): n += 1
+	return "user://eight_days_%d.json" % n
+func _note(p: String, over: bool) -> void:
+	var i: Dictionary = w.info(); var me: Variant = w.read("person", side, int(i.player)); var c := chronicle(); var had: Dictionary = c.get(p, {})
+	c[p] = {"title": i.title, "over": over, "at": maxf(Time.get_unix_time_from_system(), float(had.get("at", 0))), "side": side, "day": i.day, "you": me.get("name", "") if me is Dictionary else "", "roman": i.roman, "briton": i.briton, "end": i.end, "season": i.seasonId, "year": i.year, "runs": i.runs, "left": had.get("left", false)}
+	var f := FileAccess.open(INDEX, FileAccess.WRITE); if f: f.store_string(JSON.stringify(c))
+func seal() -> void: ## it is over. It goes into the Chronicle, and the page it was written on is free again
+	if sealed or not w.over(): return
+	save(); DirAccess.make_dir_recursive_absolute(ENDED); var n := 1; while FileAccess.file_exists("%s/%d.json" % [ENDED, n]): n += 1
+	var to := "%s/%d.json" % [ENDED, n]; if DirAccess.rename_absolute(path, to) != OK: push_error("the week could not be put away"); return
+	_note(to, true); path = to; sealed = true
+func has_left() -> bool: return chronicle().get(path, {}).get("left", false)
+func leave_for_good() -> void: ## you walk out with the wounded, and the fort remembers you
+	var c := chronicle(); if c.has(path): c[path].left = true; var f := FileAccess.open(INDEX, FileAccess.WRITE); if f: f.store_string(JSON.stringify(c))
+func onward(setup: Dictionary, how: Dictionary) -> String: ## eight more days in the same place, in a book of their own (3.5)
+	var burned: bool = int(w.info().briton) > 0; how.gone = has_left(); var was := side; var hk := home_kind().trim_prefix("home:"); var bad := w.onward(JSON.stringify(setup), how); if bad != "": return bad
+	turn_to(false); side = int(setup.get("side", was)); rank = int(setup.get("rank", rank)); var i: Dictionary = w.info(); path = new_book(); sealed = false; fight = {}; here = {}; laid = false; mend = {"weeks": 0.55, "season": 0.85}.get(how.get("wait", "season"), 1.0)
+	if burned: # another fort. The burned one stays a ruin, with everything that is on it
+		before.append(_written().merged({"site": site.duplicate(), "stood": stood})); scars = PackedByteArray(); graves = []; stood = {}; mend = 0.0
+		site = {"seed": int(i.ground), "kind": str(i.kind), "home_seed": home_seed(), "home_kind": hk}
+	w.by_hand(1); return ""
+
 func saved() -> bool: return FileAccess.file_exists(PATH)
 func restore() -> bool:
-	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH)); if not d is Dictionary or not w.restore(d.get("week", "")): return false
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)); if not d is Dictionary or not w.restore(d.get("week", "")): return false
 	side = int(d.side); rank = int(d.rank); looks = d.get("looks", {}); site = d.get("site", {}); if site.is_empty(): site = {"seed": w.info().seed, "kind": w.info().kind}
-	site.seed = int(site.seed); var u := _unpack(d); scars = u.scars; graves = u.graves; other = _unpack(d.get("home", {})); on_home = false; stood = d.get("stood", {}); w.by_hand(1); return true
+	site.seed = int(site.seed); var u := _unpack(d); scars = u.scars; graves = u.graves; other = _unpack(d.get("home", {})); on_home = false; stood = d.get("stood", {}); mend = float(d.get("mend", 0.0)); before = d.get("before", []); sealed = path.begins_with(ENDED); w.by_hand(1); return true
 
 func remember(sim: LampWorld) -> void: ## a person looks the same tomorrow
 	for i: int in sim.men(): var q := sim.night_who(i); if q.has("who") and here.has(q.name): looks[str(here[q.name])] = q.who
@@ -151,14 +193,15 @@ static func straw(whole: float) -> float: return clampf(whole / 0.85, 0.0, 1.0) 
 func keep(sim: LampWorld, place: Place, who: Dictionary) -> void: ## who: body -> person. Called whenever you leave the ground
 	if not laid: return
 	laid = false; sim.works_dusk_off()
-	scars = sim.scars_keep(place.ground, int(w.info().hour), who); graves = dug.duplicate(); if not place.plan.meta.has("home"): stood = built.duplicate()
+	scars = sim.scars_keep(place.ground, when(), who); graves = dug.duplicate(); if not place.plan.meta.has("home"): stood = built.duplicate()
 
 func lay(sim: LampWorld, place: Place) -> Dictionary: ## called when the ground has been raised again from its seed, with the gates hung and the timber shop open
 	if place.plan.meta.has("home"): return _lay_home(sim, place)
 	laid = true; var at := _spots(); var fallen: Array = w.read("fallen", 0); var lying := PackedInt32Array(); for p: Dictionary in fallen: if not p.buried: lying.append(int(p.id))
 	var old := 0; for i in 2: if float(at[["gate_n", "gate_s"][i]].whole) < 0.5: old |= 1 << i
 	var r := {}
-	if scars.size(): r = sim.scars_lay(place.ground, scars, int(w.info().hour), lying, old, func(n: String) -> int: return Assets.model(sim, place.models, n)); if not r.ok: push_error("the scars of this place could not be read back")
+	if scars.size(): r = sim.scars_lay(place.ground, scars, when(), lying, old, func(n: String) -> int: return Assets.model(sim, place.models, n)); if not r.ok: push_error("the scars of this place could not be read back")
+	if mend > 0.0: sim.place_mend(place.ground, mend, int(w.info().runs)); mend = 0.0
 	for i in 2: var g: Dictionary = at[["gate_n", "gate_s"][i]]; sim.gate_fit(i, minf(float(g.whole) * 1.1, 1.0) + float(g.braces) * 0.8) # a second wall is not a stronger bar: it stands behind the gate (_stand)
 	var k := 0
 	for b: Array in place.plan.meta.get("roofs", []): k += 1; if at.has(b[0]): sim.roof(place.ground, b, straw(float(at[b[0]].whole)), int(place.plan.meta.seed) * 31 + k)
@@ -201,7 +244,7 @@ func _stood(sim: LampWorld, o: Dictionary, ids: Array) -> void: ## how much of i
 
 func _lay_home(sim: LampWorld, place: Place) -> Dictionary: ## their own ground: what has been done to it stays, and their dead are not left about at home
 	laid = true; dug = graves.duplicate(); if scars.is_empty(): return {}
-	var r := sim.scars_lay(place.ground, scars, int(w.info().hour), PackedInt32Array(), 0, func(n: String) -> int: return Assets.model(sim, place.models, n)); if not r.ok: push_error("the scars of the home could not be read back")
+	var r := sim.scars_lay(place.ground, scars, when(), PackedInt32Array(), 0, func(n: String) -> int: return Assets.model(sim, place.models, n)); if not r.ok: push_error("the scars of the home could not be read back")
 	return r
 
 func _bury(sim: LampWorld, place: Place, fallen: Array) -> void: ## a mound and a marker for each of ours, outside the south gate beside the road; one long mound for all of theirs

@@ -83,4 +83,5 @@ struct Lore;                                                                 // 
 struct Folk { std::vector<Person> people; std::vector<Clan> clans; std::vector<Past> past; int bands = 0; };
 Folk makeFolk(const Setup &s, const std::string &why, const Lore &L, Rng &r);
 int addPerson(std::vector<Person> &people, const Lore &L, Rng &r, int side, bool fighter, const std::string &origin = "", int woman = -1); // a new, whole, adult person with nobody of their own yet
+void refill(const Setup &s, const Lore &L, Rng &r, std::vector<Person> &people, std::vector<Clan> &clans, int &bands, bool more, int keep);              // between one eight days and the next: new people come to where the others were lost. more: the Britons won, and another clan joins them (3.5). keep: nobody who shares a band with this person is sent away
 } // namespace lamp::days

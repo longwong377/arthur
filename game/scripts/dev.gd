@@ -85,6 +85,19 @@ func run() -> void:
 			"gaze": var f := v.split_floats(","); main.hero.yaw += deg_to_rad(f[0]); main.hero.pitch = deg_to_rad(f[1])
 			"week": # week:0  live eight days as that side; week:on opens the saved ones
 				var how: Variant = JSON.parse_string(OS.get_environment("WEEK")) if OS.has_environment("WEEK") else null; await main.live_week(int(v), how if how is Dictionary else {}, v == "on"); print("   -- ms week ", main.week.w.info() if main.week else "none")
+			"hurry": # hurry:30  that many hours go by with every fight reckoned; hurry: to the very end
+				var hw: LampWeek = main.week.w; var stop := int(hw.info().hour) + (int(v) if v != "" else 999)
+				while not hw.over() and int(hw.info().hour) < stop:
+					if hw.waiting(): hw.settle_fast()
+					elif int(hw.read("status", main.week.side).get("playerDead", 0)) != 0 and not hw.heirs().is_empty(): hw.order("carryOn", [hw.heirs()[0]])
+					else: hw.step()
+				await main.command_view(); print("   -- ms hurried to ", hw.info().hour, " over ", hw.over(), " ", hw.info().end, " sealed ", main.week.sealed, " ", main.week.path)
+			"now": main._after(v)
+			"book": # book:0  opens that one of the finished weeks
+				await main.live_week(0, {}, true, WeekRun.closed_books()[int(v)])
+			"gone_on": print("   -- ms ground: ", main.sim.scars_keep(main.place.ground, 0, {}).size(), " bytes of scars, graves ", main.week.graves.size(), " mend ", main.week.mend)
+			"after": # after:new,years,roofs  goes on in the same place (3.5)
+				var c2 := v.split(","); Settings.data.after = {"who": c2[0] if c2[0] != "" else "stay", "wait": c2[1] if c2.size() > 1 else "season", "care1": c2[2] if c2.size() > 2 else "walls"}; await main._onward(); var hi: Dictionary = main.week.w.info(); print("   -- ms after: run ", hi.runs, " year ", hi.year, " ", hi.seasonId, " side ", main.week.side, " you ", main.week.w.read("person", main.week.side, int(hi.player)).get("name"), " alive ", hi.alive, " site ", main.week.site, " graves ", main.week.graves.size(), " ", main.week.path, " | ", hi.story)
 			"until": # until:fort  hours pass until a fight comes to you at the fort (or it is over)
 				var ww: LampWeek = main.week.w; var n := 0
 				while not ww.over() and n < 400:

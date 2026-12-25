@@ -66,7 +66,7 @@ func _new_site(kind := "") -> void: ## a seed is a whole place: the ground, the 
 func _raise(home := false) -> void: ## a fresh place in a fresh world. home: the ground the Britons live on, from the same seed
 	if week: week.turn_to(home)
 	if place.text != "": sim.reset(); view.wipe(); remove_child(place); place.queue_free(); place = Place.new(); sim.load_materials(Assets.text("data/materials.json"))
-	add_child(place); place.build(sim, site.seed, week.home_kind() if home else site.kind, low); worn = false; men.clear(); if hero: hero.id = -1 # nobody from the old world is in this one
+	add_child(place); place.build(sim, week.home_seed() if home else site.seed, week.home_kind() if home else site.kind, low); worn = false; men.clear(); if hero: hero.id = -1 # nobody from the old world is in this one
 
 func picture() -> void: ## quality and film settings reach everything from here
 	look.apply(look.pick(), moods, get_viewport()); place.quality(look.q); view.detail(look.q.get("near", 1.0)); moods.apply(mood, place); RenderingServer.global_shader_parameter_set("bands", Settings.data.bands); place.reflect()
@@ -95,7 +95,7 @@ func go_title(keep := "") -> void:
 func _title(keep := "") -> void: ui.title_page(_words(), keep)
 func _ways(keep := "") -> void: ui.ways_page(_words(), keep)
 func _words() -> Dictionary:
-	return ({"place": "%s.\n%s   Seed %d" % [place.plan.meta.title, place.plan.meta.story, site.seed], "mood": moods.now.title, "foes": ["one of them", "two of them", "three of them"][foes - 1], "skill": SKILL[Settings.data.skill][0], "scheme": hero.conf.schemes[Settings.data.scheme].title, "how": hero.conf.schemes[Settings.data.scheme].how + "\nWASD walk, Shift run, Ctrl low, E thrust, Q kick, R shield, V view, Esc pause."})
+	return ({"open": WeekRun.open_books().size(), "closed": WeekRun.closed_books().size(), "place": "%s.\n%s   Seed %d" % [place.plan.meta.title, place.plan.meta.story, site.seed], "mood": moods.now.title, "foes": ["one of them", "two of them", "three of them"][foes - 1], "skill": SKILL[Settings.data.skill][0], "scheme": hero.conf.schemes[Settings.data.scheme].title, "how": hero.conf.schemes[Settings.data.scheme].how + "\nWASD walk, Shift run, Ctrl low, E thrust, Q kick, R shield, V view, Esc pause."})
 
 func _kinds(who: String) -> Array: ## everybody on that side who fights (11.2)
 	return cast.keys().filter(func(k: String) -> bool: return not k.begins_with("_") and k != "names" and cast[k].side == who and cast[k].role != "helper")
@@ -206,8 +206,11 @@ func _end_raid() -> void:
 	var head: String = ("Done, and away" if won else "Not this time") if side == "roman" else ("They got nothing" if won else "They came into your own camp")
 	ui.end_night(won, head, ns.why, "Romans: %d dead, %d fled, %d cannot stand.  Britons: %d dead, %d fled, %d cannot stand.  %d minutes %d seconds." % [ns.dead[0], ns.fled[0], ns.lame[0], ns.dead[1], ns.fled[1], ns.lame[1], int(ns.t) / 60, int(ns.t) % 60], not guests.is_empty())
 
-func live_week(s: int, how := {}, again := false) -> void: ## eight days from this seed, or the ones you left
-	week = WeekRun.new(); var bad := week.open(); if bad != "": ui.say(bad, 6.0); week = null; return
+func live_week(s: int, how := {}, again := false, book := "") -> void: ## eight days from this seed, or the ones you left. book: which of them
+	week = WeekRun.new(); if book != "": week.path = book
+	elif again and not WeekRun.open_books().is_empty(): week.path = WeekRun.open_books()[0]
+	elif not again: week.path = WeekRun.new_book()
+	var bad := week.open(); if bad != "": ui.say(bad, 6.0); week = null; return
 	if again and not week.restore(): ui.say("Those eight days could not be opened.", 5.0); week = null; return
 	if not again: 
 		var c := Ui.choices(how); var r := int(c.rank); c.erase("rank"); if c.why == "": c.why = place.plan.meta.why
@@ -223,7 +226,7 @@ func command_view(again := false) -> void: ## run the place from above (7.2): yo
 		if day: _lift(); return
 		if slate: return
 	if worn: _raise(); picture()
-	night = false; ns = {}; guests = {}; hero.active = false; hero.id = -1; state = TITLE; tcam.make_current(); _spar(); ui.clear(""); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; week.save(); _slate()
+	night = false; ns = {}; guests = {}; hero.active = false; hero.id = -1; state = TITLE; tcam.make_current(); _spar(); ui.clear(""); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; week.save(); week.seal(); _slate()
 
 func _alive_in_week() -> bool: return week != null and not week.w.over() and int(week.w.read("status", 0).get("playerDead", 0)) == 0
 
@@ -235,7 +238,7 @@ func _down() -> void: ## one button puts you back in your own body
 
 func _slate() -> void:
 	if slate: slate.queue_free()
-	slate = CommandView.new(); slate.closed.connect(_leave_week); slate.night_asked.connect(_week_night); add_child(slate); slate.thin(0.8 if day else 0.94); slate.open(week.w, week.side)
+	slate = CommandView.new(); slate.closed.connect(_leave_week); slate.night_asked.connect(_week_night); slate.onward.connect(_after); add_child(slate); slate.thin(0.8 if day else 0.94); slate.open(week.w, week.side)
 
 func walk_day() -> void: ## down off the slate and into the yard, on your own feet (4.1)
 	if busy: return
@@ -280,6 +283,22 @@ func _week_night(f: Dictionary) -> void: ## a fight has come to you. In the yard
 	set_mood(week.mood()); await start_night("roman" if week.side == 0 else "briton")
 	var me: int = week.w.info().player; if night and hero.id >= 0 and int(week.here.get(sim.man(hero.id).name, me)) != me: ui.say("You cannot stand tonight. It is %s who has to do it, and you hear all of it from where you lie." % sim.man(hero.id).name, 9.0) # not yours to die in (13.7)
 
+func _after(keep := "") -> void: ## it is over. What does your person do now? (3.5)
+	if slate: slate.queue_free(); slate = null
+	var w := week.w; var i: Dictionary = w.info(); var me: Dictionary = w.read("person", week.side, int(i.player)); var o := {"place": "%s, AD %d.  %s" % [i.title, int(i.year), i.end], "you": me.get("name", "You"), "left": week.has_left(), "briton": week.side == 1, "heir": ""}
+	if me.get("state", "") in ["dead", "gone"]: var h := w.heirs(); o.heir = w.read("person", week.side, h[0]).name if not h.is_empty() else ""; o.left = o.left or h.is_empty()
+	ui.after_page(o, Settings.data.after, keep)
+func _onward() -> void:
+	var c := Ui.choices(Settings.data.after, Ui.AFTER).merged(Ui.choices(Settings.data.after)); var other := str(c.who).begins_with("other"); var s := {"side": 1 - week.side if other else week.side, "rank": int(c.rank) if str(c.who) != "stay" else 0, "trade": c.trade if str(c.who).ends_with("new") else ""}
+	var how := {"who": {"stay": "stay", "new": "new", "other_new": "new", "other_one": "one"}[c.who], "wait": c.wait, "care": [c.care1, c.care2]}; var i: Dictionary = week.w.info()
+	if c.who == "stay" and week.w.read("person", week.side, int(i.player)).get("state", "") in ["dead", "gone"] and not week.w.heirs().is_empty(): how.as = week.w.heirs()[0]
+	elif c.who == "stay" and week.has_left(): how.who = "new"; s.rank = int(c.rank)
+	if int(s.rank) == 0: s.erase("rank")
+	ui.clear(""); ui.dark.modulate.a = 1.0; for k in 2: await get_tree().process_frame
+	var bad := week.onward(s, how); if bad != "": ui.say(bad, 6.0); return
+	site = week.site.duplicate(); _raise()
+	picture(); await command_view(); ui.say(str(week.w.info().story), 9.0)
+
 func _on_with_week() -> void: ## what happened to these bodies happened
 	var bad := week.finish(sim, ns, place); if bad != "": ui.say(bad, 5.0); week.w.settle_fast()
 	await command_view()
@@ -315,7 +334,12 @@ func _picked(w: String) -> void:
 			else: week = null; guests = {}; go_title()
 		"week_roman", "week_briton": _begin(w == "week_briton")
 		"week_go_in": Settings.save_all(); live_week(1 if side == "briton" else 0, d.week)
-		"week_on": live_week(0, {}, true)
+		"week_on":
+			if WeekRun.open_books().size() > 1: _books(WeekRun.open_books())
+			else: live_week(0, {}, true)
+		"chronicle": _books(WeekRun.closed_books())
+		"after_go": Settings.save_all(); _onward()
+		"after_leave": week.leave_for_good(); quit_week()
 		"week_go": _on_with_week()
 		"site": _new_site(); picture(); go_title("Another")
 		"mood": var k: Array = moods.all.keys(); set_mood(k[(k.find(mood) + 1) % k.size()]); _ways("Sky")
@@ -328,6 +352,7 @@ func _picked(w: String) -> void:
 		"back":
 			Settings.save_all()
 			if ui.here == "begin": go_title("Eight days")
+			elif ui.here == "after": ui.clear(""); _slate()
 			elif state == TITLE: _title("Settings")
 			else: ui.pause_page()
 		"resume": pause(false)
@@ -349,6 +374,21 @@ func _picked(w: String) -> void:
 		"s_hints": d.hints = not d.hints; ui.settings_page("Hints")
 	if w.begins_with("s"): Settings.save_all()
 	if w.begins_with("w_"): _choose(w.substr(2))
+	if w.begins_with("book:"): live_week(0, {}, true, w.substr(5))
+	if w.begins_with("a_"):
+		var k := w.substr(2); var T: Dictionary = Ui.AFTER if Ui.AFTER.has(k) else Ui.BEGIN; var c := Ui.choices(d.after).merged(Ui.choices(d.after, Ui.AFTER)); var l: Array = T[k][1]
+		l = l.filter(func(q: Array) -> bool: return not (k == "care2" and q[0] == c.care1) and not (k == "who" and q[0] == "stay" and week.has_left()))
+		var at := 0; for n in l.size(): if l[n][0] == c[k]: at = n + 1
+		c[k] = l[at % l.size()][0]
+		if c.care1 == c.care2: for q: Array in Ui.AFTER.care2[1]: if q[0] != c.care1: c.care2 = q[0]; break
+		d.after = c; _after(T[k][0])
+
+func _books(l: Array) -> void: ## eight days that were begun, or that are over
+	var c := WeekRun.chronicle(); var out := []
+	for p: String in l:
+		var q: Dictionary = c[p]; var mine := int(q.get("side", 0)); var won := int(q.get("briton" if mine else "roman", 0)) > 0
+		var how: String = "Day %d" % int(q.get("day", 1)) if not q.over else ("held" if won else "lost") if mine == 0 else ("burned" if won else "still standing"); out.append({"path": p, "head": "%s:  %s" % [q.title, how], "line": "%s AD %d, as %s, %s.%s" % [str(q.get("season", "")).capitalize(), int(q.get("year", 180)), q.get("you", "somebody"), "a Briton" if mine else "for Rome", "  Went home afterwards." if q.get("left", false) else ""]})
+	ui.chronicle_page(out)
 
 func pause(on: bool) -> void:
 	if state != FIGHT: return

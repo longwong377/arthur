@@ -120,6 +120,17 @@
 {"id":"marched","goods":{"grain":84,"meat":16,"roots":16,"timber":14,"wood":280,"stone":28,"iron":14,"herbs":9,"linen":12,"beer":10,"shot":380,"arms":3,"hides":5,"rope":6,"fat":4,"silver":30},"walls":0.05,"wounds":0.03,"sick":0.03,"grief":0.02,"skill":-0.05,"rooms":0},
 {"id":"attack","goods":{"grain":88,"meat":18,"roots":16,"timber":10,"wood":260,"stone":34,"iron":26,"herbs":6,"linen":8,"beer":14,"shot":300,"arms":14,"hides":6,"rope":6,"fat":3,"silver":70},"walls":-0.12,"wounds":0.3,"sick":0.04,"grief":0.4,"skill":0.05,"rooms":-0.05}
 ],
+"after":{
+"_about":"What happens between one eight days and the next (3.5). hours: how long. mend: how far the place is put back to what its kind can be. scar: how much of a wound is left. grief: how much of it is left. skill: what a trained man gains. leave: how many go home for good, never one of those close to you",
+"weeks":{"hours":[600,1000],"seasons":0,"mend":0.5,"scar":0.25,"grief":0.6,"skill":0.01,"leave":0},
+"season":{"hours":[2000,2400],"seasons":1,"mend":0.8,"scar":0.05,"grief":0.35,"skill":0.03,"leave":0.04},
+"years":{"hours":[9000,26000],"seasons":-1,"mend":1,"scar":0,"grief":0.12,"skill":0.06,"leave":0.22},
+"care":{"walls":0.09,"roofs":0.12,"drill":0.05,"stores":1.35},
+"last":{"fire":["Then a lamp went over in the store, and what you had put by for the bad days went up in one night.",0.03],"fever":["Then the fever came through the barracks. The sick lay two to a bed.",0.16],"marched":["Then an order came up the road, and the best of the garrison marched south with it.",0.3],"attack":["Then they came again out of the dark, and it took half the garrison to throw them back.",0.2]},
+"held":["The Romans held the fort.","The road opened, and carts came up it."],
+"taken":["The Britons took the fort and could not finish it. The soldiers from the south took it back, burned doors and all."],
+"burned":["The Britons burned the fort. Rome came back and built another nearby, higher and thicker, and those who had lived through the first were sent to it."]
+},
 "camp":{"grain":190,"meat":60,"roots":30,"timber":8,"wood":260,"iron":14,"herbs":7,"linen":16,"beer":20,"shot":420,"arms":4,"hides":8,"rope":7,"fat":4,"silver":20},
 "home":{"grain":260,"meat":320,"roots":80,"timber":20,"wood":600,"iron":30,"herbs":14,"linen":30,"beer":50,"shot":200,"arms":6,"hides":20,"rope":10,"fat":8,"silver":40},
 "vill":{"grain":150,"meat":40,"roots":50,"timber":10,"wood":400,"iron":6,"herbs":6,"linen":10,"beer":40,"hides":6,"rope":4,"fat":4,"silver":60},

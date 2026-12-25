@@ -158,11 +158,11 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 | Nothing scheduled but the end; signs that can be misread | Partial | On the slate, not yet acted out in the yard: signs give weak odds only: see `PROGRESS.md`. The signs are words, not smoke or tracks you can see |
 | Sizes: Handful, Standard, Full garrison | Partial | On the slate, not yet acted out in the yard: all three run to an end. Only Standard is balanced |
 | Win and lose rules, holding one building counts, early fall plays on | Partial | On the slate, not yet acted out in the yard: as Section 3.4 has them. A fallen fort can still be retaken |
-| Epilogue: what became of everyone | Partial | On the slate, not yet acted out in the yard: a line for everyone, as text |
-| After day eight: leave, stay, or start again as a new arrival | Not started | |
-| The place goes on: four outcome paths | Not started | |
-| Fight your own legacy from the other side, as a separate save | Not started | |
-| Meet your old self, never staged | Not started | |
+| Epilogue: what became of everyone | Partial | On the slate: how each one ended and one thing they did. The time-lapse and walking the ground afterwards are missing |
+| After day eight: leave, stay, or start again as a new arrival | Partial | All three work, with what is mended, who trains, and how long goes by. No free building in between, and no say in who is buried where |
+| The place goes on: four outcome paths | Partial | All four, tested over four eight days in a row. The burned fort cannot be visited yet |
+| Fight your own legacy from the other side, as a separate save | Partial | Works from any finished week in the Chronicle, new or as somebody who was there. The old self does not yet fight by your habits (11.1) |
+| Meet your old self, never staged | Partial | They are there, with their body, gear, scars and memories. They do not fight by your habits yet |
 | Difficulty: Recruit, Soldier, Veteran, Last Man; separate combat, survival, horror; harder rules | Partial | On the slate, not yet acted out in the yard: the four levels change people, stores, walls and luck in the week as well as duels. No separate combat, survival and horror |
 | Something new every hour | Not started | |
 | The first hour | Not started | |
@@ -292,7 +292,7 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 | Reasons to leave the walls: ten for each side | Partial | On the slate, not yet acted out in the yard: found goods, dead forts, tombs, patrols and raids, as text and stores |
 | Dead forts, tombs, circles, caves, wrecks, mines, wolf country, old battlefields | Not started | |
 | The wider empire, tribes, travellers, religion, teases | Not started | |
-| The Chronicle | Partial | On the slate, not yet acted out in the yard: one readable chronicle for each week. Nothing carries to the next world |
+| The Chronicle | Partial | Every finished eight days is kept, can be read again and gone on from. Nothing carries to another world yet |
 
 ## The storyteller [15]
 
@@ -309,7 +309,7 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 
 | Feature | Status | Notes |
 |---|---|---|
-| Eight Days, with all its settings and oaths | Partial | One page before the first morning: who you are, rank, trade, size, difficulty, storyteller, death, season, reason, fort and seed. No oaths, and what comes after day eight is missing |
+| Eight Days, with all its settings and oaths | Partial | One page before the first morning: who you are, rank, trade, size, difficulty, storyteller, death, season, reason, fort and seed. No oaths. After day eight you can stay, leave, or come back new, in the same place |
 | Open Valley | Not started | |
 | Co-op for up to four, join any time, one clock | Not started | Simulation is separate from pictures and repeats exactly, which co-op needs |
 | The hand-made first world, with its written cast [old 16.2] | **Removed by the owner, 2026-12-25** | Every world comes from a seed |

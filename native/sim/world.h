@@ -139,6 +139,7 @@ public:
   std::vector<uint8_t> keepScars(int place, class Works *k, int hour, const std::function<bool(const Obj &)> &skip = nullptr);
   struct Laying { std::function<int(const std::string &)> model; std::function<bool(int who)> lying; int hour = 0; int gates = 3; /* one bit each: whose leaves are as the scars have them. The rest have been hung anew */ int things = 0, dead = 0, timbers = 0, cuts = 0; };
   int shade(Model &m, int of, int made); // the same stuff mended (2) or charred (3), as a colour of its own
+  void mendGround(int place, float much, int seed); /* what months of work put back */
   float roof(int place, float x0, float z0, float x1, float z1, float whole, int seed); // burns, tears or thatches a roof until that much of it is there; says how much was. Below 0 it only looks
   bool layScars(int place, class Works *k, const uint8_t *d, size_t n, Laying &how);
 private:
