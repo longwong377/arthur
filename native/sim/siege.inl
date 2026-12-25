@@ -3,7 +3,7 @@
 
 float World::ray(Vec3 a, Vec3 d, Vec3 *n) const {        // against what stands still; 2 when nothing is hit
   RRayCast r{RVec3(a), d}; RayCastResult h; const auto &q = ps->GetNarrowPhaseQueryNoLock();
-  if (!q.CastRay(r, h, SpecifiedBroadPhaseLayerFilter(BroadPhaseLayer(0)), SpecifiedObjectLayerFilter(ObjectLayer(L_STATIC)))) return 2;
+  if (!q.CastRay(r, h, SpecifiedBroadPhaseLayerFilter(BroadPhaseLayer(0)))) return 2;
   if (n) { const Body *b = ps->GetBodyLockInterfaceNoLock().TryGetBody(h.mBodyID); *n = b ? b->GetWorldSpaceSurfaceNormal(h.mSubShapeID2, r.GetPointOnRay(h.mFraction)) : Vec3(0, 1, 0); }
   return h.mFraction;
 }

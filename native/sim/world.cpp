@@ -1,4 +1,6 @@
 #include "world.h"
+#include "build.h"
+#include "works.h"
 #include <Jolt/Core/Factory.h>
 #include <Jolt/Core/JobSystemSingleThreaded.h>
 #include <Jolt/Core/TempAllocator.h>
@@ -9,6 +11,9 @@
 #include <Jolt/Physics/Collision/ContactListener.h>
 #include <Jolt/Physics/Collision/GroupFilter.h>
 #include <Jolt/Physics/Collision/ObjectLayerPairFilterTable.h>
+#include <Jolt/Physics/Collision/CollideShape.h>
+#include <Jolt/Physics/Collision/CollisionCollectorImpl.h>
+#include <Jolt/Physics/Collision/NarrowPhaseQuery.h>
 #include <Jolt/Physics/Collision/RayCast.h>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
 #include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
@@ -26,7 +31,7 @@
 #include <cstdio>
 using namespace JPH;
 namespace lamp {
-enum { L_STATIC, L_LIMB, L_BLADE, L_SHIELD, L_DEBRIS, L_GHOST, L_HAUL, NL };
+enum { L_STATIC, L_LIMB, L_BLADE, L_SHIELD, L_DEBRIS, L_GHOST, L_HAUL, L_BUILT, NL };
 static float clampf(float x, float a, float b) { return x < a ? a : x > b ? b : x; }
 static float sstep(float a, float b, float x) { float t = clampf((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
 static Vec3 lerp(Vec3 a, Vec3 b, float t) { return a + (b - a) * t; }
@@ -44,8 +49,8 @@ static bool g_init = false;
 World::World() {
   if (!g_init) { RegisterDefaultAllocator(); Factory::sInstance = new Factory(); RegisterTypes(); g_init = true; }
   im = std::make_unique<Impl>(); im->tmp = std::make_unique<TempAllocatorImpl>(24 * 1024 * 1024); im->jobs = std::make_unique<JobSystemSingleThreaded>(cMaxPhysicsJobs);
-  im->bp.MapObjectToBroadPhaseLayer(L_STATIC, BroadPhaseLayer(0)); for (int i = 1; i < NL; ++i) im->bp.MapObjectToBroadPhaseLayer(ObjectLayer(i), BroadPhaseLayer(1));
-  int P[][2] = {{L_LIMB, L_STATIC}, {L_LIMB, L_LIMB}, {L_LIMB, L_SHIELD}, {L_LIMB, L_DEBRIS}, {L_BLADE, L_STATIC}, {L_SHIELD, L_SHIELD}, {L_SHIELD, L_STATIC}, {L_SHIELD, L_DEBRIS}, {L_DEBRIS, L_DEBRIS}, {L_DEBRIS, L_STATIC}, {L_HAUL, L_STATIC}, {L_HAUL, L_DEBRIS}, {L_HAUL, L_HAUL}};
+  im->bp.MapObjectToBroadPhaseLayer(L_STATIC, BroadPhaseLayer(0)); for (int i = 1; i < NL; ++i) im->bp.MapObjectToBroadPhaseLayer(ObjectLayer(i), BroadPhaseLayer(i == L_BUILT ? 0 : 1));
+  int P[][2] = {{L_LIMB, L_STATIC}, {L_LIMB, L_LIMB}, {L_LIMB, L_SHIELD}, {L_LIMB, L_DEBRIS}, {L_BLADE, L_STATIC}, {L_SHIELD, L_SHIELD}, {L_SHIELD, L_STATIC}, {L_SHIELD, L_DEBRIS}, {L_DEBRIS, L_DEBRIS}, {L_DEBRIS, L_STATIC}, {L_HAUL, L_STATIC}, {L_HAUL, L_DEBRIS}, {L_HAUL, L_HAUL}, {L_LIMB, L_BUILT}, {L_SHIELD, L_BUILT}, {L_DEBRIS, L_BUILT}, {L_HAUL, L_BUILT}};
   for (auto &p : P) im->pair.EnableCollision(ObjectLayer(p[0]), ObjectLayer(p[1]));
   im->obp = std::make_unique<ObjectVsBroadPhaseLayerFilterTable>(im->bp, 2, im->pair, NL);
   im->ps.Init(4096, 0, 8192, 4096, im->bp, *im->obp, im->pair); im->ps.SetGravity(Vec3(0, -9.81f, 0)); im->ps.SetContactListener(&im->lis); ps = &im->ps;
@@ -106,7 +111,7 @@ int World::spawnBuilding(int mi, Vec3 pos) {
 int World::spawnProp(int mi, Vec3 pos, Quat rot, bool rooted) { Obj *o = newObj(models[mi].get()); o->vol = o->model->vol; o->name = o->model->name; o->rooted = rooted; bodyFromVoxels(*o, pos, rot, L_DEBRIS, -1, o->model->meta["mass"].f(0), rooted); return o->id; }
 void World::remove(int id) { Obj &o = *objs[id]; if (!o.alive) return; for (auto &j : o.joints) if (j) ps->RemoveConstraint(j); o.joints.clear(); auto &bi = ps->GetBodyInterfaceNoLock(); for (auto &b : o.body) if (b) { bi.RemoveBody(b->GetID()); bi.DestroyBody(b->GetID()); b = nullptr; } o.alive = false; o.vol = Volume(); }
 void World::clearAll() { for (auto &f : men) { letGo(*f, true); letGo(*f, false); for (auto *g : {&f->gripR, &f->gripL}) if (*g) { ps->RemoveConstraint(*g); *g = nullptr; } } men.clear(); for (size_t i = 0; i < objs.size(); ++i) if (objs[i]->kind != 4) remove((int)i); gates.clear(); hauls.clear(); events.clear(); stats = Stats(); }
-float World::floorAt(Vec3 p, float up) { RRayCast r(RVec3(p + Vec3(0, up, 0)), Vec3(0, -up - 3, 0)); RayCastResult h; if (ps->GetNarrowPhaseQueryNoLock().CastRay(r, h, SpecifiedBroadPhaseLayerFilter(BroadPhaseLayer(0)), SpecifiedObjectLayerFilter(ObjectLayer(L_STATIC)))) return (float)r.GetPointOnRay(h.mFraction).GetY(); return -50; }
+float World::floorAt(Vec3 p, float up) { RRayCast r(RVec3(p + Vec3(0, up, 0)), Vec3(0, -up - 3, 0)); RayCastResult h; if (ps->GetNarrowPhaseQueryNoLock().CastRay(r, h, SpecifiedBroadPhaseLayerFilter(BroadPhaseLayer(0)))) return (float)r.GetPointOnRay(h.mFraction).GetY(); return -50; }
 
 // ------------------------------------------------------------------ people
 static const float MASS[16] = {11, 9.5f, 18, 5.6f, 2.3f, 1.5f, .9f, 2.3f, 1.5f, .9f, 8.6f, 3.8f, 1.3f, 8.6f, 3.8f, 1.3f};
@@ -344,6 +349,8 @@ void World::health(Fighter &f) {
 // ------------------------------------------------------------------ coming apart
 static int solidNear(const Volume &v, const Model &m, const std::vector<Material> &mats, Vec3 p, float r) { int n = 0; for (auto &P : v.parts) { int R = (int)std::ceil(r / P.v); int x = (int)std::floor(p.GetX() / P.v) - P.o[0], y = (int)std::floor(p.GetY() / P.v) - P.o[1], z = (int)std::floor(p.GetZ() / P.v) - P.o[2]; int w = P.v > .005f ? 8 : 1; for (int c = -R; c <= R; c += 2) for (int b = -R; b <= R; b += 2) for (int a = -R; a <= R; a += 2) { uint8_t q = P.get(x + a, y + b, z + c); if (q && !mats[m.pal[q].mat].soft) n += w; } } return n; }
 
+void World::snapAcross(int id, Vec3 p, Vec3 ax) { // broken over its back: a ragged cut right through, long splinters along the grain
+  Obj &o = *objs[id]; Mat44 inv = o.pose().m[0].InversedRotationTranslation(); Vec3 q = inv * p, d = inv.Multiply3x3(ax); int cut = 0; for (size_t pi = 0; pi < o.vol.parts.size(); ++pi) { Part &P = o.vol.parts[pi]; for (int z = 0; z < P.c[2] * 16; ++z) for (int y = 0; y < P.c[1] * 16; ++y) for (int x = 0; x < P.c[0] * 16; ++x) { if (!(x & 15)) { const Chunk *c = P.chunk(x >> 4, y >> 4, z >> 4); if (!c || !c->count) { x += 15; continue; } } if (!P.get(x, y, z)) continue; float s = (P.pos(x, y, z) - q).Dot(d), j = (h01(x, z, id, 5) - .5f) * .22f + (h01(x >> 1, z >> 1, id, 9) - .5f) * .16f; if (std::abs(s - j) < P.v * 1.6f) { P.set(x, y, z, 0); o.vol.touch((int)pi, x, y, z); ++cut; } } } if (cut) apart(o, Vec3(0, -1, 0), -1); }
 void World::apart(Obj &o, Vec3 dir, int by) {
   Split s = connect(o.vol, o.model->seams, o.model->pal, mats.m); if (s.comps.size() < 2) return; int main = 0;
   if (o.kind == 1 && o.fighter >= 0) { long best = -1; for (size_t i = 0; i < s.comps.size(); ++i) { long q = s.comps[i].boneCount[CHEST] * 4 + s.comps[i].solid; if (q > best) { best = q; main = (int)i; } } } else for (size_t i = 0; i < s.comps.size(); ++i) if (s.comps[i].solid > s.comps[main].solid) main = (int)i;
@@ -403,12 +410,13 @@ void World::think(Fighter &f) {
 
 void World::step() {
   double t0 = now(); time += DT; for (auto &o : objs) if (o->alive && o->kind != 4) { for (int i = 0; i < 16; ++i) if (o->body[i]) { o->pp[i] = Vec3(o->body[i]->GetCenterOfMassPosition()); o->pq[i] = o->body[i]->GetRotation(); } o->hasPrev = true; }
-  for (auto &f : men) think(*f); if (minds) minds(); for (auto &f : men) if (f->body->alive) drive(*f); if (!hauls.empty()) haul(); blades(); im->lis.t.clear(); ps->Update(DT, 1, im->tmp.get(), im->jobs.get());
+  for (auto &f : men) think(*f); if (minds) minds(); for (auto &f : men) if (f->body->alive) drive(*f); if (!hauls.empty()) haul(); if (labour) labour(); blades(); im->lis.t.clear(); ps->Update(DT, 1, im->tmp.get(), im->jobs.get());
   for (auto &t : im->lis.t) { int oa = t.a == ~0ull ? -1 : (int)(t.a >> 8), ob = t.b == ~0ull ? -1 : (int)(t.b >> 8); int ba = t.a & 255, bb = t.b & 255; for (int k = 0; k < 2; ++k) { Obj *A = oa >= 0 ? objs[oa].get() : nullptr, *Bb = ob >= 0 ? objs[ob].get() : nullptr; float sg = k ? -1.f : 1.f;
       if (A && A->kind == 1 && A->fighter >= 0) { Fighter &f = *men[A->fighter]; bool foot = ba == FOOT_R || ba == SHIN_R; if (foot && f.kickT > .15f && f.kickT < .32f && Bb && Bb->fighter != f.id) { Vec3 d = fwd(f.yaw) + Vec3(0, .12f, 0); f.kickT = .32f; float j = 62 * f.muscle; Body *tb = Bb->body[Bb->alias[bb & 15]]; if (tb && !tb->IsStatic()) { if (Bb->kind == 1) { for (int q : {PELVIS, ABDOMEN, CHEST}) if (Bb->body[q]) Bb->body[q]->AddImpulse(d * (j * .4f)); } else tb->AddImpulse(d * std::min(j, 6 / std::max(.02f, tb->GetMotionProperties()->GetInverseMass())), RVec3(t.p)); ps->GetBodyInterfaceNoLock().ActivateBody(tb->GetID()); } if (Bb->fighter >= 0) { Fighter &v = *men[Bb->fighter]; v.lastPush = time; v.pushedBy = f.id; v.balance -= .62f - .2f * (v.in.guard ? 1 : 0); v.stunned = std::max(v.stunned, .35f); blunt(v, bb & 15, 45, t.p, d, f.id); } else if (Bb->owner >= 0) { Fighter &v = *men[Bb->owner]; v.balance -= .35f; if (v.body->body[CHEST]) v.body->body[CHEST]->AddImpulse(d * j * .8f); } ev(EV_KICK, t.p, d, j, f.id, Bb->fighter); if (Bb->kind == 0) smash(Bb->id, t.p, d, 55); if (Bb->kind == 6) hurtGate(Bb->id, 90 * f.muscle, t.p); }
         if (!Bb || Bb->kind == 4) landed(f, ba & 15, t.p, t.v);
         if (!foot && t.v > 2.2f && !Bb && f.down && ba <= HEAD) ev(EV_THUMP, t.p, t.n, t.v, f.id, -1); }
       if (A && A->kind == 3 && A->owner >= 0 && Bb && (Bb->fighter >= 0 || (Bb->owner >= 0 && Bb->owner != A->owner))) { Fighter &f = *men[A->owner]; if (f.bashT > .12f && f.bashT < .4f) { int vi = Bb->fighter >= 0 ? Bb->fighter : Bb->owner; if (vi != f.id) { Fighter &v = *men[vi]; Vec3 d = fwd(f.yaw); f.bashT = .4f; if (v.body->body[CHEST]) v.body->body[CHEST]->AddImpulse(d * 60 * f.muscle, RVec3(t.p)); v.lastPush = time; v.pushedBy = f.id; v.balance -= Bb->fighter >= 0 ? .5f : .28f; v.stunned = std::max(v.stunned, .3f); if (v.sw.phase == 1) v.sw = Swing(); ev(EV_SHIELD, t.p, d, 60, f.id, v.id, 0, 1); } } }
+      if (struck && Bb && Bb->kind == 8 && Bb->rooted && t.v > 1.2f && (!A || A->kind != 2)) struck(Bb->id, t.p, t.n * sg, .5f * (A ? std::min(A->mass, 160.f) : 20.f) * t.v * t.v * .5f, A ? A->id : -1);
       if (A && A->kind == 7 && Bb && Bb->kind == 6 && t.v > .9f) hurtGate(Bb->id, .5f * A->mass * t.v * t.v, t.p);
       if (A && A->kind == 0 && t.v > 3.4f && A->parentObj < 0 && A->body[0] && !A->rooted) { float mm = std::min(A->mass, 40.f); smash(A->id, t.p, t.n * sg, .12f * mm * t.v * t.v); } if (A && A->kind == 0 && t.v > 1.2f) ev(EV_THUMP, t.p, t.n, t.v * std::min(4.f, A->mass), -1, -1 - A->id, A->model->pal.size() > 1 ? A->model->pal[1].mat : 0);
       std::swap(oa, ob); std::swap(ba, bb); } }
@@ -416,4 +424,5 @@ void World::step() {
   if (events.size() > 4096) events.erase(events.begin(), events.begin() + 2048); msStep += now() - t0;
 }
 #include "siege.inl"
+#include "works.inl"
 } // namespace lamp

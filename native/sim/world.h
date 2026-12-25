@@ -18,7 +18,7 @@ struct V2 { float x = 0, y = 0; V2() {} V2(float a, float b) : x(a), y(b) {} V2 
 struct Obj {                                // anything made of voxels
   int id = 0; Model *model = nullptr; Volume vol; Body *body[16] = {}; Vec3 com[16]; int alias[16]; int nb = 1; std::string name;
   int fighter = -1, owner = -1;             // whose body it is; who is holding it
-  int kind = 0;                             // 0 prop, 1 person, 2 weapon, 3 shield, 4 building, 5 ladder, 6 gate leaf, 7 ram
+  int kind = 0;                             // 0 prop, 1 person, 2 weapon, 3 shield, 4 building, 5 ladder, 6 gate leaf, 7 ram, 8 timber (rooted: built into something)
   int gate = -1;
   bool alive = true, rooted = false; float radius = 1; Vec3 centre; int parentObj = -1;
   float base = 0, tip = 0, width = 0, thick = 0, point = 1, mass = 1; Vec3 pa, pb; bool havePrev = false;
@@ -73,12 +73,13 @@ public:
   Vec3 bladeTip(const Obj &w) const; Vec3 bladeBase(const Obj &w) const; Vec3 bladeEdge(const Obj &w) const;
   // sieges
   std::vector<Event> fresh; void say(int type, Vec3 p, float e, int a) { ev(type, p, Vec3::sZero(), e, a); } void gone(int man);
-  std::vector<Gate> gates; std::vector<Haul> hauls; std::function<void()> minds; float wet = 0;
+  std::vector<Gate> gates; std::vector<Haul> hauls; std::function<void()> minds, labour; std::function<void(int obj, Vec3 p, Vec3 dir, float joules, int by)> struck; void snapAcross(int obj, Vec3 p, Vec3 axis); float wet = 0;
   float ray(Vec3 a, Vec3 d, Vec3 *n = nullptr) const; bool ends(const Obj &o, Vec3 &foot, Vec3 &top) const;
   int addGate(int leaf, Vec3 mid, float w, int inward, const std::string &name); float gateOpen(int g) const; void unbar(int g, bool broken); bool rebar(int g); void hurtGate(int leaf, float E, Vec3 p); void swingGate(int g, float dir, float force);
   int addLong(int model, int kind, Vec3 pos, Quat rot); void letGoWall(Fighter &f, bool lost);
   JPH::PhysicsSystem *ps = nullptr;
 private:
+  friend class Works;
   bool climb(Fighter &f); void stow(Fighter &f, bool away); void reach(Fighter &f, int up, Vec3 target, Vec3 pole, bool leg, float tq); void haul(); void shoveLadders(Fighter &f); void landed(Fighter &f, int bone, Vec3 p, float v);
   struct Impl; std::unique_ptr<Impl> im; std::mt19937 rng{180};
   Body *makeBody(const JPH::Shape *s, Vec3 p, Quat q, int layer, float mass, int group, const JPH::MassProperties *mp = nullptr);

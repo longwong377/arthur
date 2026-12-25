@@ -1,0 +1,18 @@
+{
+ "_": "Building. Joint strengths and timber strengths are our own engineering estimates for green oak, ash and alder worked by hand (marked Invented in HISTORY.md until an expert checks them). N, Nm, MPa, seconds.",
+ "joints": [
+  {"name": "rest",  "rest": 1, "kn": 5e6, "ks": 3e6, "mu": 0.45, "work": 0},
+  {"name": "peg",   "kn": 4e6, "ks": 5e6, "kr": 3e3, "pull": 2200, "shear": 9000, "turn": 260, "work": 7},
+  {"name": "nails", "kn": 3e6, "ks": 4e6, "kr": 4e3, "pull": 1500, "shear": 4200, "turn": 320, "work": 3},
+  {"name": "rope",  "kn": 4e5, "ks": 3e5, "kr": 6e2, "pull": 5200, "shear": 4600, "turn": 220, "work": 5},
+  {"name": "notch", "kn": 5e6, "ks": 5e6, "kr": 2e4, "pull": 900,  "shear": 14000, "turn": 900, "work": 12},
+  {"name": "earth", "kn": 3e6, "ks": 1e6, "kr": 2e5, "pull": 1800, "shear": 6000, "turn": 2600, "work": 10}
+ ],
+ "parts": [
+  {"name": "post",   "shape": "round",  "ramp": "wood_dark", "mat": "wood", "w": 0.17, "h": 0.17, "min": 0.8, "max": 4.5, "density": 780, "bend": 40, "work": 4},
+  {"name": "beam",   "shape": "square", "ramp": "wood",      "mat": "wood", "w": 0.18, "h": 0.22, "min": 0.8, "max": 5.5, "density": 780, "bend": 40, "work": 4},
+  {"name": "pole",   "shape": "round",  "ramp": "wood",      "mat": "wood", "w": 0.09, "h": 0.09, "min": 0.6, "max": 4.5, "density": 700, "bend": 45, "work": 2},
+  {"name": "plank",  "shape": "square", "ramp": "cap",       "mat": "wood", "w": 0.28, "h": 0.05, "min": 0.4, "max": 4.0, "density": 720, "bend": 42, "work": 2, "laid": 1},
+  {"name": "stake",  "shape": "point",  "ramp": "split",     "mat": "wood", "w": 0.10, "h": 0.10, "min": 1.0, "max": 2.6, "density": 700, "bend": 42, "work": 2}
+ ]
+}
