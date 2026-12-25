@@ -281,3 +281,21 @@ Section 9: "Muscles drive a physical skeleton that balances, stumbles, braces, a
 - **Those below look up** ("They're as good as you are", 11.1). Someone who sees arms go up over the edge raises the shield overhead, or gets out from under if they carry none. Skill and light decide whether they notice in time.
 - What is left at dawn goes back into the week: a fork or crossbeam knocked down has to be ordered again.
 - Own idea: in a single night outside a week, some garrisons had the time to put them up. It makes one night differ from the next.
+
+## Too close for the edge, and hero moments (sections 8.2, 8.3, 8.5, 11.1)
+
+- "Half-swording, pommel strikes, murder strokes, shield punches, and rim strikes" (8.2). One key changes the grip: one hand, both hands, or a sword turned over with the hands on the blade. Too near for the edge, the same attack lands with the hilt or the fist. Nothing is chosen from a list: distance and grip decide.
+- "Throw, trip, tackle, choke, break joints, headbutt, bite, gouge, and stomp. Leverage and footing decide it" (8.3). While two men hold each other, the attack key does what the place of the hold allows. A choke takes about four seconds and leaves a man out, not dead; teeth in the hand break it. An iron helmet hurts the brow that meets it.
+- "The leap: sprint, jump, and drive the blade down past the collarbone. Mistime it and you land on his spear" (8.2). Jump at a run. The force is the falling body's; no bonus is added.
+- "You gain no damage, armor, or speed. They move because they're truly afraid" (8.5). Clean fighting in danger makes sound fall away, then makes the nearest falter, then makes a line step back. It is fear in their minds and nothing in your hands. One bad hit ends it.
+- How many stand in the yard from each side now follows the real numbers of the week, 22 at most. With equal teams, a siege of 73 against 19 was fought as an even match (23.1, "If the two disagree, fix the fast one": here the full fight was the one at fault).
+
+## A fort on the great Wall (sections 14.1, 6.1, 6.7, 18.1, 18.5)
+
+- "Fort on the great Wall" (14.1). Measurements are in `HISTORY.md` 4.6c. The owner's picture of a milecastle was looked at for the general idea only: a small fort that is part of a wall going over the hills. Nothing was laid out from it, and it is not in the repository.
+- The fort's north side is the Wall itself, so its northern corners are square and the southern ones round. The curtain is thinner than the fort's wall, and the step where they meet shows, as it does in the ground.
+- "Different seeds demand different strategies, not only different scenery" (14.1). One ladder can go to the curtain beside the fort, where fewer eyes are. From there only one narrow way leads into the fort.
+- On some seeds the Wall rides a crag that falls away to the north. On others it has its ditch, with the bank beyond. Turrets stand in the line, and some were pulled down.
+- **Changed from history, on purpose:** turrets stand nearer than the 494 m measured, because the whole country is drawn within 260 m. The gate is 2.8 m wide, not the narrowed 1.2 m, so that a ram has a gate to break. The walk and parapet on the curtain are debated.
+- Drawn only: beyond the playable ground nobody can climb or break it. The ground in front of the fort itself is still flat, without its ditch.
+- "Generated places must look composed by hand" (14.1). The made ground and the drawn country now use the same sums for grass, moss, mud and water, so no edge shows, and the roads go on over the hills.

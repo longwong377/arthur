@@ -44,7 +44,7 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 | Cuts, thrusts, parries, clashes | Working | Real contact between real shapes |
 | Feints, ripostes, binds | Partial | Swings can be broken off and answered. Binds are not a skill yet |
 | Edge matters: flat slaps, true edge cuts | Working | Automatic test, every build |
-| Half-swording, pommel strikes, murder strokes, rim strikes | Not started | Needs grip changes |
+| Half-swording, pommel strikes, murder strokes, rim strikes | Partial | Hilt, pommel, half-sword grip and reversed sword work. Shield rim strikes not told apart from the boss |
 | Shield punches | Working | R |
 | Stolen momentum: bounce powers the next strike | Not started | |
 | Real tells: hips, feet, shoulders, breath, eyes; no icons | Partial | Bodies wind up physically. Eyes and breath do not show yet |
@@ -52,10 +52,10 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 | No invincible dodges; skidding blades | Working | There is no dodge button. Blades glance off armour by angle |
 | Breath timing: strike breathing out, staggered breathing in | Partial | Breath runs out and slows you. Timing missing |
 | Use the crowd: enemies in each other's way and swings | Working | Everyone's blade hits everyone |
-| Impossible saves: bat a knife, catch a spear | Not started | |
-| The leap | Not started | |
-| Grips: limbs, hair, armour, straps, shields, ledges, weapons | Not started | |
-| Throws, trips, tackles, chokes, joint breaks, headbutt, bite, gouge, stomp | Not started | Kicks can topple people |
+| Impossible saves: bat a knife, catch a spear | Partial | In the simulation; no pictures yet |
+| The leap | Working | Sprint and jump, blade down. Tested: through mail 5 of 5. Not felt by a player |
+| Grips: limbs, hair, armour, straps, shields, ledges, weapons | Partial | Arms, weapons, shields, bodies, necks. No hair or straps |
+| Throws, trips, tackles, chokes, joint breaks, headbutt, bite, gouge, stomp | Partial | Trip, throw, tackle, choke, headbutt, bite, gouge, arm break. No stomp of its own. Not felt by a player |
 | Kick people off walls, down stairs, into fires, onto spikes, through ice | Partial | Kicks move bodies; the yard has no drops, and fire does not burn people yet |
 | Finishers never canned | Partial | Nothing is canned. Finishing the fallen needs grabs |
 | One spear through two men | Not started | |
@@ -65,11 +65,11 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 | Impact pause matched to energy, restrained camera, wet crunch | Partial | In. Needs tuning by ear and hand |
 | Exhaustion slows swings, ruins balance, shakes hands | Partial | Slower and weaker. No visible shaking |
 | Silence after a kill | Partial | |
-| Hero moments: quiet, hesitation, stepping back [8.5] | Not started | |
+| Hero moments: quiet, hesitation, stepping back [8.5] | Partial | Quiet, hesitation and stepping back work in the simulation. Not yet looked at in the game |
 | Skill from teachers, sparring, masters' moves [8.6] | Not started | |
 | Body grows: strength, wind, reach, scars, lost fingers | Not started | |
 | Gear progression, and take what an enemy wears | Not started | |
-| Mixed fighting styles (8 Roman, 8 Briton) | Not started | |
+| Mixed fighting styles (8 Roman, 8 Briton) | Partial | Seven styles for bots, learned by the week; the player mixes by gear |
 
 ## Bodies, wounds, gore [9]
 
@@ -275,7 +275,7 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 
 | Feature | Status | Notes |
 |---|---|---|
-| Seeds that make a whole shareable world | Not started | Fights already replay exactly from a seed |
+| Seeds that make a whole shareable world | Partial | Fort, land, home, people and clans come from one seed. No village or valley yet |
 | Eight forts, eight Briton homes, eight lands | Partial | Three forts and one Briton home |
 | Places that look composed by hand | Partial | One hand-made yard |
 | Hundreds of seeds tested automatically | Partial | On the slate, not yet acted out in the yard: several hundred whole weeks: see `PROGRESS.md` |

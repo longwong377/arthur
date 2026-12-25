@@ -21,21 +21,21 @@
 | **The fort keeps its scars.** Blood, burns, doors, loose things, timber and the unburied dead are there the next morning and after loading | The same walls, dead and things came back in 2 forts, and in the game after a raid; pictures of the wall the morning after. Graves have not been looked at |
 | **Heavy eyes on watch.** Stand still without sleep and you nod off on your feet, and somebody may report it | Timed in a test, two pictures. Not felt by a player |
 | **The slate hangs over the living yard,** and one key puts you back in your body | Up, hours passing, down again without a picture; two pictures from above |
-| **Three kinds of fort** from any seed | Walkable and closed in the seeds tested |
+| **Four kinds of fort** from any seed: stone, turf, half-ruined, and on the great Wall, which runs on over the hills | 400 seeds, all different, every room and wall reachable on foot. Pictures of the Wall in two countries. Eight nights on the Wall: the garrison held all eight, against seven of eight at the other forts |
+| **Fighting too close for the edge:** hilt, half-sword, tackle, choke, bite, arm break, the leap | Each measured alone, in 8 whole nights, and the choke with the player's own keys. One picture (the hilt). Not felt by a player |
 | **Twenty-two different people,** eleven a side, with weapons, shields, horns and masks | Contact sheet: `shots/people.jpg`, `faces.jpg`, `gear.jpg` |
 | **Bows, slings, javelins and throws,** yours and theirs, by night and in single fights | Six shots of each kind at bare skin, mail, plate and shields; six whole nights, Romans 4, Britons 2; pictures of the draw, the sling and the throw. Not felt by a player |
 | **The fight:** aim, shields, seizing, dragging, tripping, throwing, seven ways of fighting, practised pairs | Tests below |
 
 ### Broken or missing
 
-- **Up to ten Romans and twelve Britons stand in the yard at once.** The others come as those fall.
+- **At most 22 fighters stand in the yard at once,** shared by the real numbers of the week. The others come as those fall.
 - **One kind of Briton home, not eight.** Prisoners in its pit are not people you can lead out yet. The war table cannot be used.
 - **If your work takes you outside the walls, you still stand in the yard** while the week counts you as out.
 - **The week's own building does not show in the yard** (second wall, stakes, traps), and people killed in fights that were only reckoned leave no bodies there.
 - **Only fights at the fort and in the Briton camp can be fought by hand.** Meetings in the open and trips are reckoned. Raids on the Briton camp can now be fought.
 - **The quick reckoning has never been checked against the real fight,** which Section 23.1 asks for.
-- Five kinds of fort, seven kinds of Briton home, the village and the valley cannot be visited yet.
-- Bows and slings do not shoot.
+- Four kinds of fort, seven kinds of Briton home, the village and the valley cannot be visited yet.
 - What happens after the eighth day is not built. Nor is co-op.
 - Horns, the title music and other sounds are placeholders. Nobody speaks.
 - Mirror-ball reflections are off: the probe turns white under bright skies.

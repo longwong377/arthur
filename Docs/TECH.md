@@ -19,6 +19,21 @@
 
 **Repeatable:** the same seed and inputs give exactly the same fight. A test checks this on every run, on Linux. The Windows and browser builds have not been compared with it yet. Co-op will need that.
 
+### The parts of `native/sim` added since
+
+| File | What it holds |
+|---|---|
+| `close.inl` | Hilt, fist, brow, teeth, choke, arm break, tackle, leap, and the grips on a weapon |
+| `hands.inl`, `heave.inl` | Holds with a real limit of force; lifting and dropping heavy things |
+| `pot.inl`, `snare.inl` | Boiling water by the litre; logs on trip lines |
+| `works.inl` | What the week built, stood up in the yard with its joints and loads |
+| `dread.inl`, `nerve.inl` | Fear, and hero moments, which only work through fear |
+| `home.inl` | The Britons' home, from the same seed as the fort |
+
+**One ground.** `build.cpp` (`ground`) and `land.gdshader` use the same noise (`h21`, `n21`) at the same places. Change one and the edge of the made ground shows again.
+
+**A fort's kind and its random numbers.** A new kind is chosen from the seed by a hash of its own, so the older seeds keep their forts. `Gen::joined()` walks the finished plan and lays the place out again if any room or stretch of wall cannot be reached.
+
 ## Commands
 
 ```bash
