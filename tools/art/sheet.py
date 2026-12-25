@@ -21,9 +21,9 @@ def shoot(out, plan, tag, keep=False):
 
 
 def head(name):
-    """eye height of a model, from its own file"""
+    """eye height and top of a model, from its own file"""
     import struct
-    d = open(f"{ROOT}/game/assets/people/{name}.lvx", "rb").read(); n = struct.unpack("<I", d[4:8])[0]; return json.loads(d[8:8 + n])["meta"]["eye"]
+    d = open(f"{ROOT}/game/assets/people/{name}.lvx", "rb").read(); n = struct.unpack("<I", d[4:8])[0]; h = json.loads(d[8:8 + n]); return h["meta"]["eye"], max((p["origin"][1] + p["dims"][1]) * p["voxel"] for p in h["parts"])
 
 
 def turn(out, names, size=(420, 900), views=(0, 90, 180), **kw):
@@ -40,8 +40,8 @@ def turn(out, names, size=(420, 900), views=(0, 90, 180), **kw):
 def faces(out, names, size=(480, 560), views=(25,), dist=1.15, cols=6, **kw):
     men = [dict(model=n, pos=[(i - (len(names) - 1) / 2) * 5.0, 0], yaw=0) for i, n in enumerate(names)]; shots = []
     for i, n in enumerate(names):
-        y = head(n)[1]
-        for a in views: r = math.radians(a); shots.append(dict(name=f"f_{n}_{a}", cam=[(i - (len(names) - 1) / 2) * 5.0 - .04 + dist * math.sin(r), y - .02, .08 + dist * math.cos(r)], at=[(i - (len(names) - 1) / 2) * 5.0 - .04, y - .05, .07], fov=24))
+        (_, y, _), top = head(n); up = min(max(0, top - y - .20), .14); y += up * .55; dist_ = dist + up * 2.4          # step back for a tall hat
+        for a in views: r = math.radians(a); shots.append(dict(name=f"f_{n}_{a}", cam=[(i - (len(names) - 1) / 2) * 5.0 - .04 + dist_ * math.sin(r), y - .02, .08 + dist_ * math.cos(r)], at=[(i - (len(names) - 1) / 2) * 5.0 - .04, y - .05, .07], fov=24))
     P = shoot(out, dict(size=list(size), men=men, shots=shots, **kw), "faces_" + names[0]); W, H = size; L = list(P.values()); c = min(cols, len(L)); I = Image.new("RGB", (W * c, H * math.ceil(len(L) / c)))
     for i, im in enumerate(L): I.paste(im, (i % c * W, i // c * H))
     return I
