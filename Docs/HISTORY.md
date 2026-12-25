@@ -240,6 +240,21 @@ Repairs in reused stone, blocked gates and leaking roofs are right: inscriptions
 - **Ethnic mix. Documented [P].** One fort could hold Tungrians, Gauls, Syrians, Thracians, Dacians, Africans and Britons.
 - **Head-taking by auxiliaries. Documented in art [S/U].** The Lancaster tombstone of Insus, a Treveran horseman, shows it (text HD065836 [P]). Heads on stakes can come from either side.
 
+### 4.11 What our models wear, and how sure we are
+All checks here are **[S]**: search summaries read on 2026-12-25, pages not opened.
+
+- **Crest set across the helmet, for a centurion. Documented for the 1st century, Debated for 180.** The Carnuntum stone of T. Calidius Severus shows scale, greaves, a staff and a helmet with a crosswise crest; Vegetius (4th century) says the same. No 2nd-century example was found, so our officer's crest is old-fashioned on purpose.
+- **Medal discs on a harness (*phalerae*). Documented.** Stones of Marcus Caelius and Q. Sertorius Festus, and the Lauersfort set. Whether they were still given in 180 was not confirmed. Our officer's are an old man's, or his grandfather's.
+- **Pointed helmet and long tunic for Syrian archers. Documented in art, Debated as fact.** Trajan's Column shows eastern archers so. A Housesteads relief shows an archer with bow, dagger and short tunic. The Hamian cohort itself is well attested (Section 2.4).
+- **Hooded wool cape. Documented for Britain, name from 301.** The British *birrus* is in Diocletian's price list; the hooded gods (*genii cucullati*) are carved at Housesteads. Our watchman's cape is based on them; its cut is Invented.
+- **Fur cape, felt cap on the Dacian. The cap is Documented as a sign of Dacian nobles** ("cap-wearers", *pileati*); that a man kept one on the Wall, and the fur, are **Invented**. The curved sword stands beside Dacian inscriptions at Birdoswald (RIB 1909, AD 205-208; RIB 1914, AD 219). That one was fought with here in 180 is **Invented**.
+- **Banded armour on auxiliaries. Debated.** Pieces turn up at auxiliary forts, which may only mean legionaries stayed there. Ours is worn by one legionary.
+- **Fort doctor. Documented.** Anicius Ingenuus, *medicus ordinarius* of the First Cohort of Tungrians, Housesteads (RIB 1618), dead at 25. Date uncertain, perhaps 3rd century. The surgeon's clothes and satchel are Invented.
+- **Brewer. Documented as a trade:** Atrectus *cervesarius*, Vindolanda (Tab. Vindol. 182, about 104-120), a man and perhaps a civilian. That ours is a woman is **Invented**, with no evidence found either way.
+- **African smith. Documented in general** (Africans in the garrisons, Section 4.10); this man is Invented.
+- **Face-mask helmet worn by the trooper. Documented as display** (Section 2.4), so in a fight it is a choice, not a uniform.
+- **Shield paint. Invented.** No painted British auxiliary board is known to this sheet. The wheel, moons and rays copy no known unit.
+
 ## 5. Briton practicalities
 ### 5.1 Weapons and noise
 | Item | Working figures | Status, check, notes |
@@ -282,6 +297,9 @@ Repairs in reused stone, blocked gates and leaking roofs are right: inscriptions
 - **Hair and moustache. Documented for the south, 54 BC [P].** Caesar BG 5.14.
 - **Antlers, bark and bone masks. Invented.** Real antler headdresses from Star Carr are about 9,000 years older [U]. Safe frame: these people are doing something **new** to terrify Rome.
 - **Nakedness. Debated.** Roman writers insist; weather and textiles disagree. A few warriors stripping for a fight is defensible.
+- **What our Britons wear.** Checked cloth, heavy armlets, neck rings, captured mail and small hide-edged boards have the backing above. **Invented:** face paint patterns, soot on the stalker and his cape of reeds, topknots and shaven heads, belts and strings of bone, shield devices (boar, whirls, checks), the antlers on the howler, and all three masks. The brighter dyes are Plausible, since the one northern check known is undyed.
+- **The bark mask. Invented**, though bark was worked: a bark shield from Enderby is of the first millennium BC [S].
+- **Our carnyx** follows Deskford for the head only. The ears, crest, tusks, tongue and enamel eyes are reconstruction (Section 2.3).
 
 ### 5.6 Peoples to name
 - **Documented near our date or place:** Maeatae, Caledonians (Dio [P]); Brigantes (HD071275 [P]); *curia* of the Textoverdi, near Vindolanda (HD027268 [P]).
@@ -454,5 +472,7 @@ From *Celtic Personal Names of Roman Britain* (CPNRB) [P] unless noted. "North" 
 - "Picti" (Evans): https://abdn.elsevierpure.com/files/218669885/Evans_JMH_Picti_VoR.pdf
 - Falkirk cloth: https://tartandictionary.org/posts/falkirk-tartan/
 - Birdoswald people: https://www.english-heritage.org.uk/visit/places/birdoswald-roman-fort-hadrians-wall/history-and-stories/the-people-of-birdsowald/
+
+- Dress of the models, found by search 2026-12-25 and not opened: centurion's stone https://research.ncl.ac.uk/media/sites/researchwebsites/classicsepq/4.2%20Gravestone.pdf; Vegetius and crests https://romanarmytalk.com/rat/showthread.php?tid=3431; medal discs https://en.wikipedia.org/wiki/Phalera_(military_decoration); archers https://romanarmymuseum.com/about/the-syrian-archers-on-hadrians-wall/; hooded cape https://en.wikipedia.org/wiki/Birrus and https://en.wikipedia.org/wiki/Hooded_Spirits; Dacian swords https://romaninscriptionsofbritain.org/inscriptions/1909 and /1914; cap-wearers https://mek.oszk.hu/03400/03407/html/18.html; doctor https://romaninscriptionsofbritain.org/inscriptions/1618; brewer https://romaninscriptionsofbritain.org/inscriptions/TabVindol182; bark shield https://www.cambridge.org/core/product/10AE09C5ABE68675CEB8AF8F4225AEF7
 
 **Listed in the brief, not opened this session:** maryjones.us (Dio), livius.org (Herodian), roman-britain.co.uk (High Rochester), northeastmuseums.org.uk (kit), carnyx.org.uk, archaeology.co.uk (Burnswark), the-past.com (Sculptor's Cave)

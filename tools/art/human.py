@@ -8,6 +8,7 @@ Bind space: metres, Y up, facing +Z, the character's left is +X.
 """
 import json, os
 import numpy as np
+from scipy.optimize import minimize
 
 MH = os.environ.get("MAKEHUMAN_DIR", "/opt/mh/makehuman") + "/data/"
 
@@ -73,7 +74,7 @@ class Human:
 
     def __init__(self, p):
         base, self.groups, self.rig, wts = _load_base()
-        V = base.copy()
+        V = base.copy(); self.R = base * .1         # rest: every face and body mapped back to one, so paint lands on the same feature
 
         def add(path, w):
             if abs(w) < 1e-4: return
@@ -98,6 +99,7 @@ class Human:
                         add(f"macrodetails/height/{k}-{'max' if h > 0 else 'min'}height", w * abs(h))
                         add(f"macrodetails/proportions/{k}-{'ideal' if pr > 0 else 'uncommon'}proportions", w * abs(pr))
         for t, w in p.get("detail", {}).items(): add(t, w)
+        for t, w in p.get("both", {}).items(): add(t.format("l"), w); add(t.format("r"), w * p.get("skew", 1.0))
         for e in ("left", "right"): add(f"expression/units/caucasian/eye-{e}-opened-up", p.get("eye_open", .7))
         V *= 0.1
         body = np.unique(np.concatenate([np.array(f) for f in self.groups["body"]]))
@@ -119,28 +121,40 @@ class Human:
     def tail(self, b): return self.J[self.rig["bones"][b]["tail"]]
 
     def _fists(self):
-        """Close both hands round a handle. The game's hands always hold or brace."""
+        """Close both hands round a handle, thumb across the fingers. The game's hands always hold or brace."""
+        self.palm = {}; self.finger = np.zeros(len(self.V), int)
         for S in "LR":
-            sgn = 1 if S == "L" else -1
+            for f in range(1, 6):
+                for seg in (1, 2, 3): ii, w = self.wfine[f"finger{f}-{seg}.{S}"]; self.finger[ii[w > .5]] = f
             wrist = self.head("wrist." + S)
             k = {f: self.head(f"finger{f}-1.{S}") for f in range(1, 6)}
-            fwd = (k[2] + k[5]) / 2 - wrist; fwd /= np.linalg.norm(fwd)
-            across = k[2] - k[5]; across -= fwd * across.dot(fwd); across /= np.linalg.norm(across)
-            palm = np.cross(across, fwd) * sgn          # points out of the palm
+            fwd = _norm((k[2] + k[5]) / 2 - wrist)
+            across = k[2] - k[5]; across = _norm(across - fwd * across.dot(fwd))
+            palm = np.cross(across, fwd) * (1 if S == "L" else -1)          # points out of the palm
             tip = self.tail(f"finger3-3.{S}") - k[3]
             if palm.dot(tip - fwd * tip.dot(fwd)) < 0 and abs(palm.dot(tip)) > .004: palm = -palm
-            self.palm = getattr(self, "palm", {}); self.palm[S] = (fwd, across, palm)
-            axis = np.cross(fwd, palm); axis /= np.linalg.norm(axis)
+            self.palm[S] = (fwd, across, palm)
+            axis = _norm(np.cross(fwd, palm)); mid = {}
             for f in range(2, 6):
                 M = np.eye(4)
-                for seg, ang in ((1, 78), (2, 88), (3, 55)):
+                for seg, ang in ((1, 74 + 3 * (f - 2)), (2, 92), (3, 62)):
                     b = f"finger{f}-{seg}.{S}"
                     M = M @ _rot_about(self.head(b), axis, np.radians(ang)); self._xf(b, M)
-            ta = _norm(np.cross(self.tail(f"finger1-3.{S}") - k[1], palm + fwd * .3))
-            M = np.eye(4)
-            for seg, ang, ax in ((1, 34, ta), (2, 34, axis), (3, 40, axis)):
-                b = f"finger1-{seg}.{S}"
-                M = M @ _rot_about(self.head(b), ax, np.radians(ang)); self._xf(b, M)
+                    if seg == 2: q = (self.head(b) + self.tail(b)) / 2; mid[f] = M[:3, :3] @ q + M[:3, 3]
+            # the thumb: turn its three joints until the pad rests on the index and middle fingers
+            want = mid[2] * .45 + mid[3] * .55 + palm * .017; knee = mid[2] + palm * .012 + across * .019
+            bs = [f"finger1-{q}.{S}" for q in (1, 2, 3)]; end = self.tail(bs[2]); ax = _norm(np.cross(end - k[1], want - k[1])); ay = _norm(np.cross(ax, end - k[1]))
+
+            def chain(a):
+                M = _rot_about(k[1], ax, a[0]) @ _rot_about(k[1], ay, a[1]); out = [M]
+                for q, g in ((1, a[2]), (2, a[3])): M = M @ _rot_about(self.head(bs[q]), ax, g); out.append(M)
+                return out
+
+            def miss(a):
+                M = chain(a); t = M[2][:3, :3] @ end + M[2][:3, 3]; j = M[2][:3, :3] @ self.head(bs[2]) + M[2][:3, 3]
+                return np.sum((t - want) ** 2) + .6 * np.sum((j - knee) ** 2) + 1e-5 * (a[1] ** 2 + a[2] ** 2 + a[3] ** 2) + 1e-3 * (min(0, a[2]) ** 2 + min(0, a[3]) ** 2)
+            best = minimize(miss, [.4, 0, .4, .4], method="Nelder-Mead", options=dict(maxiter=600)).x
+            for b, M in zip(bs, chain(best)): self._xf(b, M)
 
     def _xf(self, b, M):
         ii, w = self.wfine[b]

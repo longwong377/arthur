@@ -128,28 +128,187 @@ def spear(butt):
     return t.build(dict(kind="spear", bone="blade", base=g + L - .02, tip=g + L + .22, width=.042, thick=.011, edges=2, point=1.4, mass=1.25 if butt else 1.6))
 
 
-def shield(kind):
-    t = Thing(.006)
-    if kind == "oval":
-        W, H, cv = .60, 1.06, .62; keep = lambda u, v: u * u + v * v < 1.0; field, dev = ("field", [54, 84, 92], "wood", .1, .18), ("device", [214, 184, 96], "wood", .1, .14); edge = lambda u, v: 1 - np.hypot(u, v)
-    elif kind == "scutum":
-        W, H, cv = .72, 1.02, .42; keep = lambda u, v: True; field, dev = ("field", [156, 34, 30], "wood", .1, .2), ("device", [222, 178, 70], "wood", .1, .14); edge = lambda u, v: np.minimum((1 - np.abs(u)) * .7, 1 - np.abs(v))
-    else:                                         # small northern board with rounded corners
-        W, H, cv = .42, .74, 0; keep = lambda u, v: abs(u) ** 5 + abs(v) ** 5 < 1; field, dev = ("hide", [150, 112, 74], "wood", 0., .24), ("device", [36, 66, 112], "wood", 0., .2); edge = lambda u, v: 1 - (np.abs(u) ** 5 + np.abs(v) ** 5) ** .2
+# name: shape, field colour, device colour, second colour, pattern, how worn (0..1)
+SHIELDS = dict(shield_oval=("oval", [62, 82, 86], [190, 172, 122], None, "rays", .45), shield_oval_wheel=("oval", [150, 138, 108], [104, 52, 40], [60, 70, 82], "wheel", .55), shield_oval_plain=("oval", [96, 88, 62], [70, 60, 46], [146, 134, 104], "plain", .85), shield_oval_moon=("oval", [84, 46, 38], [186, 174, 140], [120, 98, 58], "moon", .5),
+               shield_scutum=("scutum", [146, 112, 60], [62, 52, 46], [188, 176, 146], "wings", .55),
+               shield_north=("north", [150, 112, 74], [42, 66, 100], None, "whirls", .4), shield_north_beast=("north", [186, 172, 138], [120, 50, 38], [44, 52, 66], "beast", .5), shield_north_checks=("north", [58, 72, 56], [168, 136, 72], [46, 44, 48], "checks", .45), shield_round=("round", [116, 82, 54], [184, 170, 134], [52, 74, 104], "eye", .5))
+
+
+def shield(name):
+    kind, fc, dc, ec, pat, worn = SHIELDS[name]; t = Thing(.006); field, dev, dev2 = ("field", fc, "wood", .05, .2), ("device", dc, "wood", .05, .2), ("device2", ec or dc, "wood", .05, .2); RAW = ("lwood", [146, 112, 74], "wood", 0., .24); rg = np.random.default_rng(sum(map(ord, name)))
+    if kind == "oval": W, H, cv = .60, 1.06, .62; keep = lambda u, v: u * u + v * v < 1.0; edge = lambda u, v: 1 - np.hypot(u, v)
+    elif kind == "scutum": W, H, cv = .72, 1.02, .42; keep = lambda u, v: True; edge = lambda u, v: np.minimum((1 - np.abs(u)) * .7, 1 - np.abs(v))
+    elif kind == "round": W, H, cv = .50, .50, 0; keep = lambda u, v: u * u + v * v < 1; edge = lambda u, v: 1 - np.hypot(u, v)
+    else: W, H, cv = .42, .74, 0; keep = lambda u, v: abs(u) ** 5 + abs(v) ** 5 < 1; edge = lambda u, v: 1 - (np.abs(u) ** 5 + np.abs(v) ** 5) ** .2          # small northern board with rounded corners
+    metal = kind in ("oval", "scutum"); cuts = [(rg.uniform(-.8, .8) * W / 2, rg.uniform(-.8, .8) * H / 2, rg.uniform(0, 3.1), rg.uniform(.03, .11)) for _ in range(int(5 + 9 * worn))]
+
+    def device(a, y, e):
+        """1: device colour, 2: second colour"""
+        ang, rr, m = np.arctan2(a, y), np.hypot(a, y), np.zeros(len(a), int); line = lambda k, c=1: m.__setitem__(k, c)
+        if pat == "rays": line(np.abs(e - .16) < .025); line((np.abs(np.sin(ang * 2)) < .13 + .1 * (rr / .5)) & (rr > .12) & (e > .2) & (np.abs(((rr * 11) % 1) - .5) < .4)); line(np.abs(rr - .155) < .009)
+        elif pat == "wheel": line(np.abs(e - .30) < .035); line((np.abs(np.sin(ang * 4)) < .10 + .02 / (rr + .05)) & (e > .30) & (rr > .11), 1); line(np.abs(rr - .135) < .014, 2); line((e < .17) & (np.abs((ang * 14 / 6.283) % 1 - .5) < .22), 2)
+        elif pat == "moon": line((np.hypot(a, y - .30) < .105) & (np.hypot(a, y - .345) > .085)); line((np.hypot(a, y + .30) < .105) & (np.hypot(a, y + .345) > .085)); line((np.abs(np.abs(a) - .20) < .022) & (np.abs(y) < .10) | (np.abs(np.abs(a) - .20) < .06) & (np.abs(y) < .022), 2); line(np.abs(e - .14) < .012, 2)
+        elif pat == "plain": line(np.abs(y - .28) + np.abs(a + .06) < .055, 2); line((a > .05) & (a < .17) & (y > -.36) & (y < -.20), 1); line((a > .05) & (a < .17) & (y > -.36) & (y < -.20) & (np.minimum(np.minimum(a - .05, .17 - a), np.minimum(y + .36, -.20 - y)) < .008) & (np.floor((a + y) / .012) % 2 == 0), 2)        # a hide patch, stitched on
+        elif pat == "wings": w = np.abs(np.abs(a) - .06 - .9 * np.maximum(0, np.abs(y) - .12) * (1 - .9 * np.abs(y))); line((w < .016 + .012 * np.sin(np.abs(y) * 60)) & (np.abs(y) > .13) & (e > .13)); line(np.abs(e - .095) < .014, 2); line((np.abs(a) < .012) & (np.abs(y) > .14) & (e > .12), 2); line((np.abs(np.abs(a) + .4 * np.abs(y) - .25) < .012) & (np.abs(y) < .3))
+        elif pat == "whirls": [line((np.hypot(a, y - q * .2) < .105) & (np.sin(np.arctan2(a, y - q * .2) * 3 + q * 9 * np.hypot(a, y - q * .2) / .1) > .15) & (np.hypot(a, y - q * .2) > .012)) for q in (-1, 1)]; line(np.abs(e - .13) < .02)
+        elif pat == "beast":
+            L = lambda P, r: np.min([np.hypot(a - x, y - z) for x, z in np.stack([np.interp(np.linspace(0, 1, 60), np.linspace(0, 1, len(P)), [p[k] for p in P]) for k in (0, 1)], 1)], 0) < r
+            for q in (1, -1): f = lambda P: [(x * q * .15, z * .13 + q * .21) for x, z in P]; line(L(f([(-.8, .1), (-.2, .35), (.4, .25), (.9, -.15)]), .022) | L(f([(-.6, .1), (-.7, -.7)]), .011) | L(f([(-.3, .1), (-.2, -.7)]), .011) | L(f([(.3, .1), (.5, -.7)]), .011) | L(f([(.55, .0), (.85, -.6)]), .011) | L(f([(-.8, .1), (-1.05, .5), (-.8, .7)]), .008)); line(L(f([(-.6, .55), (.0, .8), (.5, .55)]), .008), 2)          # a boar with its bristles up
+            line(np.abs(e - .15) < .022, 2)
+        elif pat == "checks": q = (np.floor(a / .07).astype(int) + np.floor(y / .07).astype(int)) % 2 == 0; line(q & (e > .12)); line(np.abs(rr - .115) < .016, 2); line(np.abs(e - .12) < .014, 2)
+        elif pat == "eye": line((rr > .125) & (((rr / .030 - ang * 3 / 6.283) % 1) < .42) & (rr < .205), 1); line(np.abs(rr - .118) < .010, 2); line(np.abs(rr - .214) < .008, 2)
+        return m
 
     def paint(Q, c, r, line, t):
-        c = c.copy(); D = t.pal.ramp(*dev); R = t.pal.ramp(*(BRASS if kind != "north" else LEA)); a = np.arcsin(np.clip(Q[:, 0] / cv, -1, 1)) * cv if cv else Q[:, 0]; u, v = a / (W / 2), Q[:, 1] / (H / 2); e = edge(u, v); z = -(1 - np.cos(a / cv)) * cv if cv else 0 * a; front = Q[:, 2] - .055 > z - .001
-        k = (patch(Q, .012, 8) * 4).astype(int).clip(0, 3); ang = np.arctan2(a, Q[:, 1]); rr = np.hypot(a, Q[:, 1])
-        if kind == "oval": m = (np.abs(e - .16) < .025) | ((np.abs(np.sin(ang * 2)) < .13 + .1 * (rr / .5)) & (rr > .12) & (e > .2) & (np.abs(((rr * 11) % 1) - .5) < .4)) | (np.abs(rr - .155) < .009)
-        elif kind == "scutum":
-            w = np.abs(np.abs(a) - .06 - .9 * np.maximum(0, np.abs(Q[:, 1]) - .12) * (1 - .9 * np.abs(Q[:, 1]))); m = ((w < .016 + .012 * np.sin(np.abs(Q[:, 1]) * 60)) & (np.abs(Q[:, 1]) > .13) & (e > .13)) | (np.abs(e - .095) < .014) | ((np.abs(a) < .012) & (np.abs(Q[:, 1]) > .14) & (e > .12)) | ((np.abs(np.abs(a) + .4 * np.abs(Q[:, 1]) - .25) < .012) & (np.abs(Q[:, 1]) < .3))
-        else: m = np.zeros(len(a), bool); [m.__ior__((np.hypot(a, Q[:, 1] - s * .2) < .105) & (np.sin(np.arctan2(a, Q[:, 1] - s * .2) * 3 + s * 9 * np.hypot(a, Q[:, 1] - s * .2) / .1) > .15) & (np.hypot(a, Q[:, 1] - s * .2) > .012)) for s in (-1, 1)]; m |= (np.abs(e - .13) < .02)
-        c[m & front] = D[k][m & front]; rim = e < (.055 if kind != "north" else .075); c[rim] = R[k][rim]; pl = ~front & (np.abs(((Q[:, 0] / .075) % 1) - .5) > .44); c[~front & ~rim] = t.pal.ramp(*WOOD)[k][~front & ~rim]; c[pl & ~rim] = line; c[front & (np.abs(e - .064) < .008)] = line
+        c = c.copy(); D, E, RW, Wd = (t.pal.ramp(*q) for q in (dev, dev2, RAW, WOOD)); Rm = t.pal.ramp(*({"shield_oval": BRZ, "shield_oval_moon": IRON, "shield_scutum": BRZ}.get(name, ("rawhide", [150, 120, 82], "leather", 0., .24) if metal else LEA))); a = np.arcsin(np.clip(Q[:, 0] / cv, -1, 1)) * cv if cv else Q[:, 0]; y = Q[:, 1]; u, v = a / (W / 2), y / (H / 2); e = edge(u, v); z = -(1 - np.cos(a / cv)) * cv if cv else 0 * a; front = Q[:, 2] - .055 > z - .001; k = (patch(Q, .012, 8) * 4).astype(int).clip(0, 3); m = device(a, y, e); c = np.where(front & (m == 1), D[k], np.where(front & (m == 2), E[k], c))
+        flat = np.stack([a, y, a * 0 + len(name) * .37 + worn], 1); flake = .55 * noise(flat, .045, 21) + .45 * patch(flat, .010, 22) + .28 * np.clip(.22 - e, 0, .22) / .22; bare = front & (flake > .98 - .32 * worn); c[bare] = RW[k][bare]; dirt = front & ~bare & (noise(flat, .05, 23) + .35 * patch(flat, .014, 24) + .22 * np.clip(-v, 0, 1) > 1.10); c[dirt] = t.pal.ramp("mud", [92, 76, 56], "wood", 0., .2)[k][dirt]
+        for x0, y0, an, L in cuts:                                          # where blades have bitten
+            du, dv = a - x0, y - y0; p, q = du * np.cos(an) + dv * np.sin(an), dv * np.cos(an) - du * np.sin(an); g = front & (np.abs(p) < L); w = .0045 * (1 - (p / L) ** 2); c[g & (np.abs(q) < w + .004)] = RW[2]; c[g & (np.abs(q) < w * .75)] = line
+        rim = e < (.055 if metal else .075 if kind == "north" else .05); c[rim] = Rm[k][rim]; pl = ~front & (np.abs(((Q[:, 0] / .075) % 1) - .5) > .44); c[~front & ~rim] = Wd[k][~front & ~rim]; c[pl & ~rim] = line; c[front & (np.abs(e - (.064 if metal else .085)) < .008)] = line
+        if not metal: st = rim & (np.abs((np.arctan2(a, y) * 9) % 1 - .5) < .10); c[st] = line
         c[(np.hypot(Q[:, 0], Q[:, 1]) < .062) & ~front] = 0; return c                 # hand hole behind the boss
     o = t.add(sheet("board", W, H, cv, keep, .0125, 72 if kind != "north" else 60), field, .02, 0, paint, .08); o.location = (0, 0, .055)
-    t.add(lathe("boss", [(.098, .058), (.096, .066), (.070, .068), (.064, .085), (.044, .108), (.018, .118), (.002, .12)], axis="z"), IRON if kind == "north" else BRASS if kind == "scutum" else IRON, .01, .1, lambda Q, c, r, line, t: np.where((Q[:, 2] < .078) & (np.hypot(Q[:, 0], Q[:, 1]) < .06), 0, np.where((np.abs(np.hypot(Q[:, 0], Q[:, 1]) - .07) < .0035), line, c)))
-    t.add(box("bar", (.30 if kind != "north" else .26, .020, .016), (0, 0, .040 - .006)), WOOD, .01, 0, wrap); t.add(box("bar2", (.02, .02, .018), (.125, 0, .034)), WOOD); t.add(box("bar3", (.02, .02, .018), (-.125, 0, .034)), WOOD)
-    return t.build(dict(kind="shield", bone="board", w=W, h=H, mass=dict(oval=5.2, scutum=6.2, north=2.8)[kind]))
+    t.add(lathe("boss", [(.098, .058), (.096, .066), (.070, .068), (.064, .085), (.044, .108), (.018, .118), (.002, .12)], axis="z"), BRZ if kind == "scutum" or name in ("shield_round", "shield_north_checks") else IRON, .01, .1, lambda Q, c, r, line, t: np.where((Q[:, 2] < .078) & (np.hypot(Q[:, 0], Q[:, 1]) < .06), 0, np.where((np.abs(np.hypot(Q[:, 0], Q[:, 1]) - .07) < .0035), line, c)))
+    sm = kind in ("north", "round"); t.add(box("bar", (.26 if sm else .30, .020, .016), (0, 0, .040 - .006)), WOOD, .01, 0, wrap); t.add(box("bar2", (.02, .02, .018), (.125, 0, .034)), WOOD); t.add(box("bar3", (.02, .02, .018), (-.125, 0, .034)), WOOD)
+    return t.build(dict(kind="shield", bone="board", w=W, h=H, mass=dict(oval=5.2, scutum=6.2, north=2.8, round=2.2)[kind]))
+
+
+# ---------------------------------------------------------------- more to fight with
+BRZ = ("bronze", [150, 110, 64], "bronze", .7, .28); DARK = ("dark", [92, 94, 98], "iron", .4, .3); GROUND = ("ground", [142, 148, 156], "steel", .7, .22); ASH = ("ash", [158, 124, 82], "wood", 0., .24)
+
+
+def slab(name, secs, **tag):
+    """sections across Z: (z, low y, high y, half thickness): axe heads, ears, fins"""
+    V, F = [], []
+    for z, a, b, h in secs: V += [(-h, a, z), (h, a, z), (h, b, z), (-h, b, z)]
+    for i in range(len(secs) - 1): F += [(i * 4 + k, i * 4 + (k + 1) % 4, i * 4 + 4 + (k + 1) % 4, i * 4 + 4 + k) for k in range(4)]
+    n = len(secs) * 4 - 4; return mesh(name, V, F + [(0, 1, 2, 3), (n, n + 1, n + 2, n + 3)], **tag)
+
+
+def rod(name, P, R, seg=12, **tag):
+    """a round bar through points, radius along it"""
+    P = np.array(P, float); R = np.broadcast_to(np.array(R, float), len(P)); D = np.gradient(P, axis=0); D /= np.linalg.norm(D, axis=1, keepdims=True); V, F = [], []; u = np.cross(D[0], [.3, .2, 1]); u /= np.linalg.norm(u)
+    for p, d, r in zip(P, D, R):
+        u = u - d * (u @ d); u /= np.linalg.norm(u); w = np.cross(d, u); V += [p + r * (math.cos(q) * u + math.sin(q) * w) for q in np.linspace(0, 2 * math.pi, seg, endpoint=False)]
+    n = len(P); F = [(i * seg + k, i * seg + (k + 1) % seg, (i + 1) * seg + (k + 1) % seg, (i + 1) * seg + k) for i in range(n - 1) for k in range(seg)]; return mesh(name, V, F + [tuple(range(seg)), tuple(range((n - 1) * seg, n * seg))], **tag)
+
+
+def bound(y0, y1, ramp=LEA, f=460): return lambda Q, c, r, line, t: np.where((Q[:, 1] > y0) & (Q[:, 1] < y1), np.where(np.sin(Q[:, 1] * f + 90 * Q[:, 0]) > .55, line, t.pal.ramp(*ramp)[1]), c)
+
+
+def worn_edge(z0, z1):
+    """bright where it has been ground, nicked at the lip"""
+    def f(Q, c, r, line, t): c = c.copy(); k = (Q[:, 2] - z0) / (z1 - z0); g = k > .84; c[g] = t.pal.ramp(*GROUND)[(patch(Q[g], .008, 2) * 4).astype(int).clip(0, 3)]; c[np.abs(k - .82) < .025] = r[0]; c[(k > .95) & (patch(Q, .010, 14) > .88)] = 0; return c
+    return f
+
+
+def axe(long):
+    t = Thing(.004 if long else .003); a, b, y, z1, up, dn = (-.52, .66, .585, .150, .062, .105) if long else (-.17, .47, .415, .112, .040, .066); bend = lambda q: .010 * math.sin(q * 5)
+    S = np.linspace(0, 1, 20); t.add(rod("haft", [(0, a + (b - a) * k, bend(k)) for k in S], [.0155 - .003 * k + (.005 if k < .04 else 0) for k in S]), ASH, .03, -.05, bound(-.10, .10) if not long else bound(-.48, .06, LEA, 300))
+    e = [(-.034, y - .020, y + .018, .013), (.012, y - .022, y + .020, .0165), (.034, y - .024, y + .022, .0085), (.034 + (z1 - .034) * .45, y - .036, y + .027, .0062), (.034 + (z1 - .034) * .8, y - dn * .82, y + up * .84, .0040), (z1, y - dn, y + up, .0016)]; t.add(slab("head", e), DARK, .014, .02, worn_edge(.02, z1)); t.add(box("wedge", (.010, .014, .030), (0, b + .004, bend(1))), IRON, .01)
+    return t.build(dict(kind="axe", bone="blade", base=y - dn, tip=y + up, width=z1 * 2, thick=.010, edges=1, point=.35, reach=z1, hands=2 if long else 1, mass=2.4 if long else 1.25))
+
+
+def knife():
+    t = Thing(.003); S = []
+    for k in range(18): q = k / 17; y = .052 + q * .185; w = .0155 * (1 - max(0, (q - .55) / .45) ** 1.6); S.append(((0, y, .004 * math.sin(q * 3)), [(.0032, -.011), (.0026, w * .4), (.0004, w), (-.0004, w), (-.0026, w * .4), (-.0032, -.011)]))
+    t.add(loft("blade", S), DARK, .012, .1, worn_edge(-.03, .016)); t.add(lathe("grip", [(.012, -.055), (.0115, -.02), (.0105, .02), (.012, .052)]), ("antler", [176, 152, 116], "horn", .1, .3), .008, 0, lambda Q, c, r, l, t: np.where(np.abs(np.abs(Q[:, 1]) - .030) < .003, l, c)); t.add(lathe("ring", [(.0145, .046), (.0145, .056)]), BRZ, .006)
+    return t.build(dict(kind="knife", bone="blade", base=.056, tip=.236, width=.030, thick=.006, edges=1, point=1.3, mass=.32))
+
+
+def javelin():
+    t = Thing(.004); g, L = -.62, 1.32; S = np.linspace(0, 1, 16); t.add(rod("shaft", [(0, g + (L - .02) * k, .003 * math.sin(k * 9)) for k in S], [.0080 + .0018 * math.sin(k * 3.1) for k in S]), ASH, .03, 0, bound(-.05, .06)); blade(t, .13, .0145, .011, .10, .0045, g + L - .02, False, DARK); t.add(lathe("socket", [(.0110, g + L - .10), (.0095, g + L - .04), (.0075, g + L + .01)]), IRON, .01)
+    return t.build(dict(kind="spear", bone="blade", base=g + L - .02, tip=g + L + .11, width=.028, thick=.008, edges=2, point=1.5, mass=.75))
+
+
+def club():
+    """a root-ended blackthorn cudgel, hooped with iron"""
+    t = Thing(.004); S = np.linspace(0, 1, 26); R = lambda k: (.0165 + .030 * k ** 3 + .004 * math.sin(k * 17)) * (1 if k < .93 else max(.25, 1 - ((k - .93) / .07) ** 2 * .7)); P = [(0, -.16 + .86 * k, .014 * math.sin(k * 4.2)) for k in S]; t.add(rod("club", P, [R(k) for k in S]), ("thorn", [92, 66, 44], "wood", 0., .34), .018, 0, lambda Q, c, r, l, t: np.where((np.abs(Q[:, 1]) < .09) & (np.sin(Q[:, 1] * 300) > .2), t.pal.ramp(*LEA)[1], np.where(patch(Q * [1, .35, 1], .012, 6) > .90, r[0], c)))
+    for k in range(9): a, y = k * 2.4, .42 + .030 * k; r = R((y + .16) / .86); o = t.add(lathe("knot", [(.002, 0), (.012, .004), (.009, .018), (.002, .024)], 10), ("thorn", [92, 66, 44], "wood", 0., .34), .01, .12); o.location = (math.cos(a) * r * .9, y, math.sin(a) * r * .9 + .014 * math.sin((y + .16) / .86 * 4.2)); o.rotation_euler = (math.pi / 2 * math.sin(a), 0, -math.pi / 2 * math.cos(a))
+    t.add(lathe("hoop", [(.0375, .575), (.0400, .600)]), IRON, .01); return t.build(dict(kind="club", bone="blade", base=.40, tip=.70, width=.092, thick=.030, edges=0, point=.1, mass=1.9))
+
+
+def hammer():
+    t = Thing(.003); t.add(lathe("haft", [(.013, -.14), (.011, -.02), (.012, .30)]), ASH, .02, 0, bound(-.09, .05)); t.add(box("head", (.042, .044, .120), (0, .285, .008), bevel=.006), DARK, .012, .05, lambda Q, c, r, l, t: np.where(Q[:, 2] > .058, r[3], c)); return t.build(dict(kind="club", bone="blade", base=.263, tip=.307, width=.136, thick=.036, edges=0, point=.1, mass=1.6))
+
+
+def falx():
+    """the forward-curving blade of the Dacians: the edge is on the inside of the curve"""
+    t = Thing(.004); t.add(lathe("grip", [(.0165, -.30), (.0145, -.27), (.013, -.10), (.0135, .05), (.0150, .11)]), ASH, .03, -.05, bound(-.26, .07, LEA, 330)); S = []; bend = lambda q: .175 * q ** 2.3
+    for k in range(34): q = k / 33; y = .09 + .52 * q - .03 * q ** 3; w = (.021 + .010 * math.sin(q * 2.6)) * (1 - max(0, (q - .80) / .20) ** 1.5) + .001; S.append(((0, y, bend(q)), [(.0050, -w * .9), (.0042, 0), (.0005, w), (-.0005, w), (-.0042, 0), (-.0050, -w * .9)]))
+    t.add(loft("blade", S), DARK, .02, .08, lambda Q, c, r, l, t: (lambda z: np.where(z > .006, t.pal.ramp(*GROUND)[(patch(Q, .01, 3) * 4).astype(int).clip(0, 3)], np.where(np.abs(z + .010) < .002, r[0], c)))(Q[:, 2] - .175 * np.clip((Q[:, 1] - .09) / .50, 0, 1) ** 2.3)); t.add(lathe("collar", [(.0175, .078), (.0175, .100)]), IRON, .01)
+    return t.build(dict(kind="sword", bone="blade", base=.12, tip=.58, width=.09, thick=.010, edges=1, point=.7, hands=2, curve=.175, mass=1.8))
+
+
+def bow():
+    """composite: horn on the belly, sinew on the back, stiff bone-tipped ears. Strung. The arrow leaves towards +Z."""
+    t = Thing(.004); Y = np.linspace(-1, 1, 61); H = .575; prof = lambda k: np.interp(abs(k), [0, .10, .30, .55, .75, .88, 1], [0, .000, -.022, -.078, -.112, -.110, -.072]); P = [(0, H * k, prof(k)) for k in Y]; W = [float(np.interp(abs(k), [0, .09, .16, .5, .75, .85, 1], [.0135, .0140, .0185, .0170, .0125, .0085, .0060])) for k in Y]; V, F = [], []
+    for (x, y, z), w in zip(P, W): V += [(-w, y, z - .0075), (w, y, z - .0075), (w, y, z + .0075), (-w, y, z + .0075)]
+    F = [(i * 4 + k, i * 4 + (k + 1) % 4, i * 4 + 4 + (k + 1) % 4, i * 4 + 4 + k) for i in range(60) for k in range(4)] + [(0, 1, 2, 3), (240, 241, 242, 243)]
+
+    def pt(Q, c, r, l, t):
+        k = np.abs(Q[:, 1]) / H; z = Q[:, 2] - np.interp(k, [0, .10, .30, .55, .75, .88, 1], [0, .000, -.022, -.078, -.112, -.110, -.072]); c = np.where(z < 0, t.pal.ramp("hornb", [58, 46, 38], "horn", .35, .3)[1 + (patch(Q, .03, 4) * 3).astype(int).clip(0, 2)], c); c = np.where(k > .80, t.pal.ramp(*BONEG)[(patch(Q, .02, 5) * 4).astype(int).clip(0, 3)], c); c = np.where(np.abs(Q[:, 1]) < .055, np.where(np.sin(Q[:, 1] * 480) > .4, l, t.pal.ramp(*LEA)[2]), c); return np.where(np.abs(k[:, None] - np.array([.13, .30, .52, .78])).min(1) < .010, t.pal.ramp("bind", [124, 60, 44], "cloth", 0., .2)[1], c)
+    t.add(mesh("stave", V, F), ("sinew", [156, 128, 90], "leather", .1, .26), .02, 0, pt); t.add(rod("string", [(0, -H * .985, -.082), (0, -H * .8, -.124), (0, 0, -.124), (0, H * .8, -.124), (0, H * .985, -.082)], .0021, 6), ("string", [206, 196, 168], "straw", 0., .1), .01)
+    return t.build(dict(kind="bow", bone="bow", base=.06, tip=.56, width=.035, thick=.015, edges=0, point=.1, string=-.124, draw=.62, mass=.75))
+
+
+def arrow():
+    t = Thing(.003); t.add(lathe("shaft", [(.0038, 0), (.0042, .30), (.0040, .72)], 8), ASH, .03, .05, lambda Q, c, r, l, t: np.where((Q[:, 1] > .16) & (Q[:, 1] < .19), t.pal.ramp("band", [124, 48, 40], "wood", 0., .2)[1], np.where((Q[:, 1] > .69) | (Q[:, 1] < .012), t.pal.ramp(*LEA)[2], c)))
+    for k in range(3): a = k * 2.094; o = t.add(mesh("lobe", [(-.0012, .69, .002), (.0012, .69, .002), (.0012, .715, .0125), (-.0012, .715, .0125), (-.0012, .78, .0005), (.0012, .78, .0005)], [(0, 1, 2, 3), (3, 2, 5, 4), (0, 3, 4), (1, 5, 2), (0, 4, 5, 1)]), DARK, .008, .1); o.rotation_euler = (0, a, 0); q = t.add(mesh("vane", [(-.0014, .018, .003), (.0014, .018, .003), (.0014, .034, .0150), (-.0014, .034, .0150), (-.0014, .125, .004), (.0014, .125, .004)], [(0, 1, 2, 3), (3, 2, 5, 4), (0, 3, 4), (1, 5, 2), (0, 4, 5, 1)]), ("fletch", [196, 184, 160] if k else [92, 70, 52], "cloth", 0., .3), .006); q.rotation_euler = (0, a, 0)
+    return t.build(dict(kind="arrow", bone="blade", base=.70, tip=.78, width=.022, thick=.004, edges=3, point=1.8, mass=.05))
+
+
+def sling():
+    t = Thing(.003); C = ("cord", [168, 146, 104], "straw", 0., .3); S = np.linspace(0, 1, 40)
+    for q in (-1, 1): t.add(rod("cord", [(q * .012 * math.sin(k * 3.1), .02 - .56 * k, .010 * math.sin(k * 7 + q)) for k in S], .0034, 7), C, .006, 0, lambda Q, c, r, l, t: np.where(np.sin(Q[:, 1] * 420 + Q[:, 0] * 500) > .5, r[0], c))
+    t.add(lathe("pouch", [(.004, -.60), (.018, -.590), (.0235, -.570), (.020, -.548), (.008, -.530)], 16), LEA, .010, .1); t.add(lathe("stone", [(.004, -.592), (.0165, -.580), (.0175, -.566), (.006, -.548)], 14), ("lead", [96, 98, 104], "iron", .3, .2), .008); t.add(lathe("knot", [(.004, .005), (.011, .015), (.009, .030), (.003, .036)], 12), C, .006, -.2)
+    return t.build(dict(kind="sling", bone="sling", base=.01, tip=.04, width=.02, thick=.01, edges=0, point=0, pouch=-.57, mass=.12))
+
+
+def bullet():
+    """a lead sling shot, bored so that it whistles"""
+    t = Thing(.002); t.add(lathe("b", [(.001, -.021), (.0075, -.014), (.0115, 0), (.0075, .014), (.001, .021)], 16), ("lead", [104, 106, 112], "iron", .3, .24), .006, 0, lambda Q, c, r, l, t: np.where((np.hypot(Q[:, 1] - .003, Q[:, 0]) < .0026) & (Q[:, 2] > .003), 0, c)); return t.build(dict(kind="prop", mass=.05))
+
+
+def torch():
+    t = Thing(.004); S = np.linspace(0, 1, 14); t.add(rod("stick", [(0, -.20 + .52 * k, .005 * math.sin(k * 6)) for k in S], .0145), ASH, .03, -.2, lambda Q, c, r, l, t: np.where((Q[:, 1] > .20) & (patch(Q, .02, 5) > .4), l, c)); C = ("charred", [74, 56, 42], "coal", 0., .4)
+    t.add(lathe("head", [(.018, .285), (.030, .315), (.036, .36), (.033, .41), (.018, .445), (.004, .46)], 18), C, .012, 0, lambda Q, c, r, l, t: np.where((patch(Q * [1, 1.4, 1], .016, 9) + 1.6 * (Q[:, 1] - .37) > .66), t.pal.ramp("ember", [255, 112, 26], "ember", 1., .3)[(patch(Q, .010, 2) * 4).astype(int).clip(0, 3)], np.where(np.sin(Q[:, 1] * 330 + 60 * Q[:, 0]) > .7, l, c)))
+    for y in (.300, .345): t.add(lathe("wire", [(.034 if y > .32 else .026, y), (.035 if y > .32 else .028, y + .006)], 16), IRON, .01)
+    return t.build(dict(kind="torch", bone="blade", base=.28, tip=.46, width=.07, thick=.030, edges=0, point=.1, flame=[0, .44, 0], mass=.8))
+
+
+def carnyx():
+    """the boar-headed war horn, after the Deskford head: a tall bronze tube, gaping jaws, a tongue that clatters"""
+    t = Thing(.006); B1 = ("cbronze", [158, 112, 62], "bronze", .75, .34); gr = lambda Q, c, r, l, t: np.where(noise(Q, .035, 6) + .3 * patch(Q, .012, 7) > .95, t.pal.ramp("green", [92, 112, 88], "bronze", .2, .24)[(patch(Q, .01, 2) * 4).astype(int).clip(0, 3)], c)
+    P = [(0, -.34, -.075), (0, -.30, -.022), (0, -.24, 0)] + [(0, y, 0) for y in np.linspace(-.16, 1.02, 12)] + [(0, 1.10, .012), (0, 1.17, .048), (0, 1.215, .105)]; t.add(rod("tube", P, np.interp(np.arange(len(P)), [0, 2, 14, len(P) - 1], [.009, .011, .019, .034]), 16), B1, .02, 0, gr)
+    for y in (-.17, .15, .47, .78, 1.0): t.add(lathe("ring", [(.021, y - .010), (.026, y), (.021, y + .010)], 18), BRASS, .008)
+    sk = lambda z, k: np.interp(z, [0, .06, .14, .22, .30], k); V = np.linspace(0, .30, 16); c = np.array([0, 1.225, .095])                   # head: upper jaw and brow
+    t.add(rod("skull", [c + (0, sk(z, [.0, .030, .036, .020, .018]), z) for z in V], [sk(z, [.036, .062, .056, .036, .031]) for z in V], 18), B1, .016, .05, lambda Q, cc, r, l, t: np.where((np.hypot(np.abs(Q[:, 0]) - .045, (Q[:, 1] - 1.283)) < .034) & False, l, np.where((Q[:, 1] < 1.240 - .05 * (Q[:, 2] - .18)) & (Q[:, 2] > .20), 0, gr(Q, cc, r, l, t))))
+    J = np.linspace(.05, .27, 12); t.add(rod("jaw", [c + (0, -.032 - .30 * (z - .05), z) for z in J], [np.interp(z, [.05, .14, .27], [.034, .028, .018]) for z in J], 14), B1, .016, -.05, lambda Q, cc, r, l, t: np.where((Q[:, 1] > 1.225 - .032 - .30 * (Q[:, 2] - .145) + .012) & (Q[:, 2] > .20) & (np.abs(Q[:, 0]) < .017), 0, gr(Q, cc, r, l, t))); t.add(rod("tongue", [c + (0, -.012 - .12 * (z - .08), z) for z in np.linspace(.08, .285, 10)], [.010] * 9 + [.013], 10), ("tongue", [128, 58, 40], "wood", .1, .2), .01)
+    for x in (-1, 1):
+        t.add(rod("ear", [c + (x * .040, .075, .055), c + (x * .062, .125, .035), c + (x * .070, .165, .004)], [.020, .018, .004], 10), B1, .012, .1); o = t.add(lathe("eye", [(.018, 0), (.016, .008), (.004, .012)], 14, "z"), ("enamel", [132, 34, 28], "bronze", .5, .2), .01); o.rotation_euler = (0, x * math.pi / 2, 0); o.location = tuple(c + (x * .050, .052, .115)); t.add(rod("tusk", [c + (x * .020, -.050, .225), c + (x * .038, -.015, .245), c + (x * .040, .030, .238)], [.008, .007, .003], 8), BONEG, .01, .1)
+    t.add(slab("mane", [(.085, 1.285, 1.325, .004), (.12, 1.300, 1.362, .004), (.18, 1.300, 1.362, .004), (.24, 1.285, 1.338, .004), (.29, 1.265, 1.300, .004)]), BRASS, .01, 0, lambda Q, c, r, l, t: np.where((np.abs((Q[:, 2] / .020) % 1 - .5) < .14), 0, c)); t.add(rod("snout", [c + (0, .020, .285), c + (0, .022, .312)], [.034, .036], 16), B1, .01, .1, lambda Q, cc, r, l, t: np.where((Q[:, 1] < 1.232), 0, np.where(np.hypot(np.abs(Q[:, 0]) - .012, Q[:, 1] - 1.250) < .007, l, cc)))
+    return t.build(dict(kind="horn", bone="horn", base=1.10, tip=1.40, width=.34, thick=.06, edges=0, point=.1, mouth=[0, -.34, -.075], mass=2.6))
+
+
+def cowhorn():
+    t = Thing(.004); S = np.linspace(0, 1, 30); P = [(0, .02 + .20 * math.sin(k * 1.5) - .05, -.10 + .30 * k - .10 * k * k) for k in S]; t.add(rod("horn", P, [.0085 + .030 * k ** 1.2 for k in S], 16), ("chorn", [170, 144, 104], "horn", .3, .42), .02, 0, lambda Q, c, r, l, t: np.where(Q[:, 2] < -.02, r[0], c)); t.add(rod("rim", P[-2:], .0415, 16), BRZ, .008); t.add(rod("mouth", P[:3], .0115, 10), BRZ, .006)
+    return t.build(dict(kind="horn", bone="horn", base=.06, tip=.18, width=.08, thick=.05, edges=0, point=.1, mouth=[0, -.03, -.10], mass=.4))
+
+
+def mask(kind):
+    """the same faces the howlers wear, off the head: to find, hang up, or take"""
+    t = Thing(.004); W, H, cv = .186, .272, .105; M = dict(wood=("mask", [126, 92, 60], "wood", .05, .4), bark=("mask", [104, 88, 72], "wood", 0., .44), bone=("mask", [198, 186, 154], "bone", .1, .3))[kind]; keep = dict(wood=lambda u, v: u * u + v * v < 1, bark=lambda u, v: abs(u) < .93 + .06 * math.sin(v * 9) and abs(v) < .90 + .10 * math.sin(u * 13), bone=lambda u, v: abs(u) < np.interp(v, [-1, -.7, -.1, .3, .7, 1], [.36, .44, .62, .95, .92, .45]))[kind]
+
+    def pt(Q, c, r, l, t):
+        c = c.copy(); a = np.arcsin(np.clip(Q[:, 0] / cv, -1, 1)) * cv; x, y = np.abs(a), Q[:, 1]; ell = lambda cx, cy, rx, ry: np.hypot((x - cx) / rx, (y - cy) / ry); eye = ell(.034 if kind != "bone" else .050, .030, .0165, .0095 if kind != "bone" else .015); mo = ell(0, -.056, .028, .030) if kind == "wood" else ell(0, -.060, .017, .032) if kind == "bark" else ell(.013, -.122, .007, .018); g = noise(np.stack([a * 1.7, y * .22, a * 0], 1), .012, 3)
+        c = r[np.clip(((.44 + .7 * (g - .5) + .2 * (patch(Q, .008, 2) - .5)) * 4).astype(int), 0, 3)]; c[np.abs(eye - 1.15) < .16] = r[0]; c[np.abs(mo - 1.1) < .08] = r[0]
+        if kind == "wood": sp = ((np.hypot(x - .058, y + .025) / .011 - np.arctan2(y + .025, x - .058) / 6.283) % 1 < .32) & (np.hypot(x - .058, y + .025) < .024); c[sp | (np.abs((y / .012) % 1 - .5) < .13) & (y > .075)] = r[0]; P = t.pal.ramp("maskpaint", [54, 70, 92], "wood", .05, .24); pm = (np.abs(ell(.034, .034, .030, .024) - 1) < .28) & (noise(Q, .010, 9) > .28); c[pm] = P[(patch(Q, .006, 4) * 4).astype(int).clip(0, 3)][pm]
+        if kind == "bone": c[(np.abs(a + .004 * np.sin(y * 260)) < .0018) & (y > -.05)] = r[0]
+        c[(eye < 1) | (mo < 1)] = 0; return c
+    t.add(sheet("face", W, H, cv, keep, .010, 54, .004), M, .012, 0, pt)
+    if kind == "wood": t.add(rod("nose", [(0, .040, -.002), (0, .012, .012), (0, -.018, .018)], [.006, .009, .012], 10), M, .01, .1); [t.add(rod("brow", [(x * .012, .044, .004), (x * .036, .054, .001), (x * .062, .046, -.016)], .0065, 8), M, .01, .15) for x in (-1, 1)]
+    return t.build(dict(kind="mask", mass=.45))
 
 
 # ---------------------------------------------------------------- props
@@ -206,7 +365,7 @@ def dummy():
     st = lambda Q, c, r, l, t: np.where(np.abs(np.sin(Q[:, 1] * 24)) < .13, t.pal.ramp(*ROPE)[1], np.where(patch(Q * [1, .22, 1], .012, 4) > .86, r[0], c)); t.add(lathe("torso", [(.13, .82), (.19, .9), (.21, 1.2), (.23, 1.42), (.12, 1.5)], 22), S, .012, 0, st); t.add(lathe("head", [(.05, 1.49), (.115, 1.56), (.13, 1.68), (.10, 1.79), (.03, 1.83)], 20), S, .012, .08, st); return t.build(dict(kind="prop", rooted=1, mass=40))
 
 
-ALL = dict(gladius=lambda: sword("gladius"), spatha=lambda: sword("spatha"), longsword=lambda: sword("longsword"), spear=lambda: spear(False), rattle_spear=lambda: spear(True), shield_oval=lambda: shield("oval"), shield_scutum=lambda: shield("scutum"), shield_north=lambda: shield("north"), barrel=barrel, crate=crate, pot=pot, stool=stool, brazier=brazier, lantern=lantern, dummy=dummy)
+ALL = dict(gladius=lambda: sword("gladius"), spatha=lambda: sword("spatha"), longsword=lambda: sword("longsword"), spear=lambda: spear(False), rattle_spear=lambda: spear(True), **{k: (lambda k=k: shield(k)) for k in SHIELDS}, axe=lambda: axe(False), axe_long=lambda: axe(True), knife=knife, javelin=javelin, club=club, hammer=hammer, falx=falx, bow=bow, arrow=arrow, sling=sling, sling_bullet=bullet, torch=torch, carnyx=carnyx, horn=cowhorn, mask_wood=lambda: mask("wood"), mask_bark=lambda: mask("bark"), mask_bone=lambda: mask("bone"), barrel=barrel, crate=crate, pot=pot, stool=stool, brazier=brazier, lantern=lantern, dummy=dummy)
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(out, exist_ok=True); pv = os.environ.get("PREVIEW"); ims = []
     for n in sys.argv[2:] or ALL:
