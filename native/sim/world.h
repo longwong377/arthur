@@ -11,7 +11,7 @@ namespace lamp {
 using JPH::Body; using JPH::Ref; using JPH::Quat;
 constexpr float DT = 1.f / 120.f;
 enum B { PELVIS, ABDOMEN, CHEST, HEAD, UARM_L, FARM_L, HAND_L, UARM_R, FARM_R, HAND_R, THIGH_L, SHIN_L, FOOT_L, THIGH_R, SHIN_R, FOOT_R, NB };
-enum Ev { EV_SWING, EV_CLASH, EV_CUT, EV_SLAP, EV_ARMOR, EV_SHIELD, EV_STEP, EV_FALL, EV_DEATH, EV_SEVER, EV_BREAK, EV_THUMP, EV_KICK, EV_THRUST, EV_WORLD, EV_GETUP, EV_DROP, EV_GATE, EV_FIRE, EV_SHOUT, EV_BELL, EV_GONE };
+enum Ev { EV_SWING, EV_CLASH, EV_CUT, EV_SLAP, EV_ARMOR, EV_SHIELD, EV_STEP, EV_FALL, EV_DEATH, EV_SEVER, EV_BREAK, EV_THUMP, EV_KICK, EV_THRUST, EV_WORLD, EV_GETUP, EV_DROP, EV_GATE, EV_FIRE, EV_SHOUT, EV_BELL, EV_GONE, EV_GRAB, EV_SLIP, EV_TRIP, EV_STOMP, EV_SHOVE, EV_LODGE, EV_FREE };
 struct Event { int type; Vec3 p, d; float e; int a, b, mat, bone; float t; };
 struct V2 { float x = 0, y = 0; V2() {} V2(float a, float b) : x(a), y(b) {} V2 operator+(V2 o) const { return {x + o.x, y + o.y}; } V2 operator-(V2 o) const { return {x - o.x, y - o.y}; } V2 operator*(float s) const { return {x * s, y * s}; } float len() const { return std::sqrt(x * x + y * y); } V2 norm() const { float l = len(); return l > 1e-6f ? V2(x / l, y / l) : V2(0, -1); } };
 
@@ -35,9 +35,14 @@ struct Intent {                             // the only way anyone, human or not
   V2 dir{-.7f, -.7f}, centre; float power = 1; V2 steer; float edgeErr = 0;
   bool guard = false; V2 guardAt; bool kick = false, bash = false, climb = false;
   bool pull = false;                        // take back a blow that has not left yet: a feint, if the body sold it
+  bool aim = false;                         // held: the arm draws back and the point follows centre; let go, and it drives (attack 2 drives too, pull puts it away)
+  bool grab = false; V2 grabAt, haul;       // held: the empty left hand takes hold of what lies nearest that line (same terms as centre) and keeps it; haul drags it: x to the right, y away from you
+  bool trip = false, stomp = false;         // the right foot: hook a leg away; come down on whoever is lying there
+  int cast = 0; bool howl = false;          // cast: open the hand, 1 the shield (which frees it to grab), 2 the weapon
 };
 struct Wound { int bone; Vec3 bind, nrm; float flow, area; bool artery; float t; };
-struct Swing { int type = 0, phase = 0; float t = 0, s = 0; V2 dir, centre, from; float power = 1, err = 0; bool hit = false; };
+struct Swing { int type = 0, phase = 0; float t = 0, s = 0; V2 dir, centre, from; float power = 1, err = 0; bool hit = false; float wind = 0; bool held = false; }; // wind: how long this one takes to draw back
+struct Hold { Body *b = nullptr; Ref<JPH::Constraint> k; int kind = 0; float t = 0, load = 0, force = 0; Vec3 at{0, 0, 0}, to{0, 0, 0}; bool reaching = false; }; // a hand on something, or a blade stuck in it. kind: 1 limb, 2 shield, 3 weapon, 4 clothes and straps, 5 hair or helmet; at: the place, in that body's own frame; to: where the hand is going
 
 enum At { T_FACE, T_NECK, T_CHEST, T_BELLY, T_ARMR, T_FORER, T_HANDR, T_ARML, T_FOREL, T_THIGHL, T_THIGHR, T_SHINL, T_SHINR, NT }; // where a blow can be sent
 struct Style {                              // a way of fighting: what someone tends to do, never what he can do (game/data/styles.json)
@@ -62,7 +67,7 @@ struct Fighter {
   struct Foot { Vec3 pos, from, to; float t = 1, dur = .3f; } foot[2]; std::vector<Wound> wounds; Vec3 vel; float hits = 0; Quat lastEdge;
   float stuck = 0; V2 pLast; Vec3 dbgH{0, 0, 0}, wristR{0, 0, 0}, wristL{0, 0, 0}; Quat q0R{0, 0, 0, 1}, q0L{0, 0, 0, 1}; Vec3 hLast{0, 0, 0}; bool hasLast = false; Vec3 wantB{0, 0, 1}, wantE{1, 0, 0}; float steerLag = 0; V2 steerP; int lastPhase = 0; float swingHeat = 0, lastTouch = -9, lastE = 0;
   int climb = 0, climbObj = -1, climbStep = 0; float climbT = 9, climbS = 0, climbY = 0, climbD = 0; Vec3 climbN{0, 0, 1}, climbP{0, 0, 0}; // 1 a wall, 2 a ladder, 3 going over the top
-  float gnd = -99, ladderT = -9, lastPush = -9, fell = -9; bool lame = false; /* gnd: the ground under the feet; lame: will not stand again tonight */ int pushedBy = -1;
+  float gnd = -99, ladderT = -9, lastPush = -9, fell = -9; bool lame = false; Hold hold, lodge; int footDo = 0, heldBy = -1, heldHow = 0; float heldT = -9, fear = 0, lungs = 0, howlT = 9, shook = 0; /* footDo: 0 kick, 1 trip, 2 stomp; lungs: where in a breath he is, under half he is drawing it in; shook: how hard he is being dragged; gnd: the ground under the feet; lame: will not stand again tonight */ int pushedBy = -1;
 };
 struct Gate { std::string name; Vec3 at; int leaf[2] = {-1, -1}; int inward = -1; float bar = 0, barMax = 6500; bool barred = true; };
 struct Haul { int obj = -1, n = 0; Vec3 grip[6]; int man[6] = {-1, -1, -1, -1, -1, -1}; int mode = 0; Vec3 foot, top; float t = 0; bool back = false; float still = 0; }; // 0 carried or lying, 1 being raised, 2 standing
@@ -91,10 +96,12 @@ public:
   float ray(Vec3 a, Vec3 d, Vec3 *n = nullptr) const; bool ends(const Obj &o, Vec3 &foot, Vec3 &top) const;
   int addGate(int leaf, Vec3 mid, float w, int inward, const std::string &name); float gateOpen(int g) const; void unbar(int g, bool broken); bool rebar(int g); void hurtGate(int leaf, float E, Vec3 p); void swingGate(int g, float dir, float force);
   int addLong(int model, int kind, Vec3 pos, Quat rot); void letGoWall(Fighter &f, bool lost);
+  void release(Fighter &f); void freeBlade(Fighter &f); bool inhaling(const Fighter &f) const { return f.lungs < .5f; }
   std::vector<Style> styles{Style()}; void loadStyles(const Json &j); int style(const std::string &name) const; void manner(int man, const std::string &style); // ways of fighting; the first is the plain soldier
   V2 aimAt(const Fighter &f, Vec3 x, int type, float &along) const; // which way to point, so that the blade passes through x; along: how far down the blade x will meet it
   JPH::PhysicsSystem *ps = nullptr;
 private:
+  void hands(Fighter &f); bool seek(Fighter &f, Vec3 &at, Body *&b, int &kind); void lever(Fighter &f, Vec3 force, Vec3 at); bool footwork(Fighter &f, Obj &o, int bone, Vec3 p, float v); void shove(Fighter &f, Fighter &v, Vec3 p); void lodge(Fighter &f, Obj &o, Body *b, Vec3 p, float force); void forget(int obj);
   bool climb(Fighter &f); void stow(Fighter &f, bool away); void reach(Fighter &f, int up, Vec3 target, Vec3 pole, bool leg, float tq); void haul(); void shoveLadders(Fighter &f); void landed(Fighter &f, int bone, Vec3 p, float v);
   struct Impl; std::unique_ptr<Impl> im; std::mt19937 rng{180};
   Body *makeBody(const JPH::Shape *s, Vec3 p, Quat q, int layer, float mass, int group, const JPH::MassProperties *mp = nullptr);

@@ -27,4 +27,5 @@ static void t_why(int a, int b) { std::map<std::string, int> n; std::map<std::st
     const char *r = me.dead ? "LOST" : he.dead ? "won" : "UNDECIDED"; (me.dead ? loss : he.dead ? win : none)++; if (all || !he.dead || me.dead) printf("  seed %d %s at %.1f s, blood %.2f against %.2f, pain %.2f %.2f: %s\n%s", i, r, s.w.time, me.blood, he.blood, me.pain, he.pain, (me.dead ? me : he).cause.c_str(), log.c_str()); }
   std::vector<std::pair<float, std::string>> v; for (auto &q : lost) v.push_back({q.second, q.first}); std::sort(v.rbegin(), v.rend()); for (auto &q : v) printf("  %4d times %6.0f cm2  %s\n", n[q.second], q.first, q.second.c_str()); printf("WHY won %d lost %d undecided %d\n", win, loss, none); }
 
-static void fightTests(const std::string &t, int a, int b) { (void)a; (void)b; if (t == "aim") t_aim(); if (t == "why") t_why(a, b); if (t == "poke") t_poke(); if (t == "worth") t_worth(); }
+#include "hands.inl"
+static void fightTests(const std::string &t, int a, int b) { (void)a; (void)b; if (t == "aim") t_aim(); if (t == "why") t_why(a, b); if (t == "hands") t_hands(); if (t == "point") t_point(); if (t == "poke") t_poke(); if (t == "worth") t_worth(); }
