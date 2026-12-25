@@ -148,7 +148,7 @@ void World::haul() {
 }
 void World::shoveLadders(Fighter &f) { // a foot against the top rungs
   Vec3 F = fwd(f.yaw), at = f.body->centre + F * .8f;
-  for (auto &l : objs) { Vec3 a, b; if (l->kind != 5 || !ends(*l, a, b) || (b - a).Normalized().GetY() < .5f) continue; Vec3 ax = (b - a).Normalized(); float s = clampf((at - a).Dot(ax), 0, (b - a).Length()); Vec3 q = a + ax * s; if ((q - at).Length() > .95f) continue;
+  for (auto &l : objs) { Vec3 a, b; if (l->kind != 5 || !ends(*l, a, b) || (b - a).Normalized().GetY() < .5f) continue; Vec3 ax = (b - a).Normalized(); float s = clampf((at - a).Dot(ax), 0, (b - a).Length()); Vec3 q = a + ax * s; if ((q - at).Length() > (f.kickT > .16f + 2 * DT ? 1.4f : .95f)) continue; /* once his foot is on it he follows it out */
     bool first = f.kickT < .16f + 1.5f * DT; Vec3 push = F * (600 * f.muscle); l->body[0]->AddImpulse(push * DT, RVec3(b)); if (f.body->body[PELVIS]) f.body->body[PELVIS]->AddForce(-push * .45f); ps->GetBodyInterfaceNoLock().ActivateBody(l->body[0]->GetID()); // a braced shove with the foot, not a tap: about 0.4 s of a man's leg, and it pushes back
     f.kickT -= DT * .6f; if (first) ev(EV_KICK, q, F, 60, f.id, -1); return; }
 }
