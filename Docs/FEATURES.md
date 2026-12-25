@@ -29,7 +29,7 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 | Thrust on its own input, hold to aim, release to drive | Partial | Thrust works; hold-to-aim missing |
 | Spear: tapping attack also thrusts | Not started | Spear models exist, not in the cast yet |
 | Guard steers shield or off hand; last pressed is steered | Partial | Guard is steered; the "other hand keeps its place" rule is not checked |
-| Bows, slings, throws: hold to aim, release to loose | Not started | |
+| Bows, slings, throws: hold to aim, release to loose | Working | Bow, sling, javelin, spear and anything else in the hand, for you and for the bots. Seen in pictures. Thrown axes and swords bruise but do not cut yet |
 | Separate inputs for grab, kick or shove, change edge or grip | Partial | Kick and shield bash only |
 | Soft focus, never a lock-on | Working | |
 | Three or more switchable control schemes | Working | Steered blade, Drawn strokes, Simple |
@@ -104,13 +104,13 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 | Armour as separate layers, gaps, wear | Partial | Mail and banded armour block by material and have gaps. No dents, no loose straps |
 | Mail stops cuts but passes blunt force | Partial | |
 | Crushed helmets that blind | Not started | |
-| Shields splinter, trap weapons, grow heavy with javelins | Partial | They are cut and splinter. No trapping |
+| Shields splinter, trap weapons, grow heavy with javelins | Partial | They are cut and splinter. Arrows and javelins stick in them and weigh on the arm. A blade is not trapped yet |
 | Cloth tears, soaks, freezes, burns, can be grabbed | Partial | Cuts and looks wet. No loose cloth physics |
 | Anything is a weapon | Not started | |
 | Roman gear: mail, banded, oval and curved shields, short and long swords | Partial | Modelled and in play |
-| Roman gear: scale, javelins, daggers, axes, tools, composite bows, slings, whistling shot, engines, Dacian blades, horses, face masks | Not started | |
+| Roman gear: scale, javelins, daggers, axes, tools, composite bows, slings, whistling shot, engines, Dacian blades, horses, face masks | Partial | Scale, javelins, daggers, composite bow, sling. No whistling shot in anybody's bag, engines, horses or face masks |
 | Briton gear: long iron sword, northern shield, rattle spear | Partial | All three carried at night |
-| Briton gear: javelins, slings, knives, axes, clubs, carnyx, drums, bullroarers, chariots, furs, torcs, tattoos, masks, antlers, limed hair, stolen kit | Partial | Torc, paint and hair only |
+| Briton gear: javelins, slings, knives, axes, clubs, carnyx, drums, bullroarers, chariots, furs, torcs, tattoos, masks, antlers, limed hair, stolen kit | Partial | Javelins, slings, knives, axes, clubs, torcs, paint, masks, antlers. No drums, bullroarers or chariots; the carnyx is only a thing to look at |
 | Every warrior has a unique outline, markings, sound | Partial | Twenty-two people, eleven a side, drawn from the seed each night. No sound of their own yet |
 | Out-of-history weapons in creative mode | Not started | |
 
@@ -123,7 +123,7 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 | They know only what they saw or were told, and learn | Partial | In a fight only |
 | Your old self fights with your habits | Not started | |
 | 8 kinds of Britons: spearmen, stalkers, shield-breakers, howlers, climbers, dog-handlers, giants, oath-men | Partial | All eight turn up at night with their own body, weapon and way of fighting. The dog-handler has no dogs yet |
-| 8 kinds of Romans: shield men, archers, veterans, banded legionaries, cavalry, hunters, engineers, centurions | Partial | At night: legionary, auxiliary, archer (with a sword, bows do not shoot yet), veteran, watchman, trooper on foot, Dacian, officer. No hunter or engineer |
+| 8 kinds of Romans: shield men, archers, veterans, banded legionaries, cavalry, hunters, engineers, centurions | Partial | At night: legionary, auxiliary, archer (shoots, and draws a sword when somebody is close), veteran, watchman, trooper on foot, Dacian, officer. No hunter or engineer |
 | Named champions with reasons, no hidden strength | Not started | |
 | Take a champion's weapon, move, mask, head | Not started | |
 | Become a champion; people copy you | Not started | |

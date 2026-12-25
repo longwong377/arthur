@@ -259,6 +259,19 @@ All checks here are **[S]**: search summaries read on 2026-12-25, pages not open
 
 **The cooking pot over the third fire.** Bronze cauldrons of about our date come from Blackburn Mill, Berwickshire (two, holding over 65 objects; late 1st or 2nd century, one rim punched for a strengthening strip) and Carlingwark Loch (one, holding about 100 pieces of metalwork): **Documented**, read in search summaries only `[S]`. https://canmore.org.uk/site/58728/blackburn-mill https://canmore.org.uk/site/64624/carlingwark-loch Both look like offerings, not kitchens. That one hung on a chain from three iron legs over a fort's cooking fire, and the patch on its side: **Invented** until a source is found.
 
+### Shooting and throwing
+Read in search results and summaries, 2026-12-25; the pages marked * were not opened in full. Check before quoting.
+
+| Claim | Status | Source |
+|---|---|---|
+| A sling of about 76 cm sent a 57 g shot at about 46 to 61 m/s, some 15% slower at 100 m | Documented by modern test* | Dohrenwend, summed up in [Laharnar](https://ojs.zrc-sazu.si/av/article/download/7936/7435/20621) |
+| A shepherd's sling reached about 70 m in one modern trial | Documented by modern test* | [EXARC](https://exarc.net/sites/default/files/2026-02/The%20Iron%20Age%20Shepherd%20Sling%20_%20The%20EXARC%20Journal.pdf) |
+| Drilled lead shot from Burnswark whistled; it was smaller than usual, and several may have been sent at once | The bullets are documented, their purpose is debated* | [Scientific American](https://www.scientificamerican.com/article/whistling-sling-bullets-were-roman-troops-secret-weapon/), [National Geographic](https://www.nationalgeographic.com/history/article/ancient-slingshot-lethal-44-magnum-scotland) |
+| Eastern composite bows drew about 60 to 90 lb | Debated* | [Comitatus](https://comitatus.net/bows.html), [ACOUP](https://acoup.blog/2025/05/09/fireside-friday-may-9-2025-on-lighter-bows/) |
+| Whether an arrow went through mail depended on distance and head | Debated* | [Comitatus arrow test](https://comitatus.net/romanarrowtest.html) |
+| A pilum was thrown at about 15 to 20 m; the lancea was lighter and went farther | Debated* | [Osprey](https://ospreypublishing.com/ca/osprey-blog/2017/the-pilum), and [people who throw replicas](https://romanarmytalk.com/rat/showthread.php?pid=351246) |
+| Draw time, reach, weights and how much a hit hurts in the game | **Invented**, set between the figures above | |
+
 ## 5. Briton practicalities
 ### 5.1 Weapons and noise
 | Item | Working figures | Status, check, notes |

@@ -1,6 +1,10 @@
 {
  "_about": "What the game shows you until you can do it (master prompt 19: learning prompts until you've learned them; 8.1: easy to start). One at a time, only when it would help right now. when: every named thing must be true (lessons.gd, _now). did: what counts as doing it. times: how often before it is learned and never shown again. {key} becomes the key it is bound to. page: the group it stands under on the page of moves; first match is shown first.",
  "lessons": [
+  {"id": "closein", "page": "Bows and throwing", "when": ["crowded"], "did": "change", "times": 1, "say": "Too close to shoot. {change} drops it to the hip and draws a blade."},
+  {"id": "shoot", "page": "Bows and throwing", "when": ["shoots", "away"], "did": "shoot", "times": 3, "say": "Hold the left button to draw. Look where it should go, and let go of the button. Right button lets the string down."},
+  {"id": "tohand", "page": "Bows and throwing", "when": ["pouch"], "did": "change", "times": 2, "say": "{change} changes what is in your hand: the one that reaches far, or the blade."},
+  {"id": "hurl", "page": "Bows and throwing", "when": ["throws"], "did": "hurl", "times": 2, "say": "Hold {throw}, look where it should go, and let go. It is gone until you fetch it."},
   {"id": "pulling", "page": "Hands and feet", "when": ["holding"], "did": "trip", "times": 2, "say": "You have hold of them. Step back to drag, sideways to turn them. {kick} takes the leg away."},
   {"id": "stomp", "page": "Hands and feet", "when": ["fallen"], "did": "stomp", "times": 2, "say": "{kick} stamps on somebody who is down."},
   {"id": "guard", "page": "Guard", "when": ["swinging"], "did": "block", "times": 4, "say": "Hold the right button to guard. Move it to where the blow is coming."},
@@ -20,6 +24,7 @@
   ["Blade", [["Click", "a cut, along the way the mouse is moving"], ["Hold left button", "steer the blade yourself"], ["{thrust}", "a quick thrust"], ["Hold {thrust}", "aim the point; let go to drive it in"], ["Right button during your own blow", "take it back: a feint"]]],
   ["Guard", [["Hold right button", "shield or blade in the way; move it to where the blow comes"], ["{bash}", "ram with the shield"]]],
   ["Hands and feet", [["{kick}", "kick. Someone on the ground: stamp. {crouch} with it, or while holding someone: take the leg"], ["Hold {grab}", "seize with an empty left hand; step to drag and turn them"], ["{cast}", "throw your shield away. Held: drop your weapon"], ["{use}", "take up a weapon or a shield, open a gate, help carry"], ["{climb}", "climb"]]],
+  ["Bows and throwing", [["Hold left button", "with a bow or sling in hand: draw, aim by looking, let go to send it"], ["Right button while you draw", "let the string down"], ["Hold {throw}", "throw whatever is in your right hand; let go to send it"], ["{change}", "change between the bow, sling or javelin and the blade"]]],
   ["Nerve", [["{howl}", "shout and rattle"], ["{order_follow} {order_attack} {order_hold} {order_back}", "with me, at them, hold, fall back"]]]
  ]
 }

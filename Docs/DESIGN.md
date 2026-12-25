@@ -226,6 +226,17 @@ Section 9: "Muscles drive a physical skeleton that balances, stumbles, braces, a
 - "Learning prompts until you've learned them" (19): `lessons.json` shows one thing at a time, when it would help, and stops once you have done it a few times. The page "What your hands can do" lists everything.
 - People and things are checked to be one connected piece as made (`lamp_tests whole`). Before that, a loose boot sole or belt knife counted as a severed part of the body and killed its owner.
 
+## Bows, slings, javelins and throws (sections 8.1, 8.2, 8.3, 10, 11.2, 2)
+
+- "Bows, slings, and throws: hold to aim, release to loose." (8.1) With a bow or sling in the hands, the attack button draws and letting go sends it; the thrust key does the same. G held and let go throws whatever is in the right hand. X changes between the shooting weapon and the blade. Right button, or guard, lets the string down unshot.
+- "Everyone plays by the same rules." (2) A shot is a real thing with weight, a point and drag. It passes through shield, cloth, armour and flesh by the same steps as a blade (21.3), sticks, drops or is taken up again. Bots draw, tire and miss with the same arms.
+- "Archers who never miss a lit target" (11.2): not a rule in the code. An archer's error grows with darkness, haste and lack of skill, so a lit target at a sensible distance is nearly always hit.
+- "Shields splinter, trap weapons, and grow heavy with javelins." (10) A javelin that sticks stays, and its weight hangs on the arm that holds the shield.
+- They hold back "from fear, lack of space, or worry about hitting a friend" (11.1): nobody looses while one of their own stands in the line of the shot.
+- "Help reads your intent for aim" (8.1): help allows for the fall of the shot, so it goes where you look. It can be turned off in the settings, and then you aim above the target yourself. A small aiming mark is there for those who want it, and is off (19: nothing on the screen in a fight by default).
+- The camera comes up behind the drawing hand and narrows its view while you aim (own idea, for the fight: you see along the shaft and lose sight of the flanks).
+- Not there yet: catching or batting away what is thrown (8.2), one spear through two people (8.3), arrows that are fire arrows (6.5), a Roman slinger with whistling lead (10; the sound is made, nobody carries it), thrown axes and swords that bite. They hit, and only bruise.
+
 ## The place remembers (sections 7.6, 2, 13.6, 7.2)
 
 - "Every burn, patch, bloodstain, and rebuilt corner stays for as long as you play in that world." (7.6) When you leave the ground, the week writes down how it differs from the fort as the seed made it: voxels gone, charred, mended or stained, doors, loose things, built timber, and the dead with their wounds. When the ground is raised again, that is laid back. The fort itself is never saved, only the changes.

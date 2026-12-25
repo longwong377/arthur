@@ -22,6 +22,7 @@
 | **The slate hangs over the living yard,** and one key puts you back in your body | Up, hours passing, down again without a picture; two pictures from above |
 | **Three kinds of fort** from any seed | Walkable and closed in the seeds tested |
 | **Twenty-two different people,** eleven a side, with weapons, shields, horns and masks | Contact sheet: `shots/people.jpg`, `faces.jpg`, `gear.jpg` |
+| **Bows, slings, javelins and throws,** yours and theirs, by night and in single fights | Six shots of each kind at bare skin, mail, plate and shields; six whole nights, Romans 4, Britons 2; pictures of the draw, the sling and the throw. Not felt by a player |
 | **The fight:** aim, shields, seizing, dragging, tripping, throwing, seven ways of fighting, practised pairs | Tests below |
 
 ### Broken or missing

@@ -168,7 +168,7 @@ void Night::hearEvents() {
 }
 void Night::nerves() { // four times a second
   const float dt = .25f; for (auto &m : minds) { Fighter &f = *w.men[m.man]; if (f.dead || m.job == J_GONE || m.job == J_PLAYER) continue; Vec3 p = pos(m.man); int s = f.side; int foes = threats(p, s, 6), pals = threats(p, 1 - s, 6) - 1; float share = began[s] ? (dead[s] + fled[s] + lame[s]) / (float)began[s] : 0;
-    m.nerve += dt * (.018f * cl((float)(pals - foes), -4, 4) - .03f * f.pain + .03f * (m.brave - m.nerve)); if (s == 0 && !home) m.nerve += dt * (lamp ? .004f : -.02f); int L = leaderOf[s]; if (L >= 0 && !w.men[L]->dead && L != m.man && (pos(L) - p).Length() < 8) m.nerve += dt * .012f; for (auto &b : burn) if (!home && (b.p - p).Length() < 2.6f) { m.nerve -= dt * .05f; break; }
+    m.nerve += dt * (.018f * cl((float)(pals - foes), -4, 4) - .03f * f.pain + .03f * (m.brave - m.nerve)); if (s == 0 && !home) m.nerve += dt * (lamp ? .004f : -.009f); int L = leaderOf[s]; if (L >= 0 && !w.men[L]->dead && L != m.man && (pos(L) - p).Length() < 8) m.nerve += dt * .012f; for (auto &b : burn) if (!home && (b.p - p).Length() < 2.6f) { m.nerve -= dt * .05f; break; }
     m.nerve = cl(m.nerve, 0, cl(m.brave + .18f - .62f * share * (m.leader ? .6f : 1), .05f, 1)); if (m.nerve < .2f && m.job != J_FLEE && m.awake && !f.lame && (s == A || alarm)) { m.job = J_FLEE; m.goal = -1; if (!m.saidFlee) { m.saidFlee = true; shout(m.man, s == A ? home ? "Run! Run for the trees!" : "Back! Back to the trees!" : home ? "Get back! Get to the hall!" : "It's lost! Get out!", 9); } } else if (m.job == J_FLEE && m.nerve > .42f && foes == 0) m.job = home ? s == A ? J_CREEP : J_DEFEND : s ? J_HUNT : J_DEFEND; }
 }
 
@@ -317,7 +317,7 @@ void Night::step() {
   if (tick % 60 == 41 && !day) arrive();
   if (tick % 30 == 7) { if (!day) judge(); for (int k = 0; k < std::min(2, (int)w.gates.size()); ++k) { int a = nav.find(k ? "south_in" : "gate_in"), b = nav.find(k ? "south_out" : "gate_out"); auto &A = nav.n[a].to; bool has = std::find(A.begin(), A.end(), b) != A.end(), is = !w.gates[k].barred; if (is && !has) { A.push_back(b); nav.n[b].to.push_back(a); } else if (!is && has) { A.erase(std::find(A.begin(), A.end(), b)); auto &C = nav.n[b].to; C.erase(std::find(C.begin(), C.end(), a)); } } }
   for (int k = 0; k < (int)w.gates.size(); ++k) if (!w.gates[k].barred && w.gateOpen(k) < 1.35f) for (auto &f : w.men) if (!f->dead && flat(pos(f->id), w.gates[k].at) < 2.4f && (pos(f->id).GetZ() - w.gates[k].at.GetZ()) * w.gates[k].inward > 0) { w.swingGate(k, 1, 110); break; }
-  if (lamp && lampObj >= 0 && t - lampT > 1) { Obj &o = *w.objs[lampObj]; bool over = !o.alive || !o.body[0] || (o.centre - fires.back().p).Length() > 1.2f || (o.body[0]->GetRotation() * Vec3(0, 1, 0)).GetY() < .55f; if (over) { lamp = false; w.say(EV_FIRE, o.centre, -1, -1); } }
+  if (lamp && lampObj >= 0 && t - lampT > 1) { Obj &o = *w.objs[lampObj]; bool over = !o.alive || !o.body[0] || (o.centre - fires.back().p).Length() > 1.2f || (o.body[0]->GetRotation() * Vec3(0, 1, 0)).GetY() < .55f; if (over && getenv("LMP")) printf("    %.1f lamp out: alive %d body %d at %.2f %.2f %.2f, home %.2f %.2f %.2f up %.2f\n", t, (int)o.alive, o.body[0] != nullptr, o.centre.GetX(), o.centre.GetY(), o.centre.GetZ(), fires.back().p.GetX(), fires.back().p.GetY(), fires.back().p.GetZ(), o.body[0] ? (o.body[0]->GetRotation() * Vec3(0, 1, 0)).GetY() : 0); if (over) { lamp = false; w.say(EV_FIRE, o.centre, -1, -1); } }
 }
 
 // ------------------------------------------------------------------ a person's words and hands
