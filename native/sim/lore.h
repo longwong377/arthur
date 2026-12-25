@@ -2,7 +2,7 @@
 // The files hold plain sums such as "2-food_days+sick*.5". Lore turns each into a short list of steps once, at load, so a week can ask them thousands of times.
 #pragma once
 #include "folk.h"
-namespace lamp {
+namespace lamp::days { // its own room: the real-time world already has a Wound, a Part and a Mind of its own
 enum Region { FORT, VILL, WILD, CAMP, HOME, REGIONS };
 enum Group { G_FORT, G_CAMP, G_HOME, G_VILL, GROUPS };                        // who works together: the garrison, the war band in the field, its people at home, the village
 enum Good { GRAIN, MEAT, ROOTS, MEAL, BEER, WOOD, TIMBER, STONE, IRON, HIDES, LINEN, HERBS, FAT, ROPE, SHOT, ARMS, SILVER, GOODS };
@@ -58,4 +58,4 @@ private: void fault(const std::string &s) { faults.push_back(s); }
 };
 int sideWord(const std::string &s), whoWord(const std::string &s), relWord(const std::string &s), partOf(const std::string &s), hurtOf(const std::string &s), skillOf(const std::string &s), mindOf(const std::string &s), flagOf(const std::string &s), gearOf(const std::string &s), roleOf(const std::string &s);
 bool knownVerb(const std::string &v); bool hiddenWord(int code);              // hiddenWord: true for the few words that tell what the other side is really like. Commanders may never use them (6.8)
-} // namespace lamp
+} // namespace lamp::days

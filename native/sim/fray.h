@@ -5,7 +5,7 @@
 #pragma once
 #include "folk.h"
 #include "lore.h"
-namespace lamp {
+namespace lamp::days { // its own room: the real-time world already has a Wound, a Part and a Mind of its own
 enum ZoneKind { Z_OUT, Z_WALL, Z_GATE, Z_YARD, Z_ROOM, Z_KEEP };
 enum PartyRole { P_STORM, P_RAM, P_CREEP, P_TUNNEL, P_INSIDE, P_FEINT, P_WAIT, P_MEET };                                   // WAIT: stand ready for a gate to open. MEET: walk into each other in the open
 enum Aim { A_TAKE, A_OPEN, A_BURN, A_STEAL, A_FOUL, A_SNATCH, A_KILL, A_LOOK, A_FREE, A_NOISE };
@@ -26,4 +26,4 @@ struct Beat { int minute = 0, weight = 1, who = -1; std::string say; template <c
 struct FrayOut { std::string end; bool done = false, alarm = false, took = false; int minutes = 0, lost = -1; std::vector<Fate> fates; std::vector<Broke> broke; std::vector<Saw> saw; std::vector<int> held; std::vector<Beat> beats; std::array<float, 2> shot{}; // done: the raid did what it came for. took: every part of the place is the attackers'. held: who holds each zone after. shot: used up
   template <class A> void io(A &a) { a("end", end)("done", done)("alarm", alarm)("took", took)("minutes", minutes)("lost", lost)("fates", fates)("broke", broke)("saw", saw)("held", held)("beats", beats)("shot", shot); } };
 FrayOut fray(const FrayIn &in, const Tune &t);
-} // namespace lamp
+} // namespace lamp::days

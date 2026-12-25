@@ -1,6 +1,7 @@
 #include "week.h"
 #include <map>
 #include <set>
+namespace lamp::days {
 // The eight days without graphics: the same seed is the same week, nobody can predict it, either side can win it, and everything has a cause (master prompt 23.1). Included by main.cpp.
 static const Lore &wkLore() { static Lore l; static bool done = false; if (!done) { done = true; l.load([](const std::string &n) { auto j = rd(g_dir + "/data/" + n + ".json"); return std::string(j.begin(), j.end()); }); } return l; }
 struct Wk : Week { Wk(uint64_t seed, int side = -1, int rank = COMMAND, const char *size = "standard", int level = 1, const char *temper = "wild") : Week(wkLore()) { static const char *const LV[4] = {"recruit", "soldier", "veteran", "last_man"}; Setup s; s.seed = (uint32_t)seed; s.side = side; s.rank = rank; s.size = size; s.difficulty = LV[level]; s.temper = temper; begin(s); }
@@ -53,3 +54,5 @@ static void t_wksizes() { puts("week sizes: every size, level, side and storytel
   for (int side = 0; side < 2; ++side) { printf("    %s win, easiest level to hardest:", side ? "Britons" : "Romans"); int win[4]; for (int level = 0; level < 4; ++level) { win[level] = 0; for (int s = 1; s <= 40; ++s) { Wk w(s, side, COMMAND, "standard", level); w.S[side].handOff = 31; w.run(); win[level] += (side ? w.end.briton : w.end.roman) > 0; } printf(" %d", win[level]); } puts(" of 40"); ok(win[0] > win[3], "a harder level is a harder situation"); } }
 // The words main.cpp understands: weekdata weeksame weeksound:1-41 weekmany:1-301 weekplans:1-13 weektricks:1-31 weekrules weeksizes, or week for the quick ones
 static void t_week(const std::string &t, int a, int b) { bool all = t == "week"; if (all || t == "weekdata") t_wkdata(); if (all || t == "weeksame") t_wksame(); if (all || t == "weekrules") t_wkrules(); if (t == "weeksound") t_wksound(a, b); if (t == "weekmany") t_wkmany(a, b); if (t == "weekplans") t_wkplans(a, b); if (t == "weektricks") t_wktricks(a, b); if (t == "weeksizes") t_wksizes(); }
+} // namespace lamp::days
+using lamp::days::t_week;

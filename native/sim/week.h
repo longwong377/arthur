@@ -1,7 +1,7 @@
 // THE EIGHT DAYS: one seeded place, the people of both sides, and one hour at a time until the soldiers come up the road (master prompt 3 to 7, 13 to 15).
 // No Godot, no graphics, no files: hand it the data and it runs. Two weeks with the same seed and the same orders are the same week.
 //
-// HOW TO CALL IT
+// HOW TO CALL IT (everything is in namespace lamp::days)
 //   Lore lore; lore.load(readsAFile);                 // once. readsAFile("events") returns the text of game/data/events.json
 //   Week w(lore); Setup s; s.seed = 7; s.side = ROMAN; s.rank = COMMAND; w.begin(s);
 //   while (!w.over()) w.step();                       // one hour. About 192 of them
@@ -29,7 +29,7 @@
 #pragma once
 #include "fray.h"
 #include "lore.h"
-namespace lamp {
+namespace lamp::days { // its own room: the real-time world already has a Wound, a Part and a Mind of its own
 enum Know { K_COUNT, K_WALL, K_SIDE, K_GATE, K_FOOD, K_NERVE, K_SENTRIES, K_ENGINES, K_LADDERS, K_RAM, K_TUNNEL, K_CLANS, K_GUARD, K_SICK, KNOWS };          // what one side can believe about the other
 enum Rule { RATION, MEDICINE, PRISONERS, REFUGEES, DRINK, PUNISH, RULES }; // 7.2, rules of the house. Each 0 hard, 1 middling, 2 generous
 enum FactKind { FK_NEWS, FK_CRIME, FK_LOVE, FK_SPY, FK_FEAR, FK_SECRET };
@@ -91,4 +91,4 @@ private:
 public: std::string fault; // set if a saved week could not be read
   template <class A> void io(A &a) { a("setup", setup)("rng", rng.s)("luck", luck.s)("t", t)("phase", phase)("rise", rise)("dayLen", dayLen)("season", season)("kind", kind)("level", level)("temper", temper)("why", why)("title", title)("story", story)("country", country)("sky", sky)("men", men)("clans", clans)("spot", spot)("roman", S[0])("briton", S[1])("village0", village[0])("village1", village[1])("villageCause", villageCause)("wellCause", wellCause)("roadCause", roadCause)("wellBad", wellBad)("roadShut", roadShut)("bands", bands)("works", works)("plans", plans_)("facts", facts)("book", book)("asked", asked)("later", later)("found", found)("trips", trips)("used", used)("next0", nextT[0])("next1", nextT[1])("next2", nextT[2])("lastBad", lastBad)("fellT", fellT)("fellCause", fellCause)("nextId", nextId)("player", player)("playerBand", playerBand)("playerEnd", playerEnd)("ruin", ruin)("end", end)("byHand", byHand)("byHandNear", byHandNear)("due", due)("isDue", isDue)("fights", fights)("assaultT", assaultT)("curPlan", curPlan)("pendingWar", pendingWar)("jobWant", jobWant)("past", past); }
 };
-} // namespace lamp
+} // namespace lamp::days

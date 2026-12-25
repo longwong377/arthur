@@ -1,7 +1,8 @@
+#pragma GCC diagnostic ignored "-Wmisleading-indentation" // dense lines on purpose
 #include "folk.h"
 #include "lore.h"
 #include <algorithm>
-namespace lamp {
+namespace lamp::days {
 const char *const SKILL_NAME[SKILLS] = {"fight", "shoot", "build", "smith", "heal", "cook", "craft", "hunt", "scout", "beasts", "speak", "lead"};
 const char *const MIND_NAME[MINDS] = {"brave", "temper", "care", "kind", "loyal", "greed", "faith", "clever"};
 const char *const PART_NAME[PARTS] = {"head", "neck", "chest", "belly", "left arm", "right arm", "left hand", "right hand", "left leg", "right leg"}, *const PART_ID[PARTS] = {"head", "neck", "chest", "belly", "arm_l", "arm_r", "hand_l", "hand_r", "leg_l", "leg_r"};
@@ -71,4 +72,4 @@ Folk makeFolk(const Setup &s, const std::string &why, const Lore &L, Rng &r) {
   { std::vector<char> none(4096, 0); for (int q = 0; q < 2; ++q) { int c = m.best(warriors, FIGHT, none), g = m.best(soldiers, FIGHT, none); if (q == 1 && r.p(.4f)) break; if (c >= 0) { P(c).give(IS_CHAMPION); P(c).fame = clamp01(P(c).fame + .5f); P(c).skill[FIGHT] = clamp01(P(c).skill[FIGHT] + .08f); } if (g >= 0) { P(g).give(IS_CHAMPION); P(g).fame = clamp01(P(g).fame + .4f); P(g).skill[FIGHT] = clamp01(P(g).skill[FIGHT] + .06f); } } } // a few named champions, very good and nothing more (11.3)
   if (r.p(.35f)) { int t = village.empty() ? garrison[r.n((int)garrison.size())] : r.p(.6f) ? village[r.n((int)village.size())] : garrison[r.n((int)garrison.size())]; if (P(t).role != R_BOSS) { P(t).give(IS_SPY); P(t).give(IS_TONGUES); P(t).secrets.push_back("carries word to the other side"); } }
   return f; }
-} // namespace lamp
+} // namespace lamp::days

@@ -1,8 +1,9 @@
 // The running week: the clock, the body, the rooms, and how people are to each other. Work is in work.cpp, the war in war.cpp, luck in teller.cpp, what a player may see and order in table.cpp.
+#pragma GCC diagnostic ignored "-Wmisleading-indentation" // dense lines on purpose
 #include "week.h"
 #include "site.h"
 #include <algorithm>
-namespace lamp {
+namespace lamp::days {
 // ---------------------------------------------------------------- the first morning
 void Week::begin(const Setup &s) {
   setup = s; rng.s = 0x51ED270B1ull * (s.seed + 11ull); luck.s = 0x9E6C63D1ull * (s.seed + 77ull); for (int i = 0; i < 4; ++i) { rng.next(); luck.next(); } t = 0; phase = 0; end = Ending(); isDue = false;
@@ -137,4 +138,4 @@ void Week::endings() {
 
 std::string Week::save() { Save s; s.s.reserve(1 << 20); s.s = "{"; s.comma = false; io(s); s.s += "}"; return std::move(s.s); }
 bool Week::restore(const std::string &text) { Json j = Json::parse(text); if (j.t != Json::Obj || !j.has("men") || !j.has("rng")) { fault = "this is not a saved week"; return false; } Load l(j); io(l); if (spot.size() != L.places.size() || used.size() > L.events.size() || S[0].worked.size() > L.ops.size()) { fault = "this week was saved with other data files"; return false; } used.resize(L.events.size(), -999); count(); return true; }
-} // namespace lamp
+} // namespace lamp::days

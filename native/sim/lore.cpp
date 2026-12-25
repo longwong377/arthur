@@ -1,6 +1,7 @@
+#pragma GCC diagnostic ignored "-Wmisleading-indentation" // dense lines on purpose
 #include "lore.h"
 #include <algorithm>
-namespace lamp {
+namespace lamp::days {
 namespace {
 const char *const REGION_ID[REGIONS] = {"fort", "village", "wild", "camp", "home"}, *const GROUP_ID[GROUPS] = {"fort", "camp", "home", "vill"};
 template <class V> int findId(const V &v, const std::string &id) { for (size_t i = 0; i < v.size(); ++i) if (v[i].id == id) return (int)i; return -1; }
@@ -60,4 +61,4 @@ bool Lore::load(const std::function<std::string(const char *)> &read) {
   for (auto &x : raw["kinds"].a) { KindDef d; d.id = x["id"].s; d.wall = x["wall"].f(); d.gate = x["gate"].f(); d.rooms = x["rooms"].f(); d.burns = x["burns"].f(1); kinds.push_back(d); }
   for (auto &x : raw["tempers"].a) { TemperDef d; d.id = x["id"].s; d.small = x["small"].f(); d.medium = x["medium"].f(); d.large = x["large"].f(); d.bad = x["bad"].f(1); d.good = x["good"].f(1); d.press = x["press"].f(); d.weak = x["weak"].f(); tempers.push_back(d); }
   if (sick.size() < 4 || seasons.size() != 4 || sizes.empty() || levels.empty() || whys.empty() || kinds.empty() || tempers.empty()) fault("week.json is missing a list"); return faults.empty(); }
-} // namespace lamp
+} // namespace lamp::days

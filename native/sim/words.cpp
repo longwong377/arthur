@@ -1,8 +1,9 @@
 // The words that sums and stories in game/data may use, and what each effect does to the world.
 // A word is one line in a list below. Words about a side answer for that side only; the few that tell what the OTHER side is really like are in TRUE_WORDS, and a commander's plans may not use them.
+#pragma GCC diagnostic ignored "-Wmisleading-indentation" // dense lines on purpose
 #include "week.h"
 #include <algorithm>
-namespace lamp {
+namespace lamp::days {
 #define SIDE_WORDS(X) \
  X(day, w.day()) X(morning, (w.clock() - w.rise + 24) % 24 < 5) X(clock, w.clock()) X(hours_left, w.hoursLeft()) X(days_left, w.hoursLeft() / 24.f) X(night, w.dark()) X(dark, w.dark() ? 1.f : 0.f) X(rain, w.sky.rain) X(snow, w.sky.snow) X(fog, w.sky.fog) X(wind, w.sky.wind) X(cold, clamp01((9 - w.sky.temp) / 12)) X(winter, w.season == 0) X(spring, w.season == 1) X(summer, w.season == 2) X(autumn, w.season == 3) \
  X(count, T.n) X(fit_n, T.fit) X(hands_n, T.hands) X(sick_n, T.sick) X(hurt_n, T.hurt) X(unburied, T.dead) X(captives, T.captives) X(taken, T.taken) X(tongues, T.tongues) X(couples, T.couples) X(fresh_n, T.fresh) X(outlaws, T.hide) X(all_mood, T.mood) X(all_fear, T.fear) X(all_tired, T.tired) X(all_hunger, T.hunger) X(order, S.order) \
@@ -102,4 +103,4 @@ void Week::deed(const Deed &d, Cast &c) {
   else if (v == "die_ill") each([&](Person &p) { p.illness = std::max(p.illness, .9f); }); else if (v == "lead_falls") { if (Z.boss >= 0) { men[Z.boss].rank = std::min(men[Z.boss].rank, (int)LEADER); men[Z.boss].role = R_NONE; Z.boss = -1; succeed(side); } } else if (v == "mutiny") { int n = 0; for (auto &p : men) if (p.side == side && p.here() && p.mind[LOYAL] < .4f && r.p(.3f)) { leave(p.id, "walked out with the others", {c.cause}); if (++n > 5) break; } } }
 bool Week::cast(const std::vector<CastDef> &want, Cast &c, Rng &r) const { // find people who really fit the story, here and now
   for (auto &d : want) { int slot = d.id[0] - 'a'; if (c.who[slot] >= 0) { if (!men[c.who[slot]].live()) return false; continue; } int seen = 0, pick = -1; Cast q = c; for (auto &p : men) { if (!p.live() || p.id == c.who[0] || p.id == c.who[1] || p.id == c.who[2] || p.id == c.who[3]) continue; if (c.side == BRITON ? p.side == ROMAN && p.captor != BRITON : p.side == BRITON && p.captor != ROMAN) continue; q.me = p.id; if (word(d.who, q) > 0 && r.n(++seen) == 0) pick = p.id; } if (pick < 0) return false; c.who[slot] = pick; } return true; }
-} // namespace lamp
+} // namespace lamp::days

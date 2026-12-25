@@ -4,7 +4,7 @@
 #if defined(__GNUC__) && !defined(__clang__)
 #pragma GCC diagnostic ignored "-Wmisleading-indentation" // dense lines on purpose
 #endif
-namespace lamp {
+namespace lamp::days {
 namespace {
 enum St { OFF, ABED, UP, DOWN, DIED, RAN, DONE };                           // OFF: not here yet. DONE: got away with what they came for
 enum Step { S_WAIT, S_NEAR, S_FOOT, S_IN, S_AT, S_AWAY, S_OVER };           // where a party has got to
@@ -122,4 +122,4 @@ struct Fray {
 };
 } // namespace
 FrayOut fray(const FrayIn &in, const Tune &t) { Fray f(in, t); return f.run(); }
-} // namespace lamp
+} // namespace lamp::days

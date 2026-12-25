@@ -7,7 +7,7 @@
 #include <cstdio>
 #include <functional>
 #include <utility>
-namespace lamp {
+namespace lamp::days { // its own room: the real-time world already has a Wound, a Part and a Mind of its own
 // ---- chance: one small generator whose whole state is a single number, so a saved week goes on exactly as it would have
 struct Rng { uint64_t s = 1;
   uint32_t next() { uint64_t z = (s += 0x9E3779B97F4A7C15ull); z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull; z = (z ^ (z >> 27)) * 0x94D049BB133111EBull; return (uint32_t)((z ^ (z >> 31)) >> 32); }
@@ -83,4 +83,4 @@ struct Lore;                                                                 // 
 struct Folk { std::vector<Person> people; std::vector<Clan> clans; std::vector<Past> past; int bands = 0; };
 Folk makeFolk(const Setup &s, const std::string &why, const Lore &L, Rng &r);
 int addPerson(std::vector<Person> &people, const Lore &L, Rng &r, int side, bool fighter, const std::string &origin = "", int woman = -1); // a new, whole, adult person with nobody of their own yet
-} // namespace lamp
+} // namespace lamp::days

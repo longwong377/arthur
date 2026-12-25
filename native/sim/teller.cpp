@@ -1,8 +1,9 @@
 // The storyteller (master prompt 15): luck, sickness, strangers, accidents, discoveries. He never touches either side's plans, and he never makes enemies out of nothing.
 // He picks something that could really happen here and now, finds the people it fits, and lets them decide what becomes of it. His dice (luck) are his own.
+#pragma GCC diagnostic ignored "-Wmisleading-indentation" // dense lines on purpose
 #include "week.h"
 #include <algorithm>
-namespace lamp {
+namespace lamp::days {
 static const char *const SIZE_ID[3] = {"small", "medium", "large"};
 void Week::teller() {
   for (auto &p : men) if (p.live() && p.captor >= 0 && p.captor == (p.side == BRITON ? BRITON : ROMAN) && p.idle <= t) { int c = note(1, p.side == BRITON ? BY_BRITONS : BY_ROMANS, p.name + " is let out, and nobody quite looks at " + (p.woman ? "her" : "him") + ".", {p.endCause}, p.id); home(p.id); (void)c; } // locked up by their own side, and the time is up
@@ -48,4 +49,4 @@ void Week::duel(int a, int cause) { // "Call out their best" (11.3). Both sides 
   float cp = skillNow(p, FIGHT) + .3f * p.arm + .25f * p.armour + .1f * p.reach, cq = skillNow(q, FIGHT) + .3f * q.arm + .25f * q.armour + .1f * q.reach; bool win = luck.p(cp * cp * cp / (cp * cp * cp + cq * cq * cq)); Person &W = win ? p : q, &X = win ? q : p; int c = note(5, BY_BOTH, p.name + " calls out their best, and " + q.name + " goes out alone. Both sides stand and watch.", {cause}, a); if (luck.p(.5f)) wound(W, luck.n(PARTS), CUT, luck.in(.08f, .4f), c); bool dead = luck.p(.7f); int e; if (dead) { std::string how = "killed by " + W.name + " in single combat, with everyone watching"; die(X.id, how, {c}); e = X.endCause; } else { wound(X, luck.p(.5f) ? ARM_R : LEG_L, CUT, luck.in(.4f, .7f), c); e = note(3, BY_BOTH, X.name + " is beaten, and is let go back on " + (X.woman ? "her" : "his") + " own feet.", {c}, X.id); X.fame = clamp01(X.fame - .05f); }
   W.fame = clamp01(W.fame + .2f); for (auto &m : men) if (m.here() && groupOf(m) != G_HOME && m.side != VILLAGE) feel(m, m.side == W.side ? .08f : -.07f, m.side == W.side ? -.06f : .09f, e); for (auto &k : clans) if (k.here) k.pledge = clamp01(k.pledge + (W.side == BRITON ? .05f : -.05f)); S[X.side == BRITON].fearCause = e; }
 void Week::swapCaptives(int s, int cause) { int a = -1, b = -1; for (auto &p : men) if (p.live()) { if (p.side == s && p.captor == 1 - s && (a < 0 || p.rank > men[a].rank)) a = p.id; if (p.side == 1 - s && p.captor == s && (b < 0 || p.rank > men[b].rank)) b = p.id; } if (a < 0 || b < 0) { note(2, 1 << s, "There is nobody left to exchange.", {cause}); return; } int c = note(3, BY_BOTH, "They walk past each other on the open ground: " + men[a].name + " one way, " + men[b].name + " the other.", {cause}, a); home(a); home(b); for (auto &p : men) if (p.here()) for (int k : {a, b}) if (auto *x = p.bond(k)) if (x->like > .3f || (x->tie & (T_KIN | T_LOVER | T_SPOUSE))) { p.mood = clamp01(p.mood + .15f); p.grief = clamp01(p.grief - .1f); } (void)c; }
-} // namespace lamp
+} // namespace lamp::days
