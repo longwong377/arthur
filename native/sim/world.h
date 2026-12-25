@@ -51,7 +51,7 @@ struct Style {                              // a way of fighting: what someone t
   float feint = .2f, kick = .2f, bash = .2f, step = .5f, combo = .5f;         // step: gives ground rather than block
   float grab = 0, trip = 0, stomp = .3f, rush = 0, howl = 0, rattle = 0; bool guard = true; std::string kit, note; void load(const Json &j); // rush: comes in at a run, and with the others; howl and rattle: works on the nerves first
 };
-enum Cue { CUE_DRAW, CUE_SHOVE, CUE_HOLD, CUE_PRESSED, NCUE }; // what a partner's body shows: he draws back; he shoves or kicks the man; he has hold of him; he is the one being struck at
+enum Cue { CUE_DRAW, CUE_SHOVE, CUE_HOLD, CUE_PRESSED, CUE_BUSY, NCUE }; // what a partner's body shows: he draws back; he shoves or kicks the man; he has hold of him; he is the one being struck at; he keeps his man's face, so that man's side is to me
 enum Answer { ANS_STRIKE, ANS_SEIZE };       // go in on that man now, from where I stand; take hold of him
 struct Habit { int partner = -1, cue = 0, answer = 0; float practice = 0; int tried = 0, worked = 0, unseen = 0; bool on = false; float at = -9; }; // what two people have learned to do together. It belongs to this partner and this sign, and is nothing without them
 struct Stroke { int type = 0, where = -1; V2 dir{-.7f, -.7f}, centre; float score = 0, along = 0, clear = 1; };
@@ -59,7 +59,7 @@ struct Bot {
   bool on = false; float skill = .5f, aggression = .5f; int target = -1; float wait = 0, circle = 1, guardT = 0; bool passive = false, press = true, led = false; /* led: someone else chooses who to fight */ std::mt19937 rng{1};
   struct Seen { Vec3 at, vel, part[NT], board, boardN, boardU, grip, tip; float yaw = 0, boardW = 0, boardH = 0, eyes = 0, s = 0; V2 blade; int phase = 0, type = 0, has = 0; bool down = false, reel = false, armed = false, guard = false; };
   static constexpr int MEM = 40; Seen mem[MEM]; int seen = 0; // what the eyes brought, a moment ago
-  int style = 0, brain = 0, plan = 0, play = 0; float next = 0, go = 0, felt = -9, stepT = 0, thinkT = 0, rushT = 2, playT = 0, noiseT = 1, handT = 0, quiet = 0; bool read = false, back = false, masks = false; V2 slip, held; Stroke st; bool cuesHidden = false; int with = -1; float withT = -9; Vec3 boardWas{0, 0, 0}; // brain 1: the old one, in tests only
+  int style = 0, brain = 0, plan = 0, play = 0; float next = 0, go = 0, felt = -9, stepT = 0, thinkT = 0, rushT = 2, playT = 0, noiseT = 1, handT = 0, quiet = 0; bool read = false, back = false, masks = false; V2 slip, held; Stroke st; bool cuesHidden = false; int with = -1, was = -1; float withT = -9; Vec3 boardWas{0, 0, 0}; // brain 1: the old one, in tests only
 };
 
 struct Fighter {
