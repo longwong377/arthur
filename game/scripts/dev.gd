@@ -32,6 +32,9 @@ func run() -> void:
 			"fires":
 				for f in main.place.fires: f.light.visible = v == "1"
 			"sun": main.moods.sun.visible = v == "1"
+			"sky": main.moods.sky_mat.set_shader_parameter(v.split("=")[0], str_to_var(v.split("=")[1]))
+			"look": # look:x,y,z,tx,ty,tz  a free camera
+				var f := v.split_floats(","); main.tcam.global_position = Vector3(f[0], f[1], f[2]); main.tcam.look_at(Vector3(f[3], f[4], f[5])); main.tcam.make_current(); main.set_process(false)
 			"unprobe": main.place.probe.queue_free()
 			"probe": main.place.reflect()
 			"pick": main._picked(v)

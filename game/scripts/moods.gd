@@ -13,7 +13,8 @@ var snow := MultiMeshInstance3D.new()
 var mist: Array[MeshInstance3D] = []
 var low := false
 var skies := {}
-var attrs := CameraAttributesPractical.new()
+var face := MeshInstance3D.new()
+var face_mat := ShaderMaterial.new()
 var fog3d := false
 var rain_k := 1.0
 
@@ -32,24 +33,27 @@ func _init(low_: bool) -> void:
 	for i in 7: env.set_glow_level(i, [0.0, 1.0, 0.9, 0.6, 0.35, 0.15, 0.0][i])
 	env.adjustment_enabled = true
 	var we := WorldEnvironment.new(); we.environment = env; add_child(we)
-	attrs.auto_exposure_enabled = not low; attrs.auto_exposure_scale = 0.36; attrs.auto_exposure_speed = 0.6; we.camera_attributes = attrs
 	sun.shadow_enabled = true; sun.directional_shadow_max_distance = 60.0; sun.directional_shadow_split_1 = 0.07; sun.directional_shadow_split_2 = 0.18; sun.directional_shadow_split_3 = 0.45; sun.directional_shadow_blend_splits = true; sun.shadow_bias = 0.02; sun.shadow_normal_bias = 0.8
+	face_mat.shader = load("res://shaders/sun.gdshader"); var fq := QuadMesh.new(); face.mesh = fq; face.material_override = face_mat; face.layers = 2; face.extra_cull_margin = 80.0; face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(face)
+	rain.layers = 2; snow.layers = 2 # layer 2 is everything a reflection must not see: air, screen effects, people
 	add_child(sun)
 	for m: MultiMeshInstance3D in [rain, snow]:
 		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; var q := QuadMesh.new(); q.size = Vector2.ONE; mm.mesh = q; m.multimesh = mm
 		m.custom_aabb = AABB(Vector3(-500, -500, -500), Vector3(1000, 1000, 1000)); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/fall.gdshader"); sm.render_priority = 20; m.material_override = sm; add_child(m)
 	for i in 4:
-		var p := PlaneMesh.new(); p.size = Vector2(320, 320); var mi := MeshInstance3D.new(); mi.mesh = p; mi.position = Vector3(0, [-1.2, 0.5, 2.6, 5.0][i], [40, 0, 60, 90][i]); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var p := PlaneMesh.new(); p.size = Vector2(320, 320); var mi := MeshInstance3D.new(); mi.layers = 2; mi.mesh = p; mi.position = Vector3(0, [-1.2, 0.5, 2.6, 5.0][i], [40, 0, 60, 90][i]); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/mist.gdshader"); sm.render_priority = 5; mi.material_override = sm; add_child(mi); mist.append(mi)
 
 func apply(k: String, place: Place) -> void:
 	key = k; now = all[k]; var m := now; var d: Dictionary = skies[k]
 	# the sun's colour is what is left after the same air the HDRI was made from
 	var l := Vector3(d.sun[0], d.sun[1], d.sun[2]); var e := maxf(l.x, maxf(l.y, l.z)); sun.rotation_degrees = Vector3(m.sun[0], m.sun[1], 0); sun.light_color = Color(l.x / e, l.y / e, l.z / e).linear_to_srgb(); sun.light_energy = e * m.sun_gain
-	sky_mat.set_shader_parameter("pano", load("res://assets/sky/%s%s.hdr" % [k, "_low" if low else ""])); sky_mat.set_shader_parameter("gain", m.sky_gain); sky_mat.set_shader_parameter("flow", Vector2(m.gust[0], m.gust[1]) + Vector2(0.1, 0.03)); sky_mat.set_shader_parameter("disc", m.disc)
-	env.ambient_light_sky_contribution = 1.0; env.ambient_light_energy = m.ambient_gain; env.tonemap_exposure = m.exposure; env.tonemap_agx_contrast = m.contrast; env.adjustment_saturation = m.sat
-	attrs.auto_exposure_min_sensitivity = 100.0 * m.adapt[0]; attrs.auto_exposure_max_sensitivity = 100.0 * m.adapt[1]; refog()
+	sky_mat.set_shader_parameter("pano", load("res://assets/sky/%s%s.hdr" % [k, "_low" if low else ""])); sky_mat.set_shader_parameter("gain", m.sky_gain); sky_mat.set_shader_parameter("flow", Vector2(m.gust[0], m.gust[1]) + Vector2(0.1, 0.03))
+	face.visible = m.disc > 0; face_mat.set_shader_parameter("tint", l / e); face_mat.set_shader_parameter("power", m.disc)
+	env.ambient_light_sky_contribution = 1.0; env.ambient_light_energy = m.ambient_gain; env.tonemap_exposure = m.exposure * (1.7 if low else 1.0); # the browser renderer has no bounce or screen light, so it is lifted
+	env.tonemap_agx_contrast = m.contrast; env.adjustment_saturation = m.sat
+	refog()
 	for p: String in ["wet", "frost"]: RenderingServer.global_shader_parameter_set(p, m[p])
 	RenderingServer.global_shader_parameter_set("rain", 1.0 if m.rain > 0 else 0.0); RenderingServer.global_shader_parameter_set("gust", Vector2(m.gust[0], m.gust[1]))
 	_fall(rain, int(m.rain * rain_k), {"speed": 13.0, "size": Vector2(0.0055, 0.42), "tint": Color(0.72, 0.80, 0.94, 0.30), "blow": Vector3(m.gust[0], 0, m.gust[1]) * 2.2, "flutter": 0.0, "gain": d.sky[1] * 3.0 * m.sky_gain})
@@ -75,4 +79,5 @@ func _fall(n: MultiMeshInstance3D, count: int, params: Dictionary) -> void:
 	for k: String in params: (n.material_override as ShaderMaterial).set_shader_parameter(k, params[k])
 
 func follow(cam: Vector3) -> void:
+	face.global_position = cam + sun.global_basis.z * 420.0
 	for n: MultiMeshInstance3D in [rain, snow]: (n.material_override as ShaderMaterial).set_shader_parameter("centre", cam)

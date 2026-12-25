@@ -37,5 +37,8 @@ void fragment() {
 	keep = 1.0 - step(0.985, max(textureLod(surf_tex, c, 0.0).a, max(max(textureLod(surf_tex, c + vec2(o.x, 0.0), 0.0).a, textureLod(surf_tex, c - vec2(o.x, 0.0), 0.0).a), max(textureLod(surf_tex, c + vec2(0.0, o.y), 0.0).a, textureLod(surf_tex, c - vec2(0.0, o.y), 0.0).a)))) * step(z, 60.0);
 #endif
 	ALBEDO = ink;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	keep = mix(0.72, 0.34, smoothstep(2.5, 9.0, z)); // no way to spare small ground detail here, so distant ink is only a wash
+#endif
 	ALPHA = clamp(sil, 0.0, 1.0) * fade * strength * keep;
 }

@@ -65,7 +65,7 @@ func clear(name_: String) -> void:
 func done(keep := "") -> void: ## give the lamp to the first choice, or keep it where it was
 	for c in page.get_children():
 		if c is Button and keep != "" and c.text.begins_with(keep): focus_to = c
-	if focus_to: focus_to.grab_focus.call_deferred()
+	if focus_to: (func(f: Control) -> void: if is_instance_valid(f) and f.is_inside_tree(): f.grab_focus()).call_deferred(focus_to)
 
 func say(t: String, secs := 5.0) -> void: hint.text = t; hint_t = secs
 

@@ -34,7 +34,7 @@ func _init(w: LampWorld) -> void:
 		keys[k] = []
 		for n: String in conf.keys[k]: keys[k].append(OS.find_keycode_from_string(n))
 	cam.near = 0.05; cam.far = 700; cam.fov = 62; add_child(cam)
-	var q := MeshInstance3D.new(); q.mesh = QuadMesh.new(); q.extra_cull_margin = 16384; ink.shader = load("res://shaders/ink.gdshader"); ink.render_priority = -100; q.material_override = ink; q.position.z = -1; cam.add_child(q)
+	var q := MeshInstance3D.new(); q.layers = 2; q.mesh = QuadMesh.new(); q.extra_cull_margin = 16384; ink.shader = load("res://shaders/ink.gdshader"); ink.render_priority = -100; q.material_override = ink; q.position.z = -1; cam.add_child(q)
 
 func down(k: String) -> bool:
 	for c: int in keys[k]:

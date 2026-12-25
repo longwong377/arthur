@@ -34,9 +34,10 @@ func quality(q: Dictionary) -> void:
 	for i in fires.size(): fires[i].light.shadow_enabled = i < int(q.fire_shadows)
 	for g in grass_mm: g.visible_instance_count = int(g.instance_count * minf(1.0, q.grass / 1.4))
 	for t in tree_mm: t.visible_instance_count = int(t.instance_count * q.trees)
-	probe.visible = q.probe
+	probe.visible = q.probe # OFF everywhere for now: its captured image runs away to infinity in summer_noon and frost_dawn. Open bug, see Docs/PROGRESS.md
 
 func reflect() -> void: ## walls, fires and sky seen from the middle of the yard, for wet stone and steel
+	if not probe.visible: return
 	probe.update_mode = ReflectionProbe.UPDATE_ALWAYS; await get_tree().process_frame; await get_tree().process_frame; probe.update_mode = ReflectionProbe.UPDATE_ONCE
 
 func _mat(shader: String, params := {}) -> ShaderMaterial:
