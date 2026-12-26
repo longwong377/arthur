@@ -22,7 +22,7 @@ float iw(vec2 uv, mat4 ip) {
 }
 void fragment() {
 	float px = max(2.0, floor(VIEWPORT_SIZE.y / cells + 0.5));
-	vec2 c = (floor(FRAGCOORD.xy / px) + 0.5) * px / VIEWPORT_SIZE, o = px / VIEWPORT_SIZE;
+	vec2 c = (floor(FRAGCOORD.xy / px) * px + floor(px * 0.5) + 0.5) / VIEWPORT_SIZE /* the middle of a pixel, never the seam between two: on a seam rounding picks either, and flat ground grew black lines */, o = px / VIEWPORT_SIZE;
 	mat4 ip = INV_PROJECTION_MATRIX;
 	float m = iw(c, ip);
 	float a = iw(c + vec2(o.x, 0.0), ip), b = iw(c - vec2(o.x, 0.0), ip), d = iw(c + vec2(0.0, o.y), ip), e = iw(c - vec2(0.0, o.y), ip);

@@ -17,6 +17,8 @@
 | **What waits on the wall:** stones to lift and let fall, pots of boiling water to tip, a log on a trip line, a platform archers climb | Each measured alone, in about thirty whole nights, and in pictures. Not felt by a player |
 | **Building by hand and with a crew:** chalk, then timber, joints and loads | 22 checks, and pictures from chalk to barricade |
 | **Rome raids the Britons' camp, by hand, from either side.** Burn, steal, free or kill, through the gate or over the bank | 32 raids without a picture: burn 8 of 8, free 7 of 8, steal 5 of 8, kill about 2 of 8. In the game from both sides, with pictures of the start and the fight. The leader is hard to get at, which may be too hard |
+| **The country can be walked on:** 3.6 km from the seed, with roads, a river that carries you, woods in four finenesses, fields and the great Wall to the horizon | 32 countries, no faults: level sites, fords shallow enough, no land under the river. Walked in the game on two seeds to the village, over the river and to the camp. Pictures by day and in frost. **Not joined to the week yet** |
+| **A village** outside the south gate, from the same seed | 32 villages, every door reachable, no two alike. Pictures of five. Nobody lives in it yet |
 | **The country round about:** grown trees, moor, bog, ridged fields, snow | Pictures of three lands in five kinds of light, simple renderer. The full renderer has not been looked at |
 | **The fort keeps its scars.** Blood, burns, doors, loose things, timber and the unburied dead are there the next morning and after loading | The same walls, dead and things came back in 2 forts, and in the game after a raid; pictures of the wall the morning after. Graves have not been looked at |
 | **Heavy eyes on watch.** Stand still without sleep and you nod off on your feet, and somebody may report it | Timed in a test, two pictures. Not felt by a player |
@@ -59,6 +61,11 @@
 3. Building between two weeks, visiting the burned fort, meeting your old self (3.5).
 4. The remaining forts (coast, mountain pass, marching camp); breaking the bridge, chains, fire rafts, damming, ice (6.7).
 5. Bodies and breaches left by reckoned fights; co-op; voices; VR.
+
+### Found and fixed on 2026-12-26
+
+- By day the bot went on steering the player's own body, so nobody could walk by hand. No test had done it by hand before.
+- The black outlines were read from the seam between two pixels, which drew false black lines across flat ground.
 
 ### Smaller faults seen and not fixed
 

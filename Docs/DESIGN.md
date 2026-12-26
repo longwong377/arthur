@@ -408,3 +408,19 @@ Section 9: "Muscles drive a physical skeleton that balances, stumbles, braces, a
 - Read a marker and it says who lies there and how they died. What your companion says is counted, not written.
 - Own idea: after two months somebody has put the unburied under one mound. There are no bones to show yet, and fresh bodies a year later would be a lie.
 - Not done: gear and stone to bring home, and anybody else living there ("somebody's fresh fire").
+
+## The region: one country round the fort (sections 14.1, 14.2, 18.5, 21.2)
+
+- "One seamless region about three to four kilometers across, with the fort, the village, and the nearest Briton home a few minutes apart. Longer trips skip the empty road unless something happens on it. Everything can be reached and returned from within a day." (14.2)
+- "It creates the land, the fort, the clans' homes, both peoples, and the history between them." (14.1) "Generated places must look composed by hand, with landmarks, framing, and empty space."
+- **One sum for the ground.** `native/sim/region.cpp` answers "how high is it here" for the drawn country, for the ground people stand on, for trees, grass and roads. Before this the hills were drawn and could not be walked on.
+- 3584 m on a side. The fort is at the origin. The village lies on the south road, the home beyond the river to the north, the dead fort on high ground, the war camp out of sight between. Roads are found over the ground, going round what is steep, so they look walked and not ruled.
+- Drawn in squares that split as you come near (28 m with 1 m steps up to the whole country in one). Stood on in 64 m tiles laid only under people.
+- Own idea: the river lies between the fort and the home, so every road between the two sides has a crossing on it. It gives patrols and raids a place where they must pass (6.7).
+- Water finds the lowest ground: no land lies under the level of the river except its own bed. `lamp_tests country` checks it.
+
+## The village outside the south gate (sections 13.10, 14.1, 14.2)
+
+- "Outside the fort is a village of traders, brewers, smiths, and families." (13.10) "One seamless region ... with the fort, the village, and the nearest Briton home a few minutes apart." (14.2)
+- `native/sim/village.inl`, kind `village:<fort kind>`, from the fort's own seed: up to ten plots along the south road, a brewhouse, shops, a smith, families, a garden nobody works, and on some seeds houses already burnt. It is built with the fort's own house and the fort's own materials, so each kind of fort has its own village.
+- Stands on the region's own ground. There is no slab under it.

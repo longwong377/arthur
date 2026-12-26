@@ -186,6 +186,11 @@ Kit rules: weapons were personal property or on account, so repairs, names scrat
 | Defences | Stone wall about 4-5 m to the walk [U], earth bank behind, interval and corner towers, one or more V-shaped ditches | Height Debated |
 | Outside | Village (*vicus*), cemetery, altars, parade ground | Documented type [U] |
 
+**The village.** Read only as search results on 2026-12-26, because the pages themselves cannot be opened from here. Check them before release.
+- Long houses with the short side to the main road, in a cluster beside the fort: **Documented** as the usual form of a *vicus*, in general surveys. At Benwell a stone one had double doors on to the road, "perhaps a shop front" ([Sitelines](https://sitelines.newcastle.gov.uk/index.php/SMR/5262)).
+- North of the Wall: a settlement outside Risingham is taken from civilian tombstones found there ([Roman Britain](https://roman-britain.co.uk/places/risingham)). At High Rochester a possible one southwest of the fort was dug in 2021 and 2022, and most of its pottery is of the 3rd century ([Revitalising Redesdale](https://www.revitalisingredesdale.org.uk/projects/lost-redesdale-revealing-the-hidden-landscape/at-the-place-of-the-roaring-stream-investigating-high-rochester/)). A living village there in AD 180: **Debated.**
+- **Invented:** our plots, their sizes, the gardens and wattle fences, the woven screen inside, awnings, the bush on a pole outside the brewhouse, and thatch on the roofs. No source for the sizes or the roofs was found.
+
 **The dead. Documented:** at Birdoswald the cemetery lay outside the fort, reached by a road through the village, and most graves were pits holding burnt bone ([Current Archaeology](https://the-past.com/feature/buried-at-birdoswald-excavating-a-roman-cremation-cemetery-outside-the-fort/), [English Heritage](https://www.english-heritage.org.uk/about-us/search-news/burial-remains-at-birdoswald); found by search, pages not opened). Little is known elsewhere on the Wall. **Invented:** our garrison buries its dead whole, because it cannot spare the wood to burn them, under mounds with wooden markers close to the south gate. So is the shared mound for the attackers.
 
 Repairs in reused stone, blocked gates and leaking roofs are right: inscriptions constantly say "fallen in through age".

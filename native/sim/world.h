@@ -1,5 +1,6 @@
 // The fight, and everything physical around it. No Godot, no graphics: runs headless in tests.
 #pragma once
+#include "region.h"
 #include <array>
 #include <array>
 #include "vox.h"
@@ -112,7 +113,7 @@ public:
   int spawnBuilding(int model, Vec3 pos);   // static voxels
   void ground(float half);
   void step(); void poise(); size_t evFrom = 0; long tickN = 0;
-  struct Flood { bool on = false; float z0 = 0, z1 = 0, top = 0, bed = 0, run = 0; } flood; void current(); /* a river: from bank to bank, its level, its bed and how fast it runs (river.inl) */ std::vector<Body *> slabs; float wide = 0; // the flat ground, round whatever is dug out of it
+  struct Flood { bool on = false; float z0 = 0, z1 = 0, top = 0, bed = 0, run = 0; } flood; void current(); /* a river: from bank to bank, its level, its bed and how fast it runs (river.inl) */ std::unique_ptr<Region> country; struct Tile { Body *b = nullptr; double used = 0; }; std::map<std::pair<int, int>, Tile> tiles; void underfoot(); void settle(std::unique_ptr<Region> r, float x, float z0, float z1); int trod = 0; float plot[4] = {}; /* the made ground: x, x, z, z */ std::vector<Body *> slabs; float wide = 0; // the flat ground, round whatever is dug out of it
   float floorAt(Vec3 p, float up = 1.f);
   void bot(int man, float skill, float aggression, int target);
   void smash(int obj, Vec3 p, Vec3 dir, float energy);

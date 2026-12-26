@@ -19,8 +19,12 @@ var noise := FastNoiseLite.new()
 var grass_mm: Array[MultiMesh] = []
 var tree_mm: Array[MultiMesh] = []
 
-func build(w: LampWorld, seed_: int, kind: String, low_: bool) -> void:
-	sim = w; low = low_; text = sim.make_site(seed_, kind); plan = JSON.parse_string(text); land = plan.meta.land
+var hamlet := {} ## the village down the south road, raised when somebody goes near enough to see it: its plan, and where it stands
+var country: Country ## everything between here and the next place
+func build(w: LampWorld, seed_: int, kind: String, low_: bool, round_ := {}) -> void: ## round_: whose country this is, when it is not simply its own
+	sim = w; low = low_; text = sim.make_site(seed_, kind); var home := kind.begins_with("home"); var fs: int = round_.get("seed", seed_); var fk: String = round_.get("kind", kind.trim_prefix("home").trim_prefix(":")); var hs: int = round_.get("home_seed", seed_); var hk: String = "home:" + str(round_.get("home_kind", fk))
+	noise.seed = seed_; noise.frequency = 0.03; sim.region_make(fs, text if not home else sim.make_site(fs, fk), text if home else sim.make_site(hs, hk), "home" if home else "fort")
+	plan = JSON.parse_string(text); land = plan.meta.land
 	ground = sim.build_place(text, Vector3.ZERO)
 	sim.ground(60)
 	for p: Array in plan.meta.fires: _fire(Vector3(p[1], p[3] if p.size() > 3 else 0.2, p[2]), 0.8)
@@ -28,10 +32,19 @@ func build(w: LampWorld, seed_: int, kind: String, low_: bool) -> void:
 	if plan.meta.has("lamp"):
 		var l: Array = plan.meta.lamp; lamp = _fire(Vector3(l[0], l[1] + 0.86, l[2]), 0.34); lamp.light.omni_range = 18.0
 		for i in 26: var f := _fire(Vector3(0, -50, 0), 1.9, i < 5); _show(f, false); spare.append(f)
-	_land(); _trees(); _grass()
+	mats.grass = _mat("grass"); mats.tree = _mat("tree"); _land(); country = Country.new(); add_child(country); country.start(self, mats.land, _blade()); _scrub(); _grass()
 	if land.has("curtain"): _curtain()
-	if plan.meta.has("river"): _river()
+	_river()
 	probe.position = Vector3(0, 2.4, -0.5); probe.size = Vector3(25.0, 11.0, 24.0); probe.origin_offset = Vector3(0, -0.4, 0); probe.box_projection = true; probe.ambient_mode = ReflectionProbe.AMBIENT_ENVIRONMENT; probe.max_distance = 220.0; probe.blend_distance = 1.5; probe.update_mode = ReflectionProbe.UPDATE_ONCE; probe.cull_mask = 1; add_child(probe)
+
+func village(fs: int, fk: String) -> void: ## 13.10, 14.2: the houses at the end of the south road, from the same seed as the fort
+	if not country.info.sites.has("village") or not hamlet.is_empty(): return
+	var s: Dictionary = country.info.sites.village
+	var t0 := Time.get_ticks_msec(); var words := sim.make_site(fs, "village:" + fk); var at := Vector3(s.x, 0, s.z); at.y = hill(at.x + 9.0, at.z + 1.0) - 0.02
+	hamlet = {"plan": JSON.parse_string(words), "at": at, "id": sim.build_place(words, at)}
+	for p: Array in hamlet.plan.meta.props: sim.spawn_prop(Assets.model(sim, models, p[0]), at + Vector3(p[1], 0.05, p[2]), p[3], false)
+	for p: Array in hamlet.plan.meta.fires: _fire(at + Vector3(p[1], p[3], p[2]), 0.6)
+	if OS.get_environment("DEV") != "": print("   -- ms village raised in %d ms at %s" % [Time.get_ticks_msec() - t0, at])
 
 func anew() -> void: ## the made ground once more, as it came from the seed. The country round it stays where it is
 	sim.reset(); models.clear(); potted([]); ground = sim.build_place(text, Vector3.ZERO); sim.ground(60)
@@ -46,6 +59,7 @@ func quality(q: Dictionary) -> void:
 	for i in fires.size(): fires[i].light.shadow_enabled = i < int(q.fire_shadows) or fires[i] == lamp and int(q.fire_shadows) > 0
 	for g in grass_mm: g.visible_instance_count = int(g.instance_count * minf(1.0, q.grass / 1.4))
 	for t in tree_mm: t.visible_instance_count = int(t.instance_count * q.trees)
+	country.quality(q)
 	probe.visible = q.probe # OFF everywhere for now: its captured image runs away to infinity in summer_noon and frost_dawn. Open bug, see Docs/PROGRESS.md
 
 func reflect() -> void: ## walls, fires and sky seen from the middle of the yard, for wet stone and steel
@@ -111,29 +125,22 @@ func road(z: float) -> float: ## where the road runs beyond the made ground, the
 	var north := z > 0.0; var e := maxf(0.0, z - land.z1 if north else land.z0 - z); var g: Array = plan.meta.gates; if g.size() < (1 if north else 2): return 9999.0
 	return float(g[0 if north else 1].x) + sin(e * 0.021 + (2.1 if north else 0.0)) * 16.0 * smoothstep(0.0, 60.0, e)
 
-func line(x: float) -> float: ## how far north the great Wall stands at x: straight past the fort, then finding its own way along the high ground
-	var e := absf(x) - float(land.curtain[0]); return float(land.curtain[1]) - 0.95 + (noise.get_noise_2d(x * 0.22, 700.0) * 26.0 * smoothstep(0.0, 70.0, e) if e > 0.0 else 0.0)
-
-func ridge(x: float, z: float) -> float: ## the ground the Wall chose: on some seeds a crag that falls away to the north, on others open hill with a ditch dug along it
-	var e := absf(x) - float(land.curtain[0]); if e <= 0.0: return 0.0
-	var q := z - line(x); var up := (5.0 + 5.0 * noise.get_noise_2d(x * 0.5, 900.0)) * smoothstep(4.0, 60.0, e)
-	if int(plan.meta.seed) % 2: return up * 1.35 * (exp(-pow(q / 42.0, 2.0)) if q < 2.0 else 1.0 - 1.25 * smoothstep(2.0, 12.0, q) * (1.0 - smoothstep(30.0, 110.0, q) * 0.8))
-	return up * exp(-pow(q / 55.0, 2.0)) - 2.5 * maxf(0.0, 1.0 - absf(q - 11.0) / 4.1) * smoothstep(3.0, 9.0, e) + 0.7 * maxf(0.0, 1.0 - absf(q - 18.5) / 3.5) * smoothstep(3.0, 9.0, e) # what came out of it lies along the far lip
+func line(x: float) -> float: return sim.region_wall(x) ## how far north the great Wall stands at x
 
 func _curtain() -> void: ## drawn only: the playable stretch of it is real and belongs to the fort (14.1)
 	var g0: float = land.curtain[0]; var h: float = land.curtain[2]; var meshes := {}; var spots := {}; var rng := RandomNumberGenerator.new(); rng.seed = 41 + int(plan.meta.seed)
 	var ramps := {"wall": plan.ramps.wall, "cap": plan.ramps.cap, "slate": plan.ramps.thatch, "mortar": plan.ramps.mortar}
 	for e: float in [-1.0, 1.0]:
 		var stand := rng.randf_range(95, 150); var whole := e > 0 or rng.randf() < 0.5 # a tower in the line of it. Some were pulled down before now
-		for i in 60:
-			var a := (g0 + i * 4.0) * e; var b := (g0 + i * 4.0 + 4.0) * e; var ya := hill(a, line(a)); var yb := hill(b, line(b)); var lv := 0 if i < 9 else 1 if i < 24 else 2; var id := [lv, rng.randi() % 3, floori(i / 10.0) * e, "wall"]
+		for i in 440: # and it runs on to the edge of the country
+			var a := (g0 + i * 4.0) * e; var b := (g0 + i * 4.0 + 4.0) * e; var ya := hill(a, line(a)); var yb := hill(b, line(b)); var lv := 0 if i < 9 else 1 if i < 24 else 2 if i < 80 else 3; var id := [lv, rng.randi() % 3, floori(i / 10.0) * e, "wall"]
 			if not spots.has(id): spots[id] = []
 			var dx := Vector3(b - a, yb - ya, line(b) - line(a)) / (b - a); spots[id].append(Transform3D(Basis(dx, Vector3.UP, Vector3.BACK), Vector3((a + b) / 2, (ya + yb) / 2 + h + 0.06, (line(a) + line(b)) / 2)))
 			if absf(i * 4.0 - stand) < 2.0: spots[[1 if lv < 2 else 2, 0, e, "tower" if whole else "stub"]] = [Transform3D(Basis(), Vector3((a + b) / 2, (ya + yb) / 2 + h, (line(a) + line(b)) / 2 - 2.1))]
 	for id: Array in spots:
 		var key := [id[0], id[1], id[3]]
 		if not meshes.has(key):
-			var vx: float = [0.05, 0.1, 0.2][id[0]]; var sd: int = 60 + id[1] * 13; var bd := []; var box := [[-2.0, -7.6, -1.0], [2.0, 0.9, 1.0]]
+			var vx: float = [0.05, 0.1, 0.2, 0.4][id[0]]; var sd: int = 60 + id[1] * 13; var bd := []; var box := [[-2.0, -7.6, -1.0], [2.0, 0.9, 1.0]]
 			if id[3] == "wall": bd = [{"op": "stone", "at": [-3.0, -7.5, -0.95], "size": [6.0, 7.5, 1.9], "ramp": "wall", "course": 0.26, "stone": 0.46, "wear": 0.25, "seed": sd}, {"op": "stone", "at": [-3.0, 0.0, 0.53], "size": [6.0, 0.7, 0.42], "ramp": "wall", "course": 0.26, "stone": 0.5, "wear": 0.3, "seed": sd + 1}]
 			else:
 				var top := 3.6 if id[3] == "tower" else -2.4; box = [[-3.4, -7.6, -3.4], [3.4, 6.8, 3.4]]
@@ -143,53 +150,21 @@ func _curtain() -> void: ## drawn only: the playable stretch of it is real and b
 			meshes[key] = sim.make_mesh(JSON.stringify({"name": "curtain", "voxel": vx, "bounds": box, "ramps": ramps, "build": bd}))
 		_many(meshes[key], spots[id], mats.tree, not low and id[0] == 0)
 
-func hill(x: float, z: float) -> float:
-	var n := noise; var d := maxf(absf(x) - land.x, maxf(z - land.z1, land.z0 - z)); if d <= 0.0: return -0.06 if not plan.meta.has("river") or absf(z - plan.meta.river[0]) > plan.meta.river[1] else -0.3 - plan.meta.river[2]
-	var k := smoothstep(0.0, 26.0, d); var far := smoothstep(30.0, 190.0, d)
-	var h := lie(x, z, n, k, far, d); if not plan.meta.has("river"): return h
-	var r: Array = plan.meta.river; var e := maxf(0.0, absf(x) - land.x); var off := absf(z - course(x)); var wide: float = r[1] + e * 0.012; if off < wide: return -0.10 - (r[2] + e * 0.03) * clampf(3.0 * (1.0 - off / wide), 0.0, 1.0)
-	return lerpf(-0.06, h, smoothstep(0.0, 30.0 + e * 0.15, off - wide)) # the river lies in a valley of its own making
-
-func course(x: float) -> float: ## where the river runs: straight past the fort, then winding
-	var e := maxf(0.0, absf(x) - land.x); return float(plan.meta.river[0]) + noise.get_noise_2d(x * 0.30, 1300.0) * 60.0 * smoothstep(0.0, 90.0, e)
+func hill(x: float, z: float) -> float: return sim.region_height(x, z) ## how high the country is here, for what is drawn and for what is stood on alike
 
 func near_water(p: Vector3) -> float: ## how loud the river is from here: it fills the bank, and carries a long way at night
-	if not plan.meta.has("river"): return 0.0
-	var d := maxf(0.0, absf(p.z - course(p.x)) - float(plan.meta.river[1])); return absf(float(plan.meta.river[4])) * 0.75 / (1.0 + pow(d / 7.0, 1.4))
+	var r := sim.region_river(p.x, p.z); return absf(float(country.info.river.run)) * 0.75 / (1.0 + pow(maxf(0.0, r.x - r.y) / 7.0, 1.4))
 
 func _river() -> void:
-	var r: Array = plan.meta.river; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var x := -260.0; var old := []
-	while x <= 260.0:
-		var e := maxf(0.0, absf(x) - land.x); var w: float = r[1] + e * 0.012; var c := course(x); var slope := (course(x + 0.5) - course(x - 0.5)); var sl := sqrt(1.0 + slope * slope); var row := [Vector3(x, r[3], c - w * sl), Vector3(x, r[3], c), Vector3(x, r[3], c + w * sl), w]
-		if not old.is_empty():
-			for i in 2:
-				for q: Array in [[old, i], [row, i], [row, i + 1], [old, i], [row, i + 1], [old, i + 1]]: st.set_normal(Vector3.UP); st.set_uv(Vector2(0, (int(q[1]) - 1) * float(r[1]))); st.add_vertex(q[0][q[1]])
-		old = row; x += 0.6 if e <= 0.0 else 1.5 + e * 0.02
-	var mi := MeshInstance3D.new(); mi.mesh = st.commit(); mats.river = _mat("river", {"run": r[4], "half_": r[1], "bridge": Vector4(plan.meta.ditch[3], r[0], r[1] * 0.36, 0)}); mi.material_override = mats.river; mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
+	var mi := country.river(); var r: Dictionary = country.info.river; var own: bool = plan.meta.has("river"); mats.river = _mat("river", {"run": r.run, "half_": r.half, "bridge": Vector4(plan.meta.ditch[3], plan.meta.river[0], plan.meta.river[1] * 0.36, 0) if own else Vector4(9999, 9999, 1, 0)}); mi.material_override = mats.river; mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
 
-func lie(x: float, z: float, n: FastNoiseLite, k: float, far: float, d: float) -> float:
-	return -0.06 + (ridge(x, z) if land.has("curtain") else 0.0) + n.get_noise_2d(x * 0.6, z * 0.6) * 5.0 * k * land.amp - land.drop * smoothstep(0.0, 70.0, d) + (n.get_noise_2d(x * 0.18 + 90, z * 0.18) * 0.5 + 0.42) * land.far * far + n.get_noise_2d(x * 3.1, z * 3.1) * 0.12 * k
-
-func _land() -> void: ## the country beyond the made ground. The mesh is only the lie of it; land.gdshader covers it with the same grass, moss and mud, and the fields
-	noise.seed = int(plan.meta.seed); noise.frequency = 0.03
-	var xs := PackedFloat32Array(); var x := -260.0
-	while x <= 260.0: xs.append(x); x += lerpf(1.6, 9.0, smoothstep(24.0, 180.0, absf(x)))
-	var c := xs.size(); var v := PackedVector3Array(); var col := PackedColorArray(); var idx := PackedInt32Array(); var nn := PackedVector3Array(); var uv := PackedVector2Array()
-	for j in c:
-		for i in c:
-			var p := Vector3(xs[i], hill(xs[i], xs[j]), xs[j]); v.append(p)
-			var e := 0.8; nn.append(Vector3(hill(p.x - e, p.z) - hill(p.x + e, p.z), 2 * e, hill(p.x, p.z - e) - hill(p.x, p.z + e)).normalized())
-			col.append(Color(noise.get_noise_2d(p.x * 0.55 + 300, p.z * 0.55) * 0.5 + 0.5, noise.get_noise_2d(p.x * 1.7, p.z * 1.7) * 0.5 + 0.5, smoothstep(8.0, 34.0, p.y), 1.0)); uv.append(Vector2(26.03, 0))
-			if i < c - 1 and j < c - 1 and not (xs[i] > land.hole[0] and xs[i + 1] < land.hole[1] and xs[j] > land.hole[2] and xs[j + 1] < land.hole[3]):
-				var a := j * c + i; idx.append_array([a, a + 1, a + c + 1, a, a + c + 1, a + c])
-	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_NORMAL] = nn; arr[Mesh.ARRAY_COLOR] = col; arr[Mesh.ARRAY_TEX_UV] = uv; arr[Mesh.ARRAY_INDEX] = idx
-	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr); var u := {"wetness": land.get("wet", 0.3), "fields": float(land.fields), "seed": float(int(plan.meta.seed) % 97), "inner": Vector4(land.x, land.z0, land.z1, 0)}
+func _land() -> void: ## what covers the country: the same grass, moss and mud as underfoot, and the fields (land.gdshader)
+	var u := {"wetness": land.get("wet", 0.3), "fields": float(land.fields), "seed": float(int(plan.meta.seed) % 97), "inner": Vector4(land.x, land.z0, land.z1, 0)}
 	for r: String in ["grass", "moss", "mud"]:
 		var cs := PackedVector3Array(); for q: Array in plan.ramps[r].shades: cs.append(Vector3(q[0], q[1], q[2]) / 255.0)
 		var five := PackedVector3Array(); for i in 5: five.append(cs[int((i + 0.5) / 5.0 * cs.size())])
 		u["c_" + r] = five
-	var st: Array = plan.ramps.cobble.shades[1]; var gs: Array = plan.meta.gates; u["stones"] = Vector3(st[0], st[1], st[2]) / 255.0; u["roads"] = Vector4(gs[0].x if gs.size() else 9999.0, gs[1].x if gs.size() > 1 else 9999.0, float(plan.build[0].get("cobbled", 0)), 0.0)
-	var mi := MeshInstance3D.new(); mi.mesh = m; mats.land = _mat("land", u); mi.material_override = mats.land; mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
+	var st: Array = plan.ramps.cobble.shades[1]; u["stones"] = Vector3(st[0], st[1], st[2]) / 255.0; 	mats.land = _mat("land", u)
 
 const WOOD_RAMPS := {"bark": {"mat": "wood", "gloss": 0.02, "shades": [[44, 36, 30], [60, 50, 41], [77, 66, 54], [95, 83, 68], [106, 108, 80]]}, "birch": {"mat": "wood", "gloss": 0.04, "shades": [[120, 114, 106], [158, 152, 142], [188, 182, 172], [206, 201, 190]]}, "pinebark": {"mat": "wood", "gloss": 0.02, "shades": [[70, 46, 34], [100, 64, 44], [132, 82, 54], [150, 98, 66]]}, "leaf": {"mat": "grass", "gloss": 0.02, "shades": [[34, 54, 16], [52, 80, 22], [74, 108, 28], [100, 134, 36], [130, 158, 48], [158, 178, 66]]}, "light": {"mat": "grass", "gloss": 0.03, "shades": [[54, 82, 26], [82, 114, 34], [114, 144, 46], [146, 170, 62], [176, 188, 84]]}, "needle": {"mat": "grass", "gloss": 0.02, "shades": [[24, 48, 30], [36, 66, 38], [52, 86, 48], [72, 108, 58], [96, 128, 74]]},
 	"heath": {"mat": "grass", "gloss": 0.02, "shades": [[42, 34, 26], [62, 50, 34], [78, 66, 40], [96, 62, 74], [128, 82, 104]]}, "rock": {"mat": "stone", "gloss": 0.08, "shades": [[74, 74, 74], [94, 94, 92], [114, 112, 108], [130, 134, 112], [146, 142, 134]]}}
@@ -199,9 +174,7 @@ func _wood(kind: String, k: int, vx: float, bare: bool) -> ArrayMesh:
 	var id := [kind, k, vx, bare]; if wood_mesh.has(id): return wood_mesh[id]
 	var h: float = TALL[kind]; var w: float = h * (0.62 if kind in ["oak", "thorn"] else 0.42) + 0.6
 	wood_mesh[id] = sim.make_mesh(JSON.stringify({"name": kind, "voxel": vx, "bounds": [[-w, -0.6, -w], [w, h + 1.2, w]], "ramps": WOOD_RAMPS, "build": [{"op": "tree", "at": [0, 0, 0], "size": [0, 0, 0], "kind": kind, "h": h, "seed": 11 + k * 31, "bare": 1 if bare else 0}]})); return wood_mesh[id]
-var woods: Array = [] # [multimesh, kind, k, voxel]
-func leaves(bare: bool) -> void: ## in the cold months only the pines are green
-	for q: Array in woods: if q[1] != "pine": q[0].mesh = _wood(q[1], q[2], q[3], bare)
+func leaves(bare: bool) -> void: country.leaves(bare) ## in the cold months only the pines are green
 
 func _pick(a: Array, r: float) -> String:
 	var t := 0.0; for q: Array in a: t += q[1]
@@ -213,20 +186,8 @@ func _many(mesh: ArrayMesh, at: Array, mat: Material, shadow := false) -> MultiM
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = mat; mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi); return mm
 
 func out(p: Vector3) -> float: return maxf(absf(p.x) - land.x, maxf(p.z - land.z1, land.z0 - p.z))
-func _trees() -> void:
-	var n := noise; var rng := RandomNumberGenerator.new(); rng.seed = 7 + int(plan.meta.seed); mats.tree = _mat("tree"); woods.clear(); var spots := {}
-	for i in int(2400 * land.trees):
-		var a := rng.randf() * TAU; var r := 24.0 + pow(rng.randf(), 1.5) * 200.0; var p := Vector3(cos(a) * r, 0, sin(a) * r)
-		if out(p) < 5.0: continue # not on the ground people live on
-		if p.z > -6 and absf(p.x) < 13 + p.z * 0.25: continue # they cut the view clear
-		if land.has("curtain") and absf(p.z - line(p.x) - 4.0) < 16.0: continue # and along the Wall
-		if absf(p.x - road(p.z)) < 4.0: continue
-		if n.get_noise_2d(p.x * 0.9 + 40, p.z * 0.9) < 0.02 + (0.12 if r < 60 else 0.0): continue
-		p.y = hill(p.x, p.z) - 0.1; if p.y > 24: continue
-		var lv := 0 if r < 48.0 else 1 if r < 100.0 else 2; var kind := _pick(land.woods, rng.randf()); var id := [kind, rng.randi() % 2, [0.11, 0.2, 0.4][lv], int((a + 0.1) / TAU * 6.0) if lv < 2 else 0]
-		if not spots.has(id): spots[id] = []
-		spots[id].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU if kind != "thorn" else rng.randf_range(-0.4, 0.4)).scaled(Vector3.ONE * rng.randf_range(0.7, 1.25) * land.tall), p))
-	for id: Array in spots: var mm := _many(_wood(id[0], id[1], id[2], false), spots[id], mats.tree, not low and id[2] < 0.15); tree_mm.append(mm); woods.append([mm, id[0], id[1], id[2]])
+func _scrub() -> void:
+	var n := noise; var rng := RandomNumberGenerator.new(); rng.seed = 7 + int(plan.meta.seed)
 	# low growth and stones, thickest near by, where you can see them
 	var low_ := {}; var made := {}
 	for i in 700:
@@ -244,7 +205,7 @@ func _trees() -> void:
 			made[key] = sim.make_mesh(JSON.stringify({"name": "scrub", "voxel": 0.04 if rk else 0.06, "bounds": [[-1.6, -0.4, -1.6], [1.6, 2.0, 1.6]], "ramps": WOOD_RAMPS, "build": b}))
 		tree_mm.append(_many(made[key], low_[id], mats.tree, not low))
 
-func _grass() -> void:
+func _blade() -> ArrayMesh:
 	var rng := RandomNumberGenerator.new(); rng.seed = 3; var lo := Color(land.blade[0][0], land.blade[0][1], land.blade[0][2]); var hi := Color(land.blade[1][0], land.blade[1][1], land.blade[1][2]); var tip := Color(land.blade[2][0], land.blade[2][1], land.blade[2][2])
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var u := 0.022; var tall: float = land.blade_h
@@ -255,25 +216,23 @@ func _grass() -> void:
 			var k := floorf(pow(float(s) / h, 2.0) * h * 0.5); var p := o + Vector3(ln.x * k * u, s * u * tall, ln.y * k * u); var ax := Vector3(cos(turn), 0, sin(turn)) * u * (0.55 if s < h - 1 else 0.35)
 			var up := Vector3(0, u * tall, 0); var q := [p - ax, p + ax, p + ax + up, p - ax + up]
 			for i: int in [0, 1, 2, 0, 2, 3]: st.set_color(c); st.set_normal(Vector3.UP); st.add_vertex(q[i])
-	var mesh := st.commit(); var cells := {}; mats.grass = _mat("grass")
+	return st.commit()
+
+func _grass() -> void: ## on the made ground. Beyond it the country grows its own
+	var rng := RandomNumberGenerator.new(); rng.seed = 5; var mesh := country.blade; var cells := {}
 	for i in int((4200 if low else 15000) * (land.grass[1] - land.grass[0]) * (land.grass[3] - land.grass[2]) / 472.0):
 		var p := Vector3(rng.randf_range(land.grass[0], land.grass[1]), 0.4, rng.randf_range(land.grass[2], land.grass[3])); p.y -= pit(p.x, p.z); var g := sim.probe(ground, p)
 		if not g.begins_with("grass"): continue
 		var c := Vector2i(floori(p.x / 6.0), floori(p.z / 6.0))
 		if not cells.has(c): cells[c] = []
 		cells[c].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(1, rng.randf_range(0.6, 1.5), 1)), Vector3(p.x, 0.02 - pit(p.x, p.z), p.z)))
-	for i in int(16000 if low else 52000): # and on out over the country, thinning as it goes
-		var d := pow(rng.randf(), 1.8) * 36.0; var hx: float = land.x + d; var hz: float = (land.z1 - land.z0) * 0.5 + d; var mz: float = (land.z1 + land.z0) * 0.5; var al := rng.randf_range(-1, 1); var g_ := 1.0 if rng.randf() < 0.5 else -1.0
-		var p := Vector3(hx * g_, 0, mz + hz * al) if rng.randf() < hz / (hx + hz) else Vector3(hx * al, 0, mz + hz * g_); if noise.get_noise_2d(p.x * 2.3 + 11, p.z * 2.3) < -0.12 or absf(p.x - road(p.z)) < 1.2: continue
-		var c := Vector2i(1000 + floori(p.x / 14.0), floori(p.z / 14.0)); if not cells.has(c): cells[c] = []
-		var reed: bool = land.scrub[0][0] == "reed" and noise.get_noise_2d(p.x * 1.1 + 50, p.z * 1.1) > 0.22
-		cells[c].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(1.5, rng.randf_range(0.7, 1.7) * (2.2 if reed else 1.0), 1.5)), Vector3(p.x, hill(p.x, p.z) - 0.02, p.z)))
 	for c: Vector2i in cells:
 		var ts: Array = cells[c]; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = mesh; mm.instance_count = ts.size()
 		for i in ts.size(): mm.set_instance_transform(i, ts[i])
 		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.layers = 2; mi.material_override = mats.grass; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(mi); grass_mm.append(mm)
 
 func tick(delta: float, bright: float) -> void:
+	var cam := get_viewport().get_camera_3d(); if cam: country.look_from(cam.global_position)
 	var t := Time.get_ticks_msec() * 0.001
 	jump_t -= delta; var jump := jump_t < 0; if jump: jump_t = 0.083
 	var nearest := {}; var bd := 1e9; var eye := get_viewport().get_camera_3d()

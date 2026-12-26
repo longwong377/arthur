@@ -53,7 +53,7 @@ func thing_mat(cell: float) -> ShaderMaterial:
 func _add(id: int) -> void:
 	var o := sim.object(id)
 	if not o.alive: return
-	var v := View.new(); v.id = id; v.kind = o.kind; v.fighter = o.fighter; v.root = Node3D.new(); add_child(v.root); views[id] = v
+	var v := View.new(); v.id = id; v.kind = o.kind; v.fighter = o.fighter; v.root = Node3D.new(); add_child(v.root); views[id] = v; if v.kind == 4: v.root.transform = sim.xform(id)
 	if v.kind == 1:
 		v.mat = ShaderMaterial.new(); v.mat.shader = load("res://shaders/person.gdshader"); v.mat.set_shader_parameter("mask", v.mask); v.mat.set_shader_parameter("take_frost", 0.25)
 		if o.parent < 0:

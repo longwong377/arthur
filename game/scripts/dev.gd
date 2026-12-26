@@ -220,6 +220,14 @@ func run() -> void:
 			"walk": await main.walk_day() # down into the yard with the week's people
 			"taken": main.week.w.order("taken", [main.week.w.info().player, int(v)]) # taken:1  you are their prisoner, and speak their tongue
 			"held": var dy: DayWalk = main.day; print("   -- ms held ", dy.held, " eyes %.2f after %.1f grip %.2f set %s blade %s heard %s " % [dy.eyes, dy.hue, dy.grip, dy.set_, dy.blade, dy.heard], dy.words(), " at ", main.sim.man(main.hero.id).pos if main.hero.id >= 0 else null, " edge ", main.day._edge(main.sim.man(main.hero.id).pos) if main.hero.id >= 0 else 0.0, "; ", main.ui.hint.text)
+			"spy": # spy:village,x,y,z,tx,ty,tz  a free camera at a place in the country, measured from its middle
+				var sv := v.split(","); var sg: Dictionary = main.place.country.info.sites[sv[0]]; var so := Vector3(sg.x, main.place.hill(float(sg.x) + 9.0, float(sg.z) + 1.0), sg.z); main.tcam.global_position = so + Vector3(float(sv[1]), float(sv[2]), float(sv[3])); main.tcam.look_at(so + Vector3(float(sv[4]), float(sv[5]), float(sv[6]))); main.tcam.make_current(); main.set_process(false); main.moods.follow(main.tcam.global_position); main.place.country.look_from(main.tcam.global_position, true); main.view.sync(0); main.view.settle()
+			"hamlet": main.place.village(int(main.place.plan.meta.seed), str(main.place.plan.meta.kind)); await get_tree().process_frame
+			"site": # site:village  stand at a place in the country, or site:village,20,-5 beside it
+				var sa := v.split(","); var si: Dictionary = main.place.country.info.sites[sa[0]]; var sp := Vector3(float(si.x) + (float(sa[1]) if sa.size() > 1 else 0.0), 0, float(si.z) + (float(sa[2]) if sa.size() > 2 else 0.0)); sp.y = main.place.hill(sp.x, sp.z) + 0.1; main.sim.put_man(main.hero.id, sp); await get_tree().process_frame; print("   -- ms at ", v, " ", sp)
+			"stride": # stride:yaw,seconds  walk that way
+				var st_ := v.split_floats(","); var a0: Vector3 = main.sim.man(main.hero.id).pos; for q_ in int(st_[1] * 120.0): main.sim.intent(main.hero.id, {"move": Vector2(sin(deg_to_rad(st_[0])), cos(deg_to_rad(st_[0]))), "yaw": deg_to_rad(st_[0]), "sprint": true, "task": 1}); main.sim.step(1)
+				var a1: Vector3 = main.sim.man(main.hero.id).pos; print("   -- ms strode ", a0, " -> ", a1, " ground %.2f, down %s" % [main.place.hill(a1.x, a1.z), main.sim.man(main.hero.id).down])
 			"put": var pf := v.split_floats(","); main.sim.put_man(main.hero.id, Vector3(pf[0], main.sim.floor_at(Vector3(pf[0], 0.8, pf[1])) + 0.02, pf[1])) # put:x,z
 			"use": main.day.asked("use")
 			"spot": var sp: Vector3 = main.day.spots[v][0]; main.sim.put_man(main.hero.id, Vector3(sp.x, main.sim.floor_at(sp + Vector3.UP * 0.6) + 0.02, sp.z)) # spot:forge

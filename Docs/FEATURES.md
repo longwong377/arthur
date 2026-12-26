@@ -152,18 +152,18 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 |---|---|---|
 | Either side is a complete game | Partial | Either side of a duel |
 | Eight days to hold or destroy the fort, sunrise relief | Partial | Both sides, hour by hour, on the slate and on foot. On the ninth morning the column comes up the south road, seen from the yard or from the trees |
-| Seeded reason the fort is weak | Partial | On the slate, not yet acted out in the yard: four reasons; each shows in the stores, wounds, walls and grief |
-| Survivor or new arrival, for each side | Partial | On the slate, not yet acted out in the yard: the player's start, ties and kit differ |
+| Seeded reason the fort is weak | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: four reasons; each shows in the stores, wounds, walls and grief |
+| Survivor or new arrival, for each side | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: the player's start, ties and kit differ |
 | Starting rank: fighter, leader of eight, in command | Partial | Rules only, not in the game yet: all three, and second in command |
-| Nothing scheduled but the end; signs that can be misread | Partial | On the slate, not yet acted out in the yard: signs give weak odds only: see `PROGRESS.md`. The signs are words, not smoke or tracks you can see |
-| Sizes: Handful, Standard, Full garrison | Partial | On the slate, not yet acted out in the yard: all three run to an end. Only Standard is balanced |
-| Win and lose rules, holding one building counts, early fall plays on | Partial | On the slate, not yet acted out in the yard: as Section 3.4 has them. A fallen fort can still be retaken |
+| Nothing scheduled but the end; signs that can be misread | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: signs give weak odds only: see `PROGRESS.md`. The signs are words, not smoke or tracks you can see |
+| Sizes: Handful, Standard, Full garrison | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: all three run to an end. Only Standard is balanced |
+| Win and lose rules, holding one building counts, early fall plays on | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: as Section 3.4 has them. A fallen fort can still be retaken |
 | Epilogue: what became of everyone | Partial | On the slate: how each one ended and one thing they did. The time-lapse can be watched from there. Walking the ground afterwards is missing |
 | After day eight: leave, stay, or start again as a new arrival | Partial | All three work, with what is mended, who trains, and how long goes by. No free building in between, and no say in who is buried where |
 | The place goes on: four outcome paths | Partial | All four, tested over four eight days in a row. The burned fort can be walked to by day with one of your own, and its markers read. Dead from fights that were only reckoned do not lie there |
 | Fight your own legacy from the other side, as a separate save | Partial | Works from any finished week in the Chronicle, new or as somebody who was there. The old self fights by your habits (11.1) |
 | Meet your old self, never staged | Partial | They are there, with their body, gear, scars and memories. They fight by your habits |
-| Difficulty: Recruit, Soldier, Veteran, Last Man; separate combat, survival, horror; harder rules | Partial | On the slate, not yet acted out in the yard: the four levels change people, stores, walls and luck in the week as well as duels. No separate combat, survival and horror |
+| Difficulty: Recruit, Soldier, Veteran, Last Man; separate combat, survival, horror; harder rules | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: the four levels change people, stores, walls and luck in the week as well as duels. No separate combat, survival and horror |
 | Something new every hour | Not started | |
 | The first hour | Not started | |
 | Day of about 45 minutes: morning, day, dusk, night | Partial | Every hour of the day and night can be lived on foot, Romans in the fort and Britons at home, about 105 seconds each, and slept through |
@@ -171,7 +171,7 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 | Sleep through quiet hours, and be woken | Not started | |
 | Watch duty: post, partner, real sounds, decisions, costs, drowsiness, settling in, no relief, friend asleep | Partial | You can stand a watch, let the time drift, and be woken. No real sounds to judge, no partner's talk of its own, no drowsiness, no false alarms by day |
 | The rounds as your rank rises | Not started | |
-| Britons learn a fort by watching | Partial | On the slate, not yet acted out in the yard: scouts bring back beliefs that can be old or wrong |
+| Britons learn a fort by watching | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: scouts bring back beliefs that can be old or wrong |
 
 ## The two sides [5]
 
@@ -179,9 +179,9 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 |---|---|---|
 | Roman home and its buildings | Partial | One yard with gate, tower and wall walk to look at |
 | Briton home that can grow into a war town | Partial | One kind, from the seed: a hillfort with the clans' camp under it. Lived in by day, raided by Rome at night. It does not grow yet |
-| Romans follow orders; Britons follow people | Partial | On the slate, not yet acted out in the yard: clans have pledges, wants and rivals, and go home when their dead mount |
-| People, food, materials, morale, visible in the world | Partial | On the slate, not yet acted out in the yard: counted from real people and real stores |
-| Ranks, rising, refusing, falling, inheriting | Partial | On the slate, not yet acted out in the yard: empty places are filled by whom people follow. Refusing an order is missing |
+| Romans follow orders; Britons follow people | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: clans have pledges, wants and rivals, and go home when their dead mount |
+| People, food, materials, morale, visible in the world | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: counted from real people and real stores |
+| Ranks, rising, refusing, falling, inheriting | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: empty places are filled by whom people follow. Refusing an order is missing |
 | Enemy speaks a foreign language you can learn; period languages option | Not started | |
 | The same care for home life on both sides | Not started | |
 
@@ -189,20 +189,20 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 
 | Feature | Status | Notes |
 |---|---|---|
-| Six ways in and their answers: over, through, under, inside, hunger, nerve | Partial | On the slate, not yet acted out in the yard: all six, settled by the quick fight model |
+| Six ways in and their answers: over, through, under, inside, hunger, nerve | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: all six, settled by the quick fight model |
 | Five or more workable approaches to every goal | Not started | |
-| Attack play: gather, scout, plan, prepare, surround, soften, assault, adapt | Partial | On the slate, not yet acted out in the yard: as a commander's choices, not as things done by hand |
+| Attack play: gather, scout, plan, prepare, surround, soften, assault, adapt | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: as a commander's choices, not as things done by hand |
 | The war table by the fire, showing only what is known | Partial | It stands by the fire. It cannot be used, and shows the whole fort whether it was scouted or not |
-| Seven kinds of clans, with wants and rivalries | Partial | On the slate, not yet acted out in the yard: made from the seed |
-| Defence play: read signs, plan, build, strike out, hold, fall back and retake | Partial | On the slate, not yet acted out in the yard: as a commander's choices |
+| Seven kinds of clans, with wants and rivalries | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: made from the seed |
+| Defence play: read signs, plan, build, strike out, hold, fall back and retake | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: as a commander's choices |
 | The headquarters table | Not started | |
-| Orders: shout and point, hold for more, signals, standing orders, trusted leaders, see why it failed | Partial | On the slate, not yet acted out in the yard: standing orders and trusted leaders only |
+| Orders: shout and point, hold for more, signals, standing orders, trusted leaders, see why it failed | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: standing orders and trusted leaders only |
 | Signals the enemy can learn, copy, silence | Not started | |
 | Design your own engines from ordinary parts | Not started | |
-| Bolt-throwers and stone-throwers, crews, capture | Partial | On the slate, not yet acted out in the yard: built, repaired and counted in the quick fight |
-| Digging, tunnels, counter-mining, water bowl, cave-ins, smoke, flood | Partial | On the slate, not yet acted out in the yard: a tunnel and listening bowls exist as work and in the quick fight. Nothing is dug |
+| Bolt-throwers and stone-throwers, crews, capture | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: built, repaired and counted in the quick fight |
+| Digging, tunnels, counter-mining, water bowl, cave-ins, smoke, flood | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: a tunnel and listening bowls exist as work and in the quick fight. Nothing is dug |
 | Land as a weapon: eight kinds of ground | Not started | |
-| Commanders who know, plan, learn, and can be fooled, taken, killed | Partial | On the slate, not yet acted out in the yard: one system for both sides. They are blind to what nobody told them, and answer a repeated trick |
+| Commanders who know, plan, learn, and can be fooled, taken, killed | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: one system for both sides. They are blind to what nobody told them, and answer a repeated trick |
 | The eleven nights people talk about, only when true | Not started | |
 | Ambush to major assault sizes | Partial | 22 to 60 on their feet by the machine, 90 if asked for; the rest come as those fall. 120 runs here at 8.8 ms a step |
 | Great battles: hundreds, growing to thousands | Not started | |
@@ -226,18 +226,18 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 | Salvage the fort to save it | Partial | In the night: timber somebody raised can be taken down again. In the week's rules: buildings are stripped for timber and stay stripped. The two are not joined yet |
 | Go big between runs | Not started | |
 | The enemy studies your work | Not started | |
-| Jobs, priorities, shifts, areas, standing orders, house rules | Partial | On the slate, not yet acted out in the yard: all of them can be given there and take effect |
-| Authority by rank | Partial | On the slate, not yet acted out in the yard: every order is allowed or refused by rank, with the reason |
+| Jobs, priorities, shifts, areas, standing orders, house rules | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: all of them can be given there and take effect |
+| Authority by rank | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: every order is allowed or refused by rank, with the reason |
 | The command view, slowing or pausing alone | Partial | A slate over the living fort. The Britons' home is seen from above too |
-| Hand off what bores you | Partial | On the slate, not yet acted out in the yard: jobs, building, food, the night, justice |
-| Making things: eight chains, workshops, visible quality | Partial | On the slate, not yet acted out in the yard: goods are made from goods by people with skill. Quality is not kept for each object |
-| Hunger, thirst, cold, wet, sleep | Partial | On the slate, not yet acted out in the yard: for everyone. Real starvation is rare in eight days |
-| Food: hunt, fish, forage, trade, steal, stretch, poison | Partial | On the slate, not yet acted out in the yard: hunt, forage, trade, steal, stretch. No poison |
-| Room warmth, damp, smoke, draft | Partial | On the slate, not yet acted out in the yard: each room has its own heat, damp, smoke and filth |
-| Filth, sickness, isolation | Partial | On the slate, not yet acted out in the yard: four illnesses that spread by contact |
+| Hand off what bores you | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: jobs, building, food, the night, justice |
+| Making things: eight chains, workshops, visible quality | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: goods are made from goods by people with skill. Quality is not kept for each object |
+| Hunger, thirst, cold, wet, sleep | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: for everyone. Real starvation is rare in eight days |
+| Food: hunt, fish, forage, trade, steal, stretch, poison | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: hunt, forage, trade, steal, stretch. No poison |
+| Room warmth, damp, smoke, draft | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: each room has its own heat, damp, smoke and filth |
+| Filth, sickness, isolation | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: four illnesses that spread by contact |
 | Wounds treated part by part | Not started | Wounds are already tracked by body part |
 | Survive alone outside | Not started | |
-| Six strategies for each side, none always best | Partial | On the slate, not yet acted out in the yard: twelve. The best single one won 55% over 40 worlds |
+| Six strategies for each side, none always best | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: twelve. The best single one won 55% over 40 worlds |
 | The place remembers burns, patches, stains | Partial | From one fight to the next and through a saved week. The week's own building does not show yet |
 | Name places; trophies, graves, banners, heads | Partial | Graves only |
 | A place you'd miss; people move with the place | Not started | |
@@ -249,37 +249,37 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 
 | Feature | Status | Notes |
 |---|---|---|
-| Everyone a named person with ties, debts, fears, memories | Partial | On the slate, not yet acted out in the yard: in the week everyone has a name, past, ties, debts, fears and memories. In the duel, names only |
-| Your own small group, met gradually | Partial | On the slate, not yet acted out in the yard: squads and bands exist. Meeting them gradually does not |
-| Leaders on both sides; killing one changes the battle | Partial | On the slate, not yet acted out in the yard: the plan changes with the new leader |
-| Body, skill, mind, bond and belief traits | Partial | On the slate, not yet acted out in the yard: from data |
-| Twelve skills that improve and show | Partial | On the slate, not yet acted out in the yard: used in all work and fighting |
-| Learning to fight together: cues, trust, loss | Partial | On the slate, not yet acted out in the yard: practised pairs, kept per pair, and used by the quick fight |
-| Moods, breaking in character, marks scratched on walls | Partial | On the slate, not yet acted out in the yard: moods and breakdowns. No marks on walls |
+| Everyone a named person with ties, debts, fears, memories | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: in the week everyone has a name, past, ties, debts, fears and memories. In the duel, names only |
+| Your own small group, met gradually | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: squads and bands exist. Meeting them gradually does not |
+| Leaders on both sides; killing one changes the battle | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: the plan changes with the new leader |
+| Body, skill, mind, bond and belief traits | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: from data |
+| Twelve skills that improve and show | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: used in all work and fighting |
+| Learning to fight together: cues, trust, loss | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: practised pairs, kept per pair, and used by the quick fight |
+| Moods, breaking in character, marks scratched on walls | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: moods and breakdowns. No marks on walls |
 | Create yourself, man or woman, either side | Not started | One woman and three men modelled, all adults |
 | Create and name your people; recorded names and nicknames | Not started | |
 | Paint, engrave, sew, dye, mix gear, carve masks | Not started | |
 | Design banners, shields, colours, paint, horn calls, passwords | Not started | |
 | Lay out and name every building, wall, grave | Not started | |
-| Edit the world: seed, land, season, fort, clans, supplies, people, storyteller, difficulty | Partial | On the slate, not yet acted out in the yard: seed, size, level, season, fort kind, storyteller and reason can be set. Not people or clans by hand |
+| Edit the world: seed, land, season, fort, clans, supplies, people, storyteller, difficulty | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: seed, size, level, season, fort kind, storyteller and reason can be set. Not people or clans by hand |
 | A dog to raise and train, with a death switch; horses with tempers | Not started | |
-| Love with any adult who could love you back, both sides, marriage, closed door | Partial | On the slate, not yet acted out in the yard: it happens between people, both sides, never while held captive. The player cannot court anyone yet |
-| Losing them: habits, slow dying, absence, grief, burial, letters | Partial | On the slate, not yet acted out in the yard: grief, burial and unburied dead. No letters, no scenes |
-| Down, not dead; carry on as one of your own | Partial | On the slate, not yet acted out in the yard: carry on as one of your own, with rank |
+| Love with any adult who could love you back, both sides, marriage, closed door | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: it happens between people, both sides, never while held captive. The player cannot court anyone yet |
+| Losing them: habits, slow dying, absence, grief, burial, letters | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: grief, burial and unburied dead. No letters, no scenes |
+| Down, not dead; carry on as one of your own | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: carry on as one of your own, with rank |
 | Protected hero and One Life options | Not started | |
 | Captives: rope, carry, march, question, trade, recruit, free; be taken and escape | Partial | Holding others is on the slate only: taken, questioned, put to work, exchanged, recruited, freed, killed, escape. Taken yourself, you walk their camp or fort on foot: watched, put to work, listening, stealing a knife, slipping away or being dragged back. No use as bait, no friend among the guards, and taking others is not by hand |
-| Executions from every side of them | Partial | On the slate, not yet acted out in the yard: ordered, refused or commuted, by a named hand. Kneeling yourself is missing |
-| Civilians: villages, the crowd at the gate, refugees, what they remember | Partial | On the slate, not yet acted out in the yard: a village that remembers, refugees, raids |
+| Executions from every side of them | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: ordered, refused or commuted, by a named hand. Kneeling yourself is missing |
+| Civilians: villages, the crowd at the gate, refugees, what they remember | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: a village that remembers, refugees, raids |
 
 ## The world [14]
 
 | Feature | Status | Notes |
 |---|---|---|
-| Seeds that make a whole shareable world | Partial | Fort, land, home, people and clans come from one seed. No village or valley yet |
+| Seeds that make a whole shareable world | Partial | Fort, land, home, people and clans come from one seed. The country and the village come from it too |
 | Eight forts, eight Briton homes, eight lands | Partial | Three forts and one Briton home |
 | Places that look composed by hand | Partial | One hand-made yard |
-| Hundreds of seeds tested automatically | Partial | On the slate, not yet acted out in the yard: several hundred whole weeks: see `PROGRESS.md` |
-| Seamless region of 3 to 4 km | Not started | Distant hills are scenery |
+| Hundreds of seeds tested automatically | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: several hundred whole weeks: see `PROGRESS.md` |
+| Seamless region of 3 to 4 km | Partial | One country of 3.6 km from the seed: hills, river, woods, fields, roads, sites for the village, the home, the war camp and a dead fort. It can be walked on. No way out of the gate in a week yet; the home, camp and dead fort are not standing on their sites yet |
 | Weather that matters: rain, mist, wind, frost, snow | Partial | Rain, mist, frost and wind are seen and heard. They do not change the rules yet, except that wet countries have standing water |
 | Any season; storms, aurora, eclipses | Partial | Four skies |
 | Animals living by their own needs | Not started | |
@@ -287,9 +287,9 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 | Physical work: felling, forging | Not started | |
 | Honest matter: freeze, rot, rust, char | Not started | |
 | The reality test on any object | Partial | Things can be hit, cut, pushed and broken |
-| Thirteen simulations touching each other | Partial | On the slate, not yet acted out in the yard: in the week: bodies, minds, ties, skills, pairs, goods, rooms, fire, weather, trade, information, command. Structures and animals are thin |
-| Explain any outcome step by step | Partial | On the slate, not yet acted out in the yard: every line of the week's log leads back to its causes |
-| Reasons to leave the walls: ten for each side | Partial | On the slate, not yet acted out in the yard: found goods, dead forts, tombs, patrols and raids, as text and stores |
+| Thirteen simulations touching each other | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: in the week: bodies, minds, ties, skills, pairs, goods, rooms, fire, weather, trade, information, command. Structures and animals are thin |
+| Explain any outcome step by step | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: every line of the week's log leads back to its causes |
+| Reasons to leave the walls: ten for each side | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: found goods, dead forts, tombs, patrols and raids, as text and stores |
 | Dead forts, tombs, circles, caves, wrecks, mines, wolf country, old battlefields | Not started | |
 | The wider empire, tribes, travellers, religion, teases | Not started | |
 | The Chronicle | Partial | Every finished eight days is kept, can be read again and gone on from. Nothing carries to another world yet |
@@ -298,12 +298,12 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 
 | Feature | Status | Notes |
 |---|---|---|
-| Luck, weather, trouble, good news; never plans, never spawns from nowhere | Partial | On the slate, not yet acted out in the yard: people do make the plans; strangers arrive only by story |
-| Four tempers: Rising, Cruel, Wild, Gentle | Partial | On the slate, not yet acted out in the yard: all four run |
+| Luck, weather, trouble, good news; never plans, never spawns from nowhere | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: people do make the plans; strangers arrive only by story |
+| Four tempers: Rising, Cruel, Wild, Gentle | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: all four run |
 | 200 small, 80 medium, 25 large events, rarely repeating | Partial | In the game through the slate: 299 small, 100 medium, 27 large, and 47 that follow from another. One side alone can meet 166 small, 79 medium and 19 large as Romans, and 199, 77 and 18 as Britons |
-| Events collide and depend on people | Partial | On the slate, not yet acted out in the yard: casts are chosen from real people by who they are |
-| Longer mysteries with human answers | Partial | On the slate, not yet acted out in the yard: a few chains, such as the body under the floor and the masked rider |
-| Everything remembered | Partial | On the slate, not yet acted out in the yard: memories, gossip and causes are kept |
+| Events collide and depend on people | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: casts are chosen from real people by who they are |
+| Longer mysteries with human answers | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: a few chains, such as the body under the floor and the masked rider |
+| Everything remembered | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: memories, gossip and causes are kept |
 
 ## Ways to play [16]
 

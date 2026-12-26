@@ -196,6 +196,7 @@ struct Gen {
   }
 };
 #include "home.inl"
+#include "village.inl"
 } // namespace
-std::string makeSite(uint32_t seed, const std::string &kind) { if (kind.substr(0, 4) == "home") { static const bool say = getenv("DBG"); for (int go = 0; go < 200; ++go) { Home h; std::string r = h.make(seed, kind.size() > 5 ? kind.substr(5) : "", go); if (!r.empty()) return r; if (say) printf("  seed %u, lay-out %d: %s\n", seed, go, h.fault.c_str()); } return "{}"; } for (int go = 0;; ++go) { Gen g; std::string r = g.make(seed, kind, go); if (!r.empty()) return r; } }
+std::string makeSite(uint32_t seed, const std::string &kind) { if (kind.substr(0, 7) == "village") { for (int go = 0; go < 50; ++go) { Village v; std::string r = v.make(seed, kind.size() > 8 ? kind.substr(8) : "", go); if (!r.empty()) return r; } return "{}"; } if (kind.substr(0, 4) == "home") { static const bool say = getenv("DBG"); for (int go = 0; go < 200; ++go) { Home h; std::string r = h.make(seed, kind.size() > 5 ? kind.substr(5) : "", go); if (!r.empty()) return r; if (say) printf("  seed %u, lay-out %d: %s\n", seed, go, h.fault.c_str()); } return "{}"; } for (int go = 0;; ++go) { Gen g; std::string r = g.make(seed, kind, go); if (!r.empty()) return r; } }
 } // namespace lamp

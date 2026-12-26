@@ -65,7 +65,7 @@ func apply(k: String, place: Place) -> void:
 	if place and place.mats.has("river"): # by day the mirror of the sky does this; at night that is too faint for the eye to find the water
 		var dim := clampf(1.0 - float(m.sky_gain) * 2.0, 0.0, 1.0); var rv: ShaderMaterial = place.mats.river; rv.set_shader_parameter("sky_", air * 3.0 * dim); rv.set_shader_parameter("lamp_", (l / e) * sun.light_energy * 0.8 * dim); rv.set_shader_parameter("lamp_dir", sun.basis.z)
 	if place:
-		place.leaves(m.get("bare", false)); place.mats.tree.set_shader_parameter("tint", Vector3(m.tree[0], m.tree[1], m.tree[2])); place.sim.set_wind(Vector3(m.gust[0], 0, m.gust[1]) * 1.5)
+		place.leaves(m.get("bare", false)); place.mats.tree.set_shader_parameter("tint", Vector3(m.tree[0], m.tree[1], m.tree[2])); place.country.tint(Vector3(m.tree[0], m.tree[1], m.tree[2])); place.sim.set_wind(Vector3(m.gust[0], 0, m.gust[1]) * 1.5)
 
 var haze := Color.WHITE
 func refog() -> void: ## near air: real volume where the machine can, layered distance fog everywhere

@@ -56,7 +56,7 @@ func _ready() -> void:
 	_new_site()
 	moods = Moods.new(low); add_child(moods); view = WorldView.new(sim); add_child(view)
 	hero = Hero.new(sim); add_child(hero); hero.asked.connect(_asked); build = Builder.new(sim, hero); lessons = Lessons.new(hero, sim); add_child(build); add_child(sfx); add_child(ui); ui.picked.connect(_picked)
-	tcam.fov = 46; tcam.near = 0.06; tcam.far = 700; add_child(tcam); var q: MeshInstance3D = hero.cam.get_child(0).duplicate(); tcam.add_child(q)
+	tcam.fov = 46; tcam.near = 0.08; tcam.far = 3600; add_child(tcam); var q: MeshInstance3D = hero.cam.get_child(0).duplicate(); tcam.add_child(q)
 	look.changed.connect(func() -> void: place.quality(look.q))
 	look.wear(hero.cam); look.wear(tcam); tcam.make_current(); set_mood(mood); picture(); view.settle(); go_title()
 	if OS.get_environment("DEV") != "": dev = load("res://scripts/dev.gd").new(); dev.main = self; add_child(dev)
@@ -67,7 +67,7 @@ func _new_site(kind := "") -> void: ## a seed is a whole place: the ground, the 
 func _raise(home := false) -> void: ## a fresh place in a fresh world. home: the ground the Britons live on, from the same seed
 	if week: week.turn_to(home)
 	if place.text != "": sim.reset(); view.wipe(); remove_child(place); place.queue_free(); place = Place.new(); sim.load_materials(Assets.text("data/materials.json"))
-	add_child(place); place.build(sim, week.home_seed() if home else site.seed, week.home_kind() if home else site.kind, low); worn = false; men.clear(); if hero: hero.id = -1 # nobody from the old world is in this one
+	add_child(place); place.build(sim, week.home_seed() if home else site.seed, week.home_kind() if home else site.kind, low, {"seed": site.seed, "kind": site.kind, "home_seed": week.home_seed(), "home_kind": week.home_kind().trim_prefix("home:")} if week else {}); worn = false; men.clear(); if hero: hero.id = -1 # nobody from the old world is in this one
 
 func picture() -> void: ## quality and film settings reach everything from here
 	look.apply(look.pick(), moods, get_viewport()); place.quality(look.q); view.detail(look.q.get("near", 1.0)); moods.apply(mood, place); RenderingServer.global_shader_parameter_set("bands", Settings.data.bands); place.reflect()
