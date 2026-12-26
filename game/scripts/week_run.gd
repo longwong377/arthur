@@ -172,10 +172,7 @@ func from_night(sim: LampWorld, ns: Dictionary, ground: Place = null) -> Diction
 		if String(m.cause) == "ran": x.what = (0 if ns.raid.done else 4) if ns.has("raid") else 5 if int(m.side) == 0 else 4 # ours hide till morning, theirs go home
 		elif m.dead: x.what = 2; x.how = String(m.cause)
 		else:
-			var parts := [[3, 0], [4, 4], [7, 5], [6, 6], [9, 7], [10, 8], [13, 9]]; var fn: PackedFloat32Array = m.func
-			for p: Array in parts: if p[0] < fn.size() and fn[p[0]] < 0.75: x.hurts.append({"part": p[1], "kind": 0, "deep": clampf(1.0 - fn[p[0]], 0.1, 0.8)})
-			if m.blood < 0.8 and x.hurts.is_empty(): x.hurts.append({"part": 2, "kind": 0, "deep": clampf(1.0 - m.blood, 0.1, 0.7)})
-			if m.lame or not x.hurts.is_empty(): x.what = 1
+			_hurts(m, x)
 		by[id] = x
 	var seen := {}; for i: int in name_id: seen[int(name_id[i])] = true
 	var called := {}; for n: String in here: called[here[n]] = true
@@ -194,6 +191,34 @@ func from_night(sim: LampWorld, ns: Dictionary, ground: Place = null) -> Diction
 	_stood(sim, o, ids)
 	o.held = held; o.beats = [{"m": int(float(ns.t) / 4.0), "w": 4, "who": -1, "say": String(ns.why)}]
 	return o
+
+func _hurts(m: Dictionary, x: Dictionary) -> void: ## what a body has been through, in the week's words
+	var parts := [[3, 0], [4, 4], [7, 5], [6, 6], [9, 7], [10, 8], [13, 9]]; var fn: PackedFloat32Array = m.func
+	for p: Array in parts: if p[0] < fn.size() and fn[p[0]] < 0.75: x.hurts.append({"part": p[1], "kind": 0, "deep": clampf(1.0 - fn[p[0]], 0.1, 0.8)})
+	if m.blood < 0.8 and x.hurts.is_empty(): x.hurts.append({"part": 2, "kind": 0, "deep": clampf(1.0 - m.blood, 0.1, 0.7)})
+	if m.lame or not x.hurts.is_empty(): x.what = 1
+
+func from_open(sim: LampWorld, ns: Dictionary) -> Dictionary: ## a fight in the open, among people who were there already: everybody's fate is what became of the body you saw
+	var o: Dictionary = JSON.parse_string(w.quick()); var q := {}; for x: Dictionary in o.fates: q[int(x.id)] = x
+	var body := {}; var id_of := {}; var there := 0; for i: int in sim.men(): var m := sim.man(i); if here.has(m.name): body[int(here[m.name])] = m; id_of[i] = int(here[m.name])
+	var op: Dictionary = ns.open; var led := {}; for l: Array in op.led: led[id_of.get(int(l[0]), -1)] = id_of.get(int(l[1]), -1)
+	var att := int(fight.attacker); var held_ := int(ns.result) == 1; var by := {}; var minute := int(float(ns.t) / 4.0)
+	for m: Dictionary in fight.men: if int(m.side) == 1 and body.has(int(m.id)): var b: Dictionary = body[int(m.id)]; if not b.dead and not b.lame and b.cause != "ran": there += 1
+	for m: Dictionary in fight.men:
+		var id := int(m.id); var x: Dictionary = {"id": id, "what": 0, "by": -1, "zone": 1, "minute": minute, "how": "", "hurts": [], "killed": [], "spent": 0.5}; by[id] = x
+		if not body.has(id): if op.left and q.has(id): by[id] = q[id]
+		if not body.has(id): continue
+		var b: Dictionary = body[id]; x.by = id_of.get(int(b.killer), -1); var ran := String(b.cause) == "ran"
+		if led.has(id) and not b.dead or led.has(id) and ran: x.what = 3; x.by = led[id]; x.how = "led away with a rope on"; continue
+		if b.dead and not ran: x.what = 2; x.how = String(b.cause); continue
+		_hurts(b, x)
+		if ran: x.what = 5 if m.get("civil", false) and int(m.side) == 0 else 4 if (int(m.side) == 0 or held_) else x.what
+		elif b.lame and (held_ and int(m.side) == 1 or not held_ and there > 0 and int(m.side) == 0 and not m.get("civil", false)): x.what = 3 # left lying, among the others
+	for i: int in id_of: var k: int = id_of.get(int(sim.man(i).killer), -1); if sim.man(i).dead and String(sim.man(i).cause) != "ran" and by.has(k): by[k].killed.append(id_of[i])
+	o.fates = by.values(); o.alarm = true; o.took = held_ == (att == 0); o.done = o.took; o.end = "taken" if o.took else "beaten off"; o.held = [att, att if o.took else 1 - att]; o.beats = [{"m": minute, "w": 3, "who": -1, "say": String(ns.why)}]; o.broke = []
+	if String(fight.get("trick", "")) == "sack": var n: int = fight.men.filter(func(m: Dictionary) -> bool: return int(m.side) == 1).size(); o.broke.append({"place": -1, "by": -1, "minute": minute, "what": "sack", "much": 0.6 if op.left and not held_ else clampf(0.9 * float(op.laden) / maxf(1.0, n * 0.6), 0.0, 0.9)})
+	return o
+func finish_open(sim: LampWorld, ns: Dictionary) -> String: noted(sim); var r := w.settle(JSON.stringify(from_open(sim, ns))); fight = {}; return r
 
 func _came_for(o: Dictionary, r: Dictionary) -> void: ## what they did to the camp is what you saw them do
 	var rush: bool = not fight.get("raid", false); o.done = r.done; o.took = r.done and rush; o.end = "taken" if o.took else "it was done" if r.done else "beaten off"; o.broke = []; o.held = []

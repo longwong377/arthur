@@ -435,3 +435,15 @@ Section 9: "Muscles drive a physical skeleton that balances, stumbles, braces, a
 - **Their camp** cannot be walked up to unseen in the open: smoke at 190 m, whistles at 120 m, taken at 70 m. *Own idea*, standing in until the camp stands on its site and can be crept up on (12.2, 13.8).
 - Work out there (wood, timber, roots, hunting, scouting, fishing, talking, trading) starts with F at its own place. Hands move at it, but no tree falls yet (14.3).
 - Nobody can run for ever: when breath is gone a sprint becomes a walk until about a third is back (8.4 "Exhaustion slows swings, ruins balance"). Before this, breath went far below nothing and the runner fell over and over.
+
+## It breaks out round you (sections 6.9, 13.10, 14.5, 14.4)
+
+- "When an attack starts they run, hide, freeze, fight, loot, or go back for someone. They get in the way of your swing and your arrows." "Spare them, free them, rob them, take them, or kill them." "A village you protected warns you." (13.10) "It's real, not a mission board." (14.5) "They know only what they saw or were told." (11.1)
+- **No other ground and no dark moment.** A raid on the village, or two parties meeting in the same wood, starts where you stand, among the bodies that are there already (`Night::breakOut`, `native/sim/open.inl`). When it is over the same day goes on over the same ground (`settleDown`), with the dead where they fell.
+- The Britons walk in from the side of their camp, if that way is dry. Nobody knows until somebody sees them. By day people see about twice as far as at night.
+- Soldiers who were at other work have their swords on. They go for somebody close, wait for enough company, and take the four orders.
+- The villagers, one by one: run for the fort, hide in a house, stand frozen and then run, or fight for their own door. Most raiders walk past them. One in five hard men does not.
+- Raiders fight whoever stands up to them, then empty the houses, and some of them lead people off with a rope on. Kill the one who holds the rope, or put him down, and that person is free.
+- What the week is told is what the bodies did (`from_open`): who died and by whom, who was led off, how much was carried out. The share of the food that goes is the share of them who got away with their arms full. *Own idea:* the village thinks better of you by a quarter when you drive them off.
+- Walk about 100 m away with nobody near you and you are out of it. It goes on behind you, and the week reckons the rest.
+- Fire: a raid that is only reckoned may burn a house. One you stand in does not, because nobody there lights one yet.

@@ -195,7 +195,18 @@ func _watch(delta: float) -> void: ## everything the night tells us, once a fram
 func _watch_raid(r: Dictionary) -> void:
 	if r.done and not told.has("done"): told.done = 1; if side == "roman": ui.say("It is done. Get back %s." % ("over the bank" if r.back else "to the trees"), 4.0)
 
+func brawl(how: Dictionary, foes: Array, say: String) -> void: ## it has broken out round you, by day or by night, on the ground you stand on (6.9, 14.5)
+	night = true; side = "roman"; told = {"lamp": 1}; over_t = -1; heir = -1; gone_t = 0; guests = {}; hero.calm = false; hero.hush()
+	sim.night_break(how, {"roster": Assets.text("data/fighters.json"), "guests": JSON.stringify(foes)}); ns = sim.night_state(); view.sync(0); week.remember(sim); sfx.ui("horn_north", -18); ui.say(say + "\n1 with me   2 at them   3 hold   4 fall back      F use", 7.0)
+func _end_brawl() -> void: ## and the day goes on, for whoever is left in it
+	var me: int = week.w.info().player; var mine: bool = hero.id >= 0 and day.man.get(me, -1) == hero.id and not sim.man(hero.id).dead and not sim.man(hero.id).lame; var why: String = ns.why; night = false; over_t = -1; ui.prompt.text = ""
+	var bad := week.finish_open(sim, ns); if bad != "": ui.say(bad, 5.0); week.w.settle_fast()
+	sim.night_settle(); ns = {}; heir = -1
+	if mine and not day.lost(): sim.night_take(hero.id); hero.calm = true; hero.active = true; day.after(why); return
+	tell = why; await command_view()
+
 func _end_night() -> void:
+	if day: _end_brawl(); return
 	if ns.has("raid"): _end_raid(); return
 	state = OVER; hero.active = false; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; var won: bool = (ns.result == 1) == (side == "roman"); var r: int = 0 if side == "roman" else 1; ui.prompt.text = ""
 	if ns.result == 1 and ns.t > ns.length: ui.dark.modulate.a = 1.0; set_mood("frost_dawn")
@@ -542,7 +553,7 @@ func describe(e: Array) -> String:
 	return ""
 
 func _referee(delta: float) -> void:
-	if day or ruin: return
+	if day and not night or ruin: return
 	if night:
 		if over_t >= 0 and state == FIGHT:
 			over_t += delta; if over_t > 3.0: _end_night()

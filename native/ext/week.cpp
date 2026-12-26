@@ -21,6 +21,7 @@ Variant LampWeek::read(const String &what, int side, int n) { if (!w) return Var
   if (r.empty()) return Variant(); if (r[0] != '{' && r[0] != '[') return U(r); return V(lamp::Json::parse(r)); }
 String LampWeek::order(const String &what, const Array &a) { if (!w) return "there is no week"; std::string k = S(what); auto i = [&](int n, int d = -1) { return n < a.size() ? (int)a[n] : d; }; auto s = [&](int n) { return n < a.size() ? S(String(a[n])) : std::string(); }; int me = i(0); auto who = [&](int p) { return p >= 0 && p < (int)w->men.size(); };
   if (me >= (int)w->men.size()) return "nobody by that number"; if ((k == "setJob" || k == "setShift" || k == "post" || k == "appoint" || k == "sendAway" || k == "carryOn") && !who(k == "carryOn" ? i(0) : i(1))) return "nobody by that number"; std::string r = "no such order";
+  if (k == "planNow") { return U(w->planNow(s(0))); } // for tests: the enemy does this in the coming hour
   if (k == "onFoot") { w->ownEyes = i(0) != 0; return ""; }
   if (k == "feet") { w->feet = a.size() > 1 ? w->L.place(s(1)) : -1; return ""; }
   if (k == "join") { w->join(me); return ""; }

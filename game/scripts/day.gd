@@ -53,6 +53,7 @@ var blade := false
 var slain := {}
 var heard: Array = [] ## what you have overheard: worth something if you get home with it
 var heard_at := -1
+var carry := {} ## body -> person: they cannot walk, and somebody fetches them when you have gone on
 var after_t := 0.0
 var folk := {} ## the villagers: person -> what the week says of them (13.10)
 var foot := "" ## the place in the country you are standing at, by the week's own name
@@ -156,7 +157,7 @@ func start() -> bool: ## the place as it is this hour, with everyone at their wo
 	l = l.filter(func(x: Dictionary) -> bool: return int(x.id) == me) + l.filter(func(x: Dictionary) -> bool: return int(x.id) != me)
 	home = main.place.plan.meta.has("home"); if home: _camp()
 	else: _ground()
-	man.clear(); who.clear(); roll.clear(); was.clear(); their.clear(); week.here = {}; var gl: Array = [[], []]; eyes = 0.0; hue = 0.0; set_ = false; blade = false; grip = 0.0; slain.clear()
+	man.clear(); who.clear(); roll.clear(); was.clear(); their.clear(); carry.clear(); week.here = {}; var gl: Array = [[], []]; eyes = 0.0; hue = 0.0; set_ = false; blade = false; grip = 0.0; slain.clear()
 	for m: Dictionary in l:
 		m = m.duplicate(); var n: String = m.name; while week.here.has(n): n += " the younger"
 		m.name = n; week.here[n] = int(m.id); if week.looks.has(str(int(m.id))): m.who = week.looks[str(int(m.id))]
@@ -197,7 +198,7 @@ func _placing(first := false) -> void:
 	var mine := me(); var order_ := known.keys(); order_.sort_custom(func(a: int, b: int) -> bool: return a == mine or (b != mine and a < b))
 	if home: order_ = _present(order_)
 	for id: int in order_:
-		if not roll.has(id): continue
+		if not roll.has(id) or man.has(id) and carry.has(man[id]): continue
 		var p: Dictionary = known[id]; var e := _errand(p); var key := "%s %s %s" % [p.placeId, p.job, e.has("out")]
 		if man.has(id) and id != mine and not home and not held and seen_at.x < 1e8 and _far(sim.man(man[id]).pos, NEAR + 40.0): sim.day_drop(man[id]); who.erase(man[id]); man.erase(id); was.erase(id)
 		if man.has(id) and was.has(id) and was[id].key == key: continue
@@ -300,6 +301,9 @@ func tick(d: float) -> void:
 	for id: int in man.keys():
 		var o: Dictionary = sim.day_of(man[id]); if o.get("there", false) and was.get(id, {}).get("leave", 0): sim.day_drop(man[id]); o.gone = true
 		if o.get("gone", false): who.erase(man[id]); man.erase(id)
+	for b: int in carry.keys():
+		if not sim.man(b).dead and seen_at.x < 1e8 and _far(sim.man(b).pos, 26.0 if sim.man(b).lame else 90.0): sim.day_drop(b)
+		if sim.man(b).dead or sim.day_of(b).get("gone", false): var c: int = carry[b]; carry.erase(b); who.erase(b); if man.get(c, -1) == b: man.erase(c); was.erase(c)
 	if held and not away: _watched(d); if not on: return
 	if not held and not away and not home: _outside(d); if not on: return
 	if not bell.is_empty(): # the week stands still until it is known whether you come
@@ -325,8 +329,42 @@ func hour() -> void: ## one hour of the week
 
 func _alarm() -> void: ## a fight. Here, it is yours; far off, you hear how it went
 	if OS.has_environment("DBG"): var q: Dictionary = week.w.due(); print("   -- ms ALARM ", q.what, " met ", q.get("met"), " att ", q.attacker, " flesh ", week.in_flesh(q), " me in it ", q.men.filter(func(m: Dictionary) -> bool: return int(m.id) == me()).size(), " foot ", foot, " zones ", q.zones.map(func(z: Dictionary) -> String: return z.say).slice(0, 3), " hour ", week.w.info().hour)
-	var f: Dictionary = week.w.due(); if week.in_flesh(f) and (not held or week.at_home(f) == home): _called(f); return
+	var f: Dictionary = week.w.due(); if _round_you(f): _break(f); return
+	if week.in_flesh(f) and (not held or week.at_home(f) == home): _called(f); return
 	week.w.settle_fast(); _look_round(); _news(); main.set_day(); if _done_for(): stop(); slate.emit()
+
+func _round_you(f: Dictionary) -> bool: return bool(f.get("met", false)) and week.side == 0 and not held and not home and not away and not foot in ["", "yard"] and man.has(me()) and f.men.any(func(m: Dictionary) -> bool: return int(m.id) == me())
+func _break(f: Dictionary) -> void: ## it comes to you where you stand, among whoever is there (6.9, 13.10, 14.5). No other ground, no dark moment: these people, this street
+	quick = 0; if asleep: wake("Somebody is shouting.")
+	var vill: bool = foot in ["houses", "brewhouse"]; var mine: Vector3 = sim.man(man[me()]).pos; var at: Vector3 = spots.houses[0] if vill else Vector3(mine.x, main.place.hill(mine.x, mine.z), mine.z); var S: Dictionary = main.place.country.info.sites
+	var way := Vector3(S.camp.x - at.x, 0, S.camp.z - at.z).normalized() if S.has("camp") else Vector3.BACK; var from := _open_side(at, way, 64.0 if vill else 46.0); week.fight = f
+	var foes: Array = []; var civil := PackedInt32Array(); var plain := {}; for m: Dictionary in f.men: if m.get("civil", false): plain[int(m.id)] = 1
+	for m: Dictionary in f.men:
+		var id := int(m.id)
+		if int(m.side) == 1:
+			m = m.duplicate(); var n: String = m.name; while week.here.has(n) and int(week.here[n]) != id: n += " the younger"
+			m.name = n; week.here[n] = id; if week.looks.has(str(id)): m.who = week.looks[str(id)]
+			if week.ways.has(str(id)): m.ways = week.ways[str(id)]
+			foes.append(m)
+		elif man.has(id) and id != me() and not plain.has(id): var q := sim.night_who(man[id]); if not q.is_empty(): sim.arm(man[id], Assets.model(sim, main.place.models, q.weapon) if q.weapon != "" else -1, Assets.model(sim, main.place.models, q.shield) if q.shield != "" else -1) # whatever they were at, the sword is on their belt
+	foes.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.skill) + (8.0 if a.get("officer", false) else 0.0) > float(b.skill) + (8.0 if b.get("officer", false) else 0.0))
+	for id: int in man: if id != me() and (plain.has(id) or folk.has(id)): civil.append(man[id])
+	var rob := PackedVector3Array(); var hide := PackedVector3Array(); for k: String in main.place.hamlet.plan.meta.nav.nodes if vill else {}: (rob if k.ends_with("f") else hide if k.ends_with("b") else PackedVector3Array()).append(_in_village(k))
+	var mood: Dictionary = main.moods.now; on = false; week.w.order("feet", [me(), foot]); main.brawl({"at": at, "from": from, "safe": _v("south_out") if vill else at + (at - from), "far": 78.0 if vill else 60.0, "most": 12, "brk": float(f.get("brk", 0.3)), "length": 260.0, "moon": 0.1 if _dark() else 0.95, "wet": mood.wet, "civil": civil, "rob": rob, "hide": hide}, foes, "Somebody shouts at the far end of the street." if vill else "You are not alone out here.")
+func _open_side(at: Vector3, way: Vector3, far: float) -> Vector3: ## where they can come from on their own feet: the side of their camp if it is dry, or the next best
+	for a: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.2, -2.2, PI]:
+		var u := way.rotated(Vector3.UP, a); var ok := true; for i in range(2, 13): var p := at + u * far * i / 12.0; var r: Vector2 = sim.region_river(p.x, p.z); ok = ok and r.x > r.y + 2.0 and absf(main.place.hill(p.x, p.z) - at.y) < 3.0 + 0.3 * far * i / 12.0
+		if ok: var q := at + u * far; q.y = main.place.hill(q.x, q.z); return q
+	return at + way * far
+func after(words_: String) -> void: ## it is over, and you are still standing there (7.6: nothing resets)
+	for id: int in man.keys():
+		var m := sim.man(man[id]); if m.dead or sim.day_of(man[id]).get("gone", false): who.erase(man[id]); man.erase(id); was.erase(id)
+		elif m.lame: carry[man[id]] = id
+	for i: int in sim.men():
+		var m := sim.man(i); if int(m.side) != 1 or m.dead or sim.day_of(i).get("gone", false): continue
+		carry[i] = -1; if not m.lame: var to: Vector3 = m.pos + (Vector3(m.pos) - Vector3(sim.man(man[me()]).pos)).slide(Vector3.UP).normalized() * 90.0; to.y = main.place.hill(to.x, to.z); sim.day_send(i, {"at": to, "wild": 1, "task": EASE}) # those who are left go their own way
+	on = true; week.w.order("onFoot", [1]); left = HOUR; for id: int in was.keys(): if man.has(id) and id != me(): was.erase(id)
+	_look_round(); week.save(); _news(); main.ui.say(words_, 6.0); main.set_day()
 
 func _called(f: Dictionary) -> void: ## it is at the fort. Are you?
 	if home or held or away or foot in ["", "yard"] or f.men.any(func(m: Dictionary) -> bool: return int(m.id) == me()): bell = {}; stop(); fight.emit(f); return

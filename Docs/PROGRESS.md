@@ -42,7 +42,8 @@
 
 - **How many stand in the yard at once depends on the machine:** 22 to 60, or set by hand up to 90. The rest come as those fall. The hundreds and thousands of a great battle are not built. Forty to sixty have not been looked at in a picture.
 - **One kind of Briton home, not eight.** Prisoners in its pit are not people you can lead out yet. The war table cannot be used.
-- **Raids on the village and meetings on the road are only reckoned,** even with you standing there. Trips with a party are still a dark screen. Briton players cannot walk out of their home yet.
+- **The look is far below the reference (owner, 2026-12-26: "windows 95 art... copy pasted seams everywhere").** Repeated tiles, empty ground, muddy light, bare country, flat walls. This goes before any new system (18, 18.6).
+- **A raid on the village is fought where you stand** (played through by the computer on three seeds; no picture looked at yet, and no raid seen to its end with people led away). Fire in the street is not in it. Trips with a party are still a dark screen. Briton players cannot walk out of their home yet.
 - **Work outside is not physical yet:** no tree falls. The village has no interior life: nobody trades with you by hand.
 - Two seconds after you answer the bell you stand at your post on the wall, not at the gate you ran in by.
 - **The week's own building does not show in the yard** (second wall, stakes, traps), and people killed in fights that were only reckoned leave no bodies there.

@@ -227,6 +227,28 @@ func run() -> void:
 					if not main.day or not main.day.bell.is_empty(): break
 					main.day.hour(); await main.get_tree().process_frame
 				print("   -- ms bell: day ", main.day != null, " ", main.day.bell.get("what", "") if main.day else "", " words '", main.day.words() if main.day else "", "' foot ", main.day.foot if main.day else "", " at ", main.week.w.info().day, " ", main.week.w.info().clock)
+			"brawl": # brawl:raid or brawl:meet  the village is raided, or you run into them, where you stand. Then somebody plays it out in your body, and the day goes on
+				if v == "raid":
+					main.week.w.order("planNow", ["village"])
+				for k in 60:
+					if not main.day or main.night: break
+					if not main.day.bell.is_empty(): main.day._missed()
+					main.day.hour(); await main.get_tree().process_frame
+				print("   -- ms brawl: ", main.night, " day ", main.day != null, " foot ", main.day.foot if main.day else "", " men ", main.sim.men(), " ", main.week.w.info().day, " ", main.week.w.info().clock)
+			"fought": # fought:n  play it out, for n seconds at most
+				if main.night and main.day:
+					main.hero.active = false; main.sim.night_auto(); var end_ := float(v) if v != "" else 330.0; var tl := 0.0
+					if v.ends_with("away"): var o_: Dictionary = main.ns.open; var a_: Vector3 = main.day._v("south_out") - Vector3(o_.at); var p_: Vector3 = o_.at + (a_ * Vector3(1, 0, 1)).normalized() * 92.0; p_.y = main.place.hill(p_.x, p_.z) + 0.1; main.sim.night_take(main.hero.id); main.sim.put_man(main.hero.id, p_)
+					while main.night and main.day and float(main.ns.get("t", 0)) < end_:
+						await main.get_tree().process_frame
+						if main.ns.get("open", {}) != {} and float(main.ns.t) > tl:
+							tl += 15.0; var c_ := [0, 0]; var up_: Array = []
+							for i_: int in main.sim.men():
+								var m_: Dictionary = main.sim.man(i_); if m_.dead or m_.lame or main.sim.day_of(i_).get("gone", false): continue
+								c_[int(m_.side)] += 1
+								if int(m_.side) == 1 and tl > 90.0: up_.append([m_.name, Vector3(m_.pos - main.ns.open.at).snapped(Vector3.ONE), m_.down])
+							print("   -- ms t %.0f alarm %s up %s dead %s fled %s lame %s laden %d led %s %s" % [main.ns.t, main.ns.alarm, c_, main.ns.dead, main.ns.fled, main.ns.lame, main.ns.open.laden, main.ns.open.led, up_])
+					print("   -- ms over: night ", main.night, " day ", main.day != null and main.day.on, " why ", main.tell, " ", main.ui.hint.text, " you ", main.week.w.read("person", 0, int(main.week.w.info().player)).get("state")); for l_: String in main.log_.slice(-int(60)): print("      ", l_)
 			"mine": var l_: Variant = main.week.w.read("log", main.week.side, 0); if l_ is Array: for e_: Dictionary in l_: if str(main.week.w.read("person", main.week.side, int(main.week.w.info().player)).name) in str(e_.get("say", "")): print("   -- ms log ", e_)
 			"how": var h_: Variant = main.week.w.read("person", main.week.side, int(main.week.w.info().player)); print("   -- ms you: ", h_.name, " ", h_.state, " ", h_.place, " | night ", main.night, " day ", main.day != null, " slate ", main.slate != null, " hero ", main.sim.man(main.hero.id).get("name") if main.hero.id >= 0 else "-", " at ", main.sim.man(main.hero.id).get("pos") if main.hero.id >= 0 else "", " tell ", main.tell)
 			"go": # go:houses  walk there the short way, as the F key does
