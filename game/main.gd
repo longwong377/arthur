@@ -235,6 +235,28 @@ func relief() -> void: ## eight days are over, and they come (3.3, 3.4)
 	while not r.over: await get_tree().process_frame
 	busy = true; for i in 60: ui.dark.modulate.a = i / 60.0; await get_tree().process_frame
 	horns_ = null; view.rise = Callable(); r.queue_free(); busy = false; worn = true; await command_view(true)
+const WALK := 2 ## hours there, and as many back: "Everything can be reached and returned from within a day" (14.2)
+var ruin: Ruin = null
+func old_fort(n: int) -> void: ## out to the fort that burned, and home again (3.5, 14.5)
+	if busy or not week or n < 0 or n >= week.before.size(): return
+	busy = true; if slate: slate.queue_free(); slate = null
+	_day_over(); ui.clear(""); ui.dark.modulate.a = 1.0; var turned := ""
+	for i in WALK: if turned == "": week.w.step(); turned = "Word reaches you on the road, and you turn back." if week.w.waiting() or week.w.over() else ""
+	if turned != "": busy = false; worn = true; await command_view(true); if slate: slate.tell(turned); return
+	for i in 3: await get_tree().process_frame
+	var b: Dictionary = week.before[n]; var here_ := site; site = {"seed": int(b.site.seed), "kind": str(b.site.kind)}; week.turn_to(false); _raise(); site = here_
+	worn = true; men.clear(); night = false; ns = {}; guests = {}; log_.clear(); trail.clear(); over_t = -1; clock = 0; speed = 1; paused = false; heir = -1; gone_t = 0; set_mood(week.mood()); picture(); place.dress(true)
+	ruin = Ruin.new(self, b); add_child(ruin); var up := ruin.start(); busy = false
+	if up:
+		for i in sim.men(): men.append(i)
+		view.sync(0); view.settle(); hero.calm = true; hero.take(ruin.me, -1); _down_here(); hero.see(1.0); ui.say("%s. What is left of it.\nF read a marker, turn back   Tab go home" % str(b.get("said", "The old fort")), 8.0)
+		while is_instance_valid(ruin) and not ruin.over: await get_tree().process_frame
+		b.merge(WeekRun._pack({"scars": sim.scars_keep(place.ground, week.when(), {}), "graves": ruin.laid.graves, "plots": ruin.laid.plots}), true) # what you moved stays moved
+	busy = true; for i in 40: ui.dark.modulate.a = i / 40.0; await get_tree().process_frame
+	ruin.queue_free(); ruin = null; hero.active = false; hero.calm = false; hero.id = -1; state = TITLE; ui.prompt.text = ""
+	for i in WALK: if not week.w.waiting() and not week.w.over(): week.w.step()
+	busy = false; worn = true; await command_view(true)
+
 func _week_done() -> void:
 	if int(week.w.info().left) <= 0: await relief()
 	else: await command_view()
@@ -261,7 +283,7 @@ func _down() -> void: ## one button puts you back in your own body
 
 func _slate() -> void:
 	if slate: slate.queue_free()
-	slate = CommandView.new(); slate.closed.connect(_leave_week); slate.night_asked.connect(_week_night); slate.onward.connect(_after); slate.horns.connect(relief); slate.lapse.connect(show_lapse); slate.mornings = LAPSE.any(week); add_child(slate); slate.thin(0.8 if day else 0.94); slate.open(week.w, week.side)
+	slate = CommandView.new(); slate.closed.connect(_leave_week); slate.night_asked.connect(_week_night); slate.onward.connect(_after); slate.horns.connect(relief); slate.lapse.connect(show_lapse); slate.mornings = LAPSE.any(week); slate.old_fort.connect(old_fort); slate.ruins = [] if week.sealed or week.w.over() else week.before.map(func(b: Dictionary) -> String: return str(b.get("said", "The old fort"))); add_child(slate); slate.thin(0.8 if day else 0.94); slate.open(week.w, week.side)
 
 const LAPSE := preload("res://scripts/lapse.gd")
 func show_lapse() -> void: ## walk through the eight days from a few spots that never move (3.4, 7.6)
@@ -520,7 +542,7 @@ func describe(e: Array) -> String:
 	return ""
 
 func _referee(delta: float) -> void:
-	if day: return
+	if day or ruin: return
 	if night:
 		if over_t >= 0 and state == FIGHT:
 			over_t += delta; if over_t > 3.0: _end_night()

@@ -400,3 +400,11 @@ Section 9: "Muscles drive a physical skeleton that balances, stumbles, braces, a
 ## Water by night (sections 14.2, 18.3)
 
 - "Night is truly dark and always readable." The river was only black. Dark water is seen by what it mirrors, so at night it now carries the colour of the low sky in long broken steps, and the moon where you look towards it. By day the ordinary mirror does this and nothing is added.
+
+## Walking back to the burned fort (sections 3.5, 7.6, 14.2, 14.5)
+
+- "A burned fort stays a ruin until someone rebuilds it." "Battlefields from earlier fights, including your own, with the bones and gear still there."
+- From the Work page, by day: two hours there and two back, so it costs the better part of an afternoon. One of your own band comes along. The ground is raised from its own seed with everything that was left on it (`game/scripts/ruin.gd`), and what you move there stays moved.
+- Read a marker and it says who lies there and how they died. What your companion says is counted, not written.
+- Own idea: after two months somebody has put the unburied under one mound. There are no bones to show yet, and fresh bodies a year later would be a lie.
+- Not done: gear and stone to bring home, and anybody else living there ("somebody's fresh fire").

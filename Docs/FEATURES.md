@@ -160,7 +160,7 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 | Win and lose rules, holding one building counts, early fall plays on | Partial | On the slate, not yet acted out in the yard: as Section 3.4 has them. A fallen fort can still be retaken |
 | Epilogue: what became of everyone | Partial | On the slate: how each one ended and one thing they did. The time-lapse can be watched from there. Walking the ground afterwards is missing |
 | After day eight: leave, stay, or start again as a new arrival | Partial | All three work, with what is mended, who trains, and how long goes by. No free building in between, and no say in who is buried where |
-| The place goes on: four outcome paths | Partial | All four, tested over four eight days in a row. The burned fort cannot be visited yet |
+| The place goes on: four outcome paths | Partial | All four, tested over four eight days in a row. The burned fort can be walked to by day with one of your own, and its markers read. Dead from fights that were only reckoned do not lie there |
 | Fight your own legacy from the other side, as a separate save | Partial | Works from any finished week in the Chronicle, new or as somebody who was there. The old self fights by your habits (11.1) |
 | Meet your old self, never staged | Partial | They are there, with their body, gear, scars and memories. They fight by your habits |
 | Difficulty: Recruit, Soldier, Veteran, Last Man; separate combat, survival, horror; harder rules | Partial | On the slate, not yet acted out in the yard: the four levels change people, stores, walls and luck in the week as well as duels. No separate combat, survival and horror |

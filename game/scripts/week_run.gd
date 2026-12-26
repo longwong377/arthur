@@ -89,12 +89,31 @@ func has_left() -> bool: return chronicle().get(path, {}).get("left", false)
 func leave_for_good() -> void: ## you walk out with the wounded, and the fort remembers you
 	var c := chronicle(); if c.has(path): c[path].left = true; _put(INDEX, c)
 func onward(setup: Dictionary, how: Dictionary) -> String: ## eight more days in the same place, in a book of their own (3.5)
-	var burned: bool = int(w.info().briton) > 0; how.gone = has_left(); var was := side; var hk := home_kind().trim_prefix("home:"); var bad := w.onward(JSON.stringify(setup), how); if bad != "": return bad
+	var burned: bool = int(w.info().briton) > 0; var fell := _fell(); how.gone = has_left(); var was := side; var hk := home_kind().trim_prefix("home:"); var bad := w.onward(JSON.stringify(setup), how); if bad != "": return bad
 	turn_to(false); side = int(setup.get("side", was)); rank = int(setup.get("rank", rank)); var i: Dictionary = w.info(); path = new_book(); sealed = false; fight = {}; here = {}; laid = false; mend = {"weeks": 0.55, "season": 0.85}.get(how.get("wait", "season"), 1.0)
 	if burned: # another fort. The burned one stays a ruin, with everything that is on it
-		before.append(_written().merged({"site": site.duplicate(), "stood": stood})); scars = PackedByteArray(); graves = []; plots = []; stood = {}; mend = 0.0
+		before.append(_written().merged({"site": site.duplicate(), "stood": stood}).merged(fell)); scars = PackedByteArray(); graves = []; plots = []; stood = {}; mend = 0.0
 		site = {"seed": int(i.ground), "kind": str(i.kind), "home_seed": home_seed(), "home_kind": hk}
 	lapse = []; w.by_hand(1); return "" # the days before this are kept in the book they belong to
+
+func _fell() -> Dictionary: ## how it was left on the last day: who lies there, what was still standing, and when that was
+	var at := _spots(); var whole := {}; for k: String in at: whole[k] = snappedf(float(at[k].whole), 0.01)
+	var names := {}; for p: Dictionary in w.read("fallen", 0): names[str(int(p.id))] = {"name": p.name, "end": p.end, "side": int(p.side), "buried": int(p.buried)}
+	return {"whole": whole, "fell": names, "when": when(), "said": str(w.info().title)}
+
+func lay_ruin(sim: LampWorld, place: Place, b: Dictionary) -> Dictionary: ## the fort that burned, as it was left (3.5: "A burned fort stays a ruin until someone rebuilds it"). It is not this week's ground, so nothing of this week is on it
+	var u := _unpack(b); var whole: Dictionary = b.get("whole", {}); var fell: Dictionary = b.get("fell", {}); var late: bool = when() - int(b.get("when", -99999)) > 24 * 60; var lying := PackedInt32Array(); var under := 0; var old := 0
+	for id: String in fell:
+		if int(fell[id].buried) == 0: under += 1; if not late: lying.append(int(id))
+	for i in 2: if float(whole.get(["gate_n", "gate_s"][i], 0.0)) < 0.5: old |= 1 << i
+	var r := {"ok": true, "things": 0, "dead": 0}
+	if u.scars.size(): r = sim.scars_lay(place.ground, u.scars, when(), lying, old, func(n: String) -> int: return Assets.model(sim, place.models, n)); if not r.ok: push_error("the scars of the old fort could not be read back")
+	for i in 2: if old >> i & 1: sim.gate_fit(i, 0.0)
+	var k := 0
+	for q: Array in place.plan.meta.get("roofs", []): k += 1; sim.roof(place.ground, q, straw(float(whole.get(q[0], 0.2))), int(place.plan.meta.seed) * 31 + k)
+	var mine := [graves, plots, dug]; graves = u.graves; plots = u.plots.duplicate(); var dead: Array = [] # mounds for those who were buried and never had one dug, because nobody stood there
+	for id: String in fell: dead.append({"id": int(id), "side": fell[id].side, "buried": fell[id].buried})
+	_bury(sim, place, dead); r.under = under if late else 0; r.plots = plots; r.graves = dug; r.fell = fell; graves = mine[0]; plots = mine[1]; dug = mine[2]; return r
 
 func saved() -> bool: return FileAccess.file_exists(PATH)
 func restore() -> bool:

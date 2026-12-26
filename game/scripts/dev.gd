@@ -139,6 +139,12 @@ func run() -> void:
 			"gone_on": print("   -- ms ground: ", main.sim.scars_keep(main.place.ground, 0, {}).size(), " bytes of scars, graves ", main.week.graves.size(), " mend ", main.week.mend)
 			"after": # after:new,years,roofs  goes on in the same place (3.5)
 				var c2 := v.split(","); Settings.data.after = {"who": c2[0] if c2[0] != "" else "stay", "wait": c2[1] if c2.size() > 1 else "season", "care1": c2[2] if c2.size() > 2 else "walls"}; await main._onward(); var hi: Dictionary = main.week.w.info(); print("   -- ms after: run ", hi.runs, " year ", hi.year, " ", hi.seasonId, " side ", main.week.side, " you ", main.week.w.read("person", main.week.side, int(hi.player)).get("name"), " alive ", hi.alive, " site ", main.week.site, " graves ", main.week.graves.size(), " ", main.week.path, " | ", hi.story)
+			"ruin": # ruin:n  walk out to the n-th burned fort and stand there
+				main.old_fort(int(v)); while main.busy: await get_tree().process_frame
+				if main.ruin: var ru: Ruin = main.ruin; print("   -- ms ruin laid ", ru.laid.get("things"), " things ", ru.laid.get("dead"), " dead ", ru.laid.get("timbers"), " timbers, under ", ru.laid.get("under"), " graves ", ru.laid.graves.size(), " plots ", ru.laid.plots.size(), " fell ", ru.laid.fell.size(), " you at ", main.sim.man(ru.me).pos, " with ", main.sim.man(ru.mate).name if ru.mate >= 0 else "nobody", " lines ", ru.lines)
+				else: print("   -- ms no ruin")
+			"marker": var rv: Ruin = main.ruin; var gq: Array = rv.laid.plots[int(v)]; main.sim.put_man(rv.me, Vector3(gq[0], main.sim.floor_at(Vector3(gq[0], 1.0, gq[1] - 0.8)) + 0.02, gq[1] - 0.8)); await get_tree().process_frame; rv.use(); print("   -- ms marker: ", main.ui.hint.text)
+			"ruin_home": main.ruin.over = true; while main.ruin or main.busy or not main.slate: await get_tree().process_frame
 			"until": # until:fort  hours pass until a fight comes to you at the fort (or it is over)
 				var ww: LampWeek = main.week.w; var n := 0
 				while not ww.over() and n < 400:

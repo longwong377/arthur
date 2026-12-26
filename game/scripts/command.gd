@@ -6,6 +6,7 @@ extends CanvasLayer
 
 signal closed
 signal horns ## the ninth morning, and the road is not empty (3.3)
+signal old_fort(n: int) ## out to the fort that burned (3.5)
 signal lapse ## show me the place, morning by morning (7.6)
 signal onward ## it is over, and you want to know what comes next (3.5)
 signal night_asked(fray: Dictionary)
@@ -60,6 +61,7 @@ var told_from := 0              ## the first line of the log that has not been s
 var beat := 0
 var opened_by: Control
 var board: Array[Control] = [] ## the slate itself and all that is written on it
+var ruins: Array = [] ## what the burned forts were called
 var put_by := false              ## held aside, to look at the place itself
 
 class Hours extends Control: ## the eight days as scratches on the wall, and the hours of this one: lamplit when it is light, woad when it is dark
@@ -397,8 +399,12 @@ func _leaf_work() -> void:
 	space(sheet); title(sheet, "Rules of the house"); var rules := dict(b.get("rules", {}))
 	for k: String in rules: var r := row(sheet, 2); wide(say(r, big(k), 20, BONE, null, false), 170); for i in 3: press(r, ["hard", "fair", "generous"][i], "rule_%s_%d" % [k, i], order.bind("setRule", [me, k, i], "%s: %s from now on." % [big(k), ["hard", "fair", "generous"][i]]), 20, DIM, int(rules[k]) == i)
 	_bells(list(b.get("standing", []))); _areas()
+	if not ruins.is_empty(): # a place you know the way to (3.5)
+		var p := dict(folk.get(me, {})); var why := "It is dark. Go by day." if int(status.get("dark", 0)) == 1 else "" if str(p.get("state", "")) == "awake" else "You are in no state to walk there."
+		space(sheet); title(sheet, "Beyond the walls"); for n in ruins.size(): var r := row(sheet, 12); wide(say(r, "%s, burned. Two hours there and two back.%s" % [ruins[n], " " + why if why != "" else ""], 20, DIM if why != "" else BONE), 560); if why == "": press(r, "Walk there", "ruin_%d" % n, func() -> void: old_fort.emit(n), 20, OCHRE)
 
 const WHEN: Array[String] = ["When the alarm is raised", "When a way in is lost", "When the leader falls"]
+
 func _troop(g: int) -> String: return "everyone" if g == 101 else "the cooks and helpers" if g == 100 else ["the first squad", "the second squad", "the third squad"][g] if side == 0 and g < 3 else "your own band" if g == int(folk.get(me, {}).get("band", -1)) else "band %d" % (g + 1)
 func _bells(have: Array) -> void: ## orders given ahead of time (6.4, 7.2)
 	space(sheet); title(sheet, "Standing orders", "none yet" if have.is_empty() else "")

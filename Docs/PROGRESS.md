@@ -44,7 +44,7 @@
 - **Only fights at the fort and in the Briton camp can be fought by hand.** Meetings in the open and trips are reckoned. Raids on the Briton camp can now be fought.
 - **The quick reckoning was checked against 16 real fights** (before the ditch was real). Shares of dead are close. It expected about 3 forts to fall and 5 did, so it is a little kind to the garrison.
 - Five kinds of fort, seven kinds of Briton home, the village and the valley cannot be visited yet.
-- After the eighth day: no free building between two weeks and no visit to the burned fort. Your old self fights by your habits in tests, but has not been met in a played week. Co-op is not built.
+- After the eighth day: no free building between two weeks. Your old self fights by your habits in tests, but has not been met in a played week. Co-op is not built.
 - **The time-lapse** shows still pictures, takes 11 to 25 seconds a morning to prepare here, and cannot show stones lost in a fight that was only reckoned. Keys and controller untested on it.
 - **As a prisoner** you cannot befriend a guard, are not questioned, and your people cannot carry you out by hand.
 - Test weeks in Godot before 26 December that were run with RELOAD settled some fights by reckoning instead of in the yard. That was the test script, now fixed.
