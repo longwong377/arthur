@@ -101,6 +101,7 @@ func run() -> void:
 				while not main.horns_: await main.get_tree().process_frame
 				var tr := 0.0; while tr < float(v) and main.horns_ and not main.horns_.over: await main.get_tree().process_frame; tr = main.horns_.t if main.horns_ else 999.0
 				print("   -- ms relief ", tr, " ", main.ui.hint.text, " | ", main.ui.voice.text, " | officer ", main.sim.man(main.horns_.file[0]).pos if main.horns_ else "gone", " down ", main.horns_.file.filter(func(i: int) -> bool: return main.sim.man(i).down).size() if main.horns_ else -1)
+			"spots": var pm: Dictionary = main.place.plan.meta; print("   -- ms spots ", pm.get("spots"), "\n   -- ms nodes ", pm.nav.nodes, "\n   -- ms land ", main.place.land, " gates ", pm.gates, " exits ", pm.get("exits"), " beds ", pm.romans.beds.size(), " posts ", pm.romans.posts)
 			"bury": # bury:n  n more graves, twice, to see that none is dug where one is
 				for t2 in 2:
 					var l2: Array = []; for i in int(v): l2.append({"id": 9000 + t2 * 100 + i, "side": 0, "buried": true})
@@ -124,7 +125,7 @@ func run() -> void:
 						main.quit_week(); var file := FileAccess.get_file_as_string(WeekRun.PATH); for k in 3: await main.get_tree().process_frame
 						await main.live_week(0, {}, true); if not main.week: print("   -- ms COULD NOT COME BACK"); break
 						main.week.save(); var again: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(WeekRun.PATH)); var before: Dictionary = JSON.parse_string(file); var odd := []; for k2: String in before: if before[k2] != again.get(k2) and not (k2 == "looks" and before.looks.keys().all(func(x: String) -> bool: return before.looks[x] == again.looks.get(x))): odd.append(k2)
-						print("   -- ms %3d left and came back; different: %s  built %s" % [last, odd, before.get("stood", {}) == again.get("stood", {})]); continue
+						print("   -- ms %3d left and came back; different: %s  built %s  day %s slate %s busy %s you %s" % [last, odd, before.get("stood", {}) == again.get("stood", {}), main.day != null, main.slate != null, main.busy, lw.read("person", main.week.side, int(main.week.w.info().player)) if main.week else ""]); continue
 					if main.night:
 						var g: Array = main.guests.get("names", [[], []]); print("   -- ms %3d fight  %s  Romans %d Britons %d  you %s  objects %d" % [last, main.ns.get("raid", {}).get("aim", "at the fort"), g[0].size(), g[1].size(), main.sim.man(main.hero.id).name, main.sim.objects().size() if main.sim.has_method("objects") else 0])
 						main.hero.active = false; main.sim.night_auto(); var t1 := Time.get_ticks_msec(); var clock0: float = main.clock
@@ -181,6 +182,11 @@ func run() -> void:
 			"up": main.to_slate()
 			"down": main._leave_week()
 			"walk": await main.walk_day() # down into the yard with the week's people
+			"taken": main.week.w.order("taken", [main.week.w.info().player, int(v)]) # taken:1  you are their prisoner, and speak their tongue
+			"held": var dy: DayWalk = main.day; print("   -- ms held ", dy.held, " eyes %.2f after %.1f grip %.2f set %s blade %s heard %s " % [dy.eyes, dy.hue, dy.grip, dy.set_, dy.blade, dy.heard], dy.words(), " at ", main.sim.man(main.hero.id).pos if main.hero.id >= 0 else null, " edge ", main.day._edge(main.sim.man(main.hero.id).pos) if main.hero.id >= 0 else 0.0, "; ", main.ui.hint.text)
+			"put": var pf := v.split_floats(","); main.sim.put_man(main.hero.id, Vector3(pf[0], main.sim.floor_at(Vector3(pf[0], 0.8, pf[1])) + 0.02, pf[1])) # put:x,z
+			"use": main.day.asked("use")
+			"spot": var sp: Vector3 = main.day.spots[v][0]; main.sim.put_man(main.hero.id, Vector3(sp.x, main.sim.floor_at(sp + Vector3.UP * 0.6) + 0.02, sp.z)) # spot:forge
 			"pots": # pots:n,dx,up,dz  hang pots on the north wall if there are none; somebody of the garrison tips the first; n seconds later the camera looks
 				if main.ns.get("pots", []).is_empty(): print("   -- ms hung ", main.sim.pots_hang("wall_n", Assets.model(main.sim, main.place.models, "wall_pot"), Assets.model(main.sim, main.place.models, "wall_fork"), 2)); main._watch(0.0)
 				var o := v.split_floats(","); var c: Vector3 = main.ns.pots[0][0]

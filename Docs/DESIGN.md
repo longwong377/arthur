@@ -368,3 +368,17 @@ Section 9: "Muscles drive a physical skeleton that balances, stumbles, braces, a
 - Only when all eight nights are over. If the clans went home early or the fort is gone, the week ends as it did.
 - Own idea: the officer's words. They change with how many are alive.
 - Sixteen men and an officer are what you see come round the bend. The country beyond the made ground is only drawn, so those who walk there are drawn at its height.
+
+## In their hands (sections 13.8, 5.5, 12.2)
+
+- "**You can be taken too.** You wake among the enemy, disarmed and watched. Work, listen, make a friend, steal a tool, escape, or wait for the people who may come for you."
+- Until now a prisoner had only the slate for the rest of the week. Now you walk on foot in the real camp or the real fort, among the same people at the same work, with nothing in your hands (`game/scripts/day.gd`, `native/sim/captive.cpp`).
+- **Watched** is what somebody awake can see: distance, which way they face, what stands between, the dark, and whether you go low. Nothing is hidden and nobody knows by magic. When one is sure, they shout, and those nearest who are awake run at you.
+- **Work:** show them you will work, and by day nobody wonders at you walking about, until you get near the edge.
+- **Listen:** without their tongue it is only noise (5.5). With it you hear what is true and what they mean to do tonight, and your side learns it if you get home.
+- **Steal a tool:** a knife from the smithy, the stores or the pens, when nobody is looking. Seen with one, they no longer want you back alive.
+- **Escape:** past the last of their ground on your own feet. While you are on your own feet the week no longer rolls dice for you; on the slate it still does.
+- **Wait:** raids to free prisoners were in the week already, and exchanges too.
+- Own idea: how long they look for you, and the beating when you are dragged back. A beating wounds.
+- Not done: befriending a guard, being tied, being questioned, your people carrying you out by hand.
+- Found on the way: a Briton on foot at home was told the Romans' news. Now each side hears its own.

@@ -239,6 +239,7 @@ func _week_done() -> void:
 	else: await command_view()
 func _down_here() -> void: hero.active = true; hero.calm = true; hero.hush(); hero.cam.make_current(); state = FIGHT; ui.clear(""); ui.prompt.text = ""; if DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 var horns_: Relief = null
+var tell := "" ## what is said first when you next stand somewhere
 
 func command_view(again := false) -> void: ## run the place from above (7.2): your own people at their work below you, and the slate in your hand
 	_day_over()
@@ -265,12 +266,14 @@ func walk_day() -> void: ## down off the slate and into the yard, on your own fe
 	if busy: return
 	busy = true; if slate: slate.queue_free(); slate = null
 	ui.clear(""); ui.dark.modulate.a = 1.0; for i in 3: await get_tree().process_frame
-	var home: bool = week.side == 1; side = "briton" if home else "roman"; night = false; ns = {}; guests = {}; if worn or home != place.plan.meta.has("home"): _raise(home)
+	var mine_: Variant = week.w.read("person", week.side, int(week.w.info().player)); var held: bool = mine_ is Dictionary and mine_.get("state", "") == "held"; var home: bool = (week.side == 1) != held; side = "briton" if week.side == 1 else "roman"; night = false; ns = {}; guests = {}; if worn or home != place.plan.meta.has("home"): _raise(home)
 	worn = true; men.clear(); picture(); day = DayWalk.new(self, week); add_child(day); day.fight.connect(_week_night); day.slate.connect(command_view); day.ended.connect(_week_done); mood = day.mood(); picture(); place.dress(week.scars.size() > 0); log_.clear(); trail.clear(); over_t = -1; clock = 0; speed = 1; paused = false; heir = -1; gone_t = 0
 	busy = false; if not day.start(): _day_over(); ui.say("There is nobody for you to be.", 4.0); await command_view(true); return
 	for i in sim.men(): men.append(i)
 	view.sync(0); view.settle(); hero.calm = true; hero.take(day.man[day.me()], -1); hero.active = true; hero.cam.make_current(); hero.see(1.0); state = FIGHT
 	if DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if day.held: ui.say("Your hands are tied, and then they are not. You are in %s, and somebody is watching.\nF speak, listen, take   Ctrl low   Z let the time go by" % ("the pit at their camp" if home else "the lock-up in their fort"), 8.0); return
+	if tell != "": ui.say(tell, 8.0); tell = ""; return
 	var i := week.w.info() as Dictionary; ui.say("Day %d, %02d:00. %s\nF speak, lend a hand, sleep   Tab the slate   Z let the time go by" % [int(i.day), int(i.clock), moods.now.get("say", "")], 7.0)
 
 func _day_over() -> void: if day: week.keep(sim, place, day.who); day.stop(); day.queue_free(); day = null; hero.calm = false; ui.prompt.text = ""
@@ -302,7 +305,7 @@ func _week_night(f: Dictionary) -> void: ## a fight has come to you. In the yard
 		return
 	if slate: slate.queue_free(); slate = null
 	set_mood(week.mood()); await start_night("roman" if week.side == 0 else "briton")
-	var me: int = week.w.info().player; if night and hero.id >= 0 and int(week.here.get(sim.man(hero.id).name, me)) != me: ui.say("You cannot stand tonight. It is %s who has to do it, and you hear all of it from where you lie." % sim.man(hero.id).name, 9.0) # not yours to die in (13.7)
+	var me: int = week.w.info().player; if night and hero.id >= 0 and int(week.here.get(sim.man(hero.id).name, me)) != me: ui.say(("You are still their prisoner, and you hear it all from there. It is %s who has to do it." if str(week.w.read("person", week.side, me).get("state", "")) == "held" else "You cannot stand tonight. It is %s who has to do it, and you hear all of it from where you lie.") % sim.man(hero.id).name, 9.0) # not yours to die in (13.7)
 
 func _after(keep := "") -> void: ## it is over. What does your person do now? (3.5)
 	if slate: slate.queue_free(); slate = null

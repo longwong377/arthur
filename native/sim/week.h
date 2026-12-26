@@ -71,6 +71,7 @@ public:
   std::string save(); bool restore(const std::string &text);
 
   // ---- to read
+  std::string captives(int captor); int listen(int id, std::string &say); void slip(int id, const std::vector<int> &heard); void dragged(int id); void slew(int by, int who, bool seen); void taken(int id); /* for trying it out */ // you in their hands (13.8)
   std::string status(int side), people(int side, bool all = false), person(int id), stores(int side), places(int side), fallen(), fates(int side), board(int side), works_(int side), known(int side), clans_(), plans(int side), asks(int side), log(int side, int from), chronicle(int side), explain(int entry, int deep = 12), explainEnd(int person); std::string bodies(int side); /* everyone of that side as the yard needs them: how strong, how skilled, how armed */ std::vector<int> heirs() const;
   // ---- to order (me: the player's person, or -1)
   bool ownEyes = false; /* you are on your own feet: whether you stay awake on watch is up to you (4.3) */ void nod(int who);

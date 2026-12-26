@@ -43,6 +43,17 @@ var tale := "" ## the last thing that happened out there
 var rng := RandomNumberGenerator.new()
 var home := false ## the Britons' own ground
 var bank: Array = [] ## where they look out from
+var held := false ## you are their prisoner, and this is their ground (13.8)
+var their := {} ## person -> which side of the roll they stand on, when both are here
+var eyes := 0.0 ## how sure somebody is of what he is looking at: 1 and he shouts
+var hue := 0.0 ## they are after you, and for how long yet
+var set_ := false ## they have put you to work: by day nobody wonders at you walking about
+var grip := 0.0
+var blade := false
+var slain := {}
+var heard: Array = [] ## what you have overheard: worth something if you get home with it
+var heard_at := -1
+var after_t := 0.0
 const MANY := 27 ## how many stand in the flesh at once in a camp of a hundred and sixty (21.1)
 
 func _init(m: Node, w: WeekRun) -> void:
@@ -69,7 +80,8 @@ func _near(a: Vector3, b: Vector3) -> Vector3: return a.lerp(b, 0.5)
 
 func _errand(p: Dictionary) -> Dictionary: ## what the week says this person is doing, as something a body can go and do
 	var st: String = p.state; var job: String = p.job; var pl: String = p.placeId
-	if st in ["dead", "gone", "held", "out", "hiding"] or not spots.has(pl): return {"out": 1}
+	if st in ["dead", "gone", "out", "hiding"] or (st == "held" and not (held and spots.has(pl))) or not spots.has(pl): return {"out": 1}
+	if st == "held": var s_: Array = spots[pl]; return {"at": s_[0], "room": s_[1] + 0.6, "task": FOLD, "low": 0.0 if int(p.id) % 2 else 0.9}
 	var lie := st == "asleep" or job == "sleep" or job == "sick"
 	if home and st == "asleep": lie = true
 	if lie and (home or pl.begins_with("barrack") or pl == "hq"): # a bed if there is one, then the floor
@@ -96,28 +108,37 @@ func _errand(p: Dictionary) -> Dictionary: ## what the week says this person is 
 	return e
 
 # ---------------------------------------------------------------- the hours
-func start() -> bool: ## the fort as it is this hour, with everyone at their work
-	var b: Variant = week.w.read("bodies", week.side); if not b is Dictionary: return false
-	var me: int = week.w.info().player; var l: Array = b.men; l = l.filter(func(x: Dictionary) -> bool: return int(x.id) == me) + l.filter(func(x: Dictionary) -> bool: return int(x.id) != me)
+func start() -> bool: ## the place as it is this hour, with everyone at their work
+	var me: int = week.w.info().player; held = str(week.w.read("person", week.side, me).get("state", "")) == "held"; var g := (1 - week.side) if held else week.side # whose ground this is
+	var b: Variant = week.w.read("bodies", g); if not b is Dictionary: return false
+	var l: Array = b.men; if held: var c: Variant = week.w.read("captives", g); l = (c.men if c is Dictionary else []) + l
+	l = l.filter(func(x: Dictionary) -> bool: return int(x.id) == me) + l.filter(func(x: Dictionary) -> bool: return int(x.id) != me)
 	home = main.place.plan.meta.has("home"); if home: _camp()
 	else: _ground()
-	man.clear(); who.clear(); roll.clear(); was.clear(); week.here = {}; var gl: Array = []
+	man.clear(); who.clear(); roll.clear(); was.clear(); their.clear(); week.here = {}; var gl: Array = [[], []]; eyes = 0.0; hue = 0.0; set_ = false; blade = false; grip = 0.0; slain.clear()
 	for m: Dictionary in l:
 		m = m.duplicate(); var n: String = m.name; while week.here.has(n): n += " the younger"
 		m.name = n; week.here[n] = int(m.id); if week.looks.has(str(int(m.id))): m.who = week.looks[str(int(m.id))]
-		roll[int(m.id)] = gl.size(); gl.append(m)
-	if gl.is_empty() or int(gl[0].id) != me: return false
-	var people := {"roster": Assets.text("data/fighters.json"), "names": Assets.text("data/names.json"), "styles": Assets.text("data/styles.json"), "model": func(n: String) -> int: return Assets.model(sim, main.place.models, n), "guests": JSON.stringify({"roman": [] if home else gl, "briton": gl if home else []})}
+		var k := int(m.side); if not held: k = week.side
+		their[int(m.id)] = k; roll[int(m.id)] = gl[k].size(); gl[k].append(m)
+	if gl[week.side].is_empty() or int(gl[week.side][0].id) != me: return false
+	var people := {"roster": Assets.text("data/fighters.json"), "names": Assets.text("data/names.json"), "styles": Assets.text("data/styles.json"), "model": func(n: String) -> int: return Assets.model(sim, main.place.models, n), "guests": JSON.stringify({"roman": gl[0], "briton": gl[1]})}
 	var mood: Dictionary = main.moods.now
-	sim.night_start(main.place.text, Assets.text("data/siege.json"), main.place.ground, main.rng.randi() & 0x7fffffff, {"side": week.side, "day": 1, "romans": 0 if home else gl.size(), "britons": gl.size() if home else 0, "moon": 0.9, "wet": mood.wet}, people, {"lantern": Assets.model(sim, main.place.models, "lantern"), "wall_stone": Assets.model(sim, main.place.models, "wall_stone")})
+	sim.night_start(main.place.text, Assets.text("data/siege.json"), main.place.ground, main.rng.randi() & 0x7fffffff, {"side": week.side, "day": 1, "romans": gl[0].size(), "britons": gl[1].size(), "moon": 0.9, "wet": mood.wet}, people, {"lantern": Assets.model(sim, main.place.models, "lantern"), "wall_stone": Assets.model(sim, main.place.models, "wall_stone")})
 	sim.works_start(Assets.text("data/works.json"), week.scars.is_empty()); week.lay(sim, main.place); main.place.potted(sim.night_state().pots)
-	on = true; lids = 0; nodding = 0; week.w.order("onFoot", [1]); left = HOUR; told = -1; quick = 0; asleep = false; _look_round(true); week.remember(sim); _news(); return man.has(me)
+	on = true; lids = 0; nodding = 0; week.w.order("onFoot", [1]); left = HOUR; told = -1; quick = 0; asleep = false; _look_round(true); week.remember(sim); _news()
+	if held and man.has(me): sim.arm(man[me], -1, -1); sim.equip(man[me], PackedInt32Array(), -1, 0) # they have been through your clothes
+	return man.has(me)
 
 func me() -> int: return int(week.w.info().player)
 
 func _read() -> bool:
 	var pe: Variant = week.w.read("people", week.side, 1); if not pe is Dictionary: return false
 	known.clear(); for p: Dictionary in pe.ours: known[int(p.id)] = p
+	if held: # this is their ground. You are on it, and so are the others they have taken
+		var th: Variant = week.w.read("people", 1 - week.side, 1); if not th is Dictionary: return false
+		var mine: Dictionary = known.get(me(), {}); known.clear(); for p: Dictionary in th.ours + th.held: known[int(p.id)] = p
+		if not known.has(me()): known[me()] = mine
 	return true
 
 func _look_round(first := false) -> void: ## everyone goes where the week has them
@@ -137,7 +158,7 @@ func _look_round(first := false) -> void: ## everyone goes where the week has th
 		was[id] = {"key": key, "bed": e.get("bed", -1)}
 		if man.has(id): sim.day_send(man[id], e)
 		else:
-			var b := sim.day_fetch(week.side, roll[id], e, first); if b < 0: continue
+			var b := sim.day_fetch(their.get(id, week.side), roll[id], e, first); if b < 0: continue
 			man[id] = b; who[b] = id
 		_hold(id, p, e)
 
@@ -214,6 +235,7 @@ func tick(d: float) -> void:
 	else: _heavy(d)
 	if nodding > 0 and Vector2(main.hero.last.get("move", Vector2.ZERO)).length() > 0.2: _start_up("You jerk awake on your feet. How long was that?")
 	for id: int in man.keys(): if sim.day_of(man[id]).get("gone", false): who.erase(man[id]); man.erase(id)
+	if held and not away: _watched(d); if not on: return
 	left -= d * (18.0 if asleep else 14.0 if quick > 0 else 1.0)
 	if quick > 0 and Vector2(main.hero.last.get("move", Vector2.ZERO)).length() > 0.2: quick = 0; main.ui.say("You shake yourself awake.", 2.0)
 	if asleep and nodding <= 0: main.ui.dark.modulate.a = minf(1.0, main.ui.dark.modulate.a + d * 1.6)
@@ -232,17 +254,18 @@ func hour() -> void: ## one hour of the week
 	main.set_day()
 
 func _alarm() -> void: ## a fight. Here, it is yours; far off, you hear how it went
-	var f: Dictionary = week.w.due(); if week.in_flesh(f): stop(); fight.emit(f); return
+	var f: Dictionary = week.w.due(); if week.in_flesh(f) and (not held or week.at_home(f) == home): stop(); fight.emit(f); return
 	week.w.settle_fast(); _look_round(); _news(); main.set_day(); if _done_for(): stop(); slate.emit()
 
-func _done_for() -> bool: var p: Dictionary = known.get(me(), {}); return p.is_empty() or p.get("state", "") in ["dead", "gone", "held"]
+func _done_for() -> bool: var p: Dictionary = known.get(me(), {}); return p.is_empty() or p.get("state", "") in ["dead", "gone"] or (p.get("state", "") == "held") != held
 
 func wake(t: String) -> void:
 	if nodding > 0: _start_up(t)
 	if asleep: asleep = false; main.ui.say(t, 3.0)
 
 func _news() -> bool: ## what happened in the last hour reaches you from whoever is nearest. True if it was serious
-	var l: Variant = week.w.read("log", 0, maxi(told, 0)); if not l is Array: return false
+	if held: return false # nobody tells you anything
+	var l: Variant = week.w.read("log", week.side, maxi(told, 0)); if not l is Array: return false
 	var best := {}; for e: Dictionary in l:
 		if told >= 0 and int(e.n) >= told and int(e.weight) >= 2 and int(e.weight) >= int(best.get("weight", 0)): best = e
 	var first := told < 0; for e: Dictionary in l: told = maxi(told, int(e.n) + 1)
@@ -265,6 +288,7 @@ func _nearest(r: float, ahead := false) -> int:
 
 func words() -> String: ## what F would do now
 	if not on or asleep or away: return ""
+	if held: return _held_words()
 	var b := _nearest(2.3, true); if b >= 0: return "F   speak to %s, %s" % [sim.man(b).name, _doing(known.get(who[b], {}))]
 	var w := _work(); if w != "": return "F   lend a hand: " + w
 	if _by_bed(): return "F   sleep"
@@ -286,6 +310,9 @@ func _work() -> String: ## the work going on where you stand
 func asked(what: String) -> void:
 	if not on or away: return
 	if asleep: wake("You jerk awake on your feet. How long was that?" if nodding > 0 else "You lie there a moment, listening."); return
+	if held:
+		if what == "use": _held_use()
+		return
 	if what != "use": sim.night_order(main.hero.id, int(what)); return
 	var b := _nearest(2.3, true); if b >= 0: speak(b); return
 	var w := _work()
@@ -336,3 +363,89 @@ func say_for(id: int) -> String: ## something true, not said already today, the 
 func _one(l: Array, id: int) -> String: return l[id % l.size()]
 
 func mood() -> String: return week.mood()
+
+# ---------------------------------------------------------------- in their hands (13.8)
+func _pit() -> Array: return spots["camp_pit" if home else "lockup"]
+func _in_pit(p: Vector3) -> bool: var c: Array = _pit(); return Vector2(p.x - c[0].x, p.z - c[0].z).length() < float(c[1]) + 1.9
+func _dark() -> bool: return bool(week.w.info().dark)
+func _enemy(b: int) -> bool: return their.get(who.get(b, -1), week.side) != week.side
+func _knows() -> bool: return str(week.w.order("tongues", [me()])) != ""
+func _edge(p: Vector3) -> float: var h: Array = main.place.land.hole; return maxf(maxf(h[0] - p.x, p.x - h[1]), maxf(h[2] - p.z, p.z - h[3])) ## how far past the last of their ground: below nothing, still on it
+func _tools(p: Vector3) -> bool: ## somewhere things with an edge are left lying
+	for k: String in ["forge", "camp_store", "pens"] if home else ["workshop", "cookhouse", "stable"]: if spots.has(k) and Vector2(p.x - spots[k][0].x, p.z - spots[k][0].z).length() < 3.2: return true
+	return false
+
+func _held_words() -> String:
+	var p: Vector3 = sim.man(main.hero.id).pos; if hue > 0: return "Run"
+	var b := _nearest(2.3, true); if b >= 0 and not _enemy(b): return "F   speak to %s, a prisoner too" % sim.man(b).name
+	if b < 0 and not blade and _tools(p): return "F   take a knife" if eyes < 0.05 else "Somebody is looking"
+	if b >= 0 and not set_ and not _dark() and _in_pit(p): return "F   show them you will work"
+	if _nearest(6.0) >= 0 and _enemy(_nearest(6.0)) and heard_at != int(week.w.info().hour): return "F   listen"
+	return "F   sleep" if _in_pit(p) and _dark() else ""
+
+func _held_use() -> void:
+	var p: Vector3 = sim.man(main.hero.id).pos; if hue > 0: return
+	var b := _nearest(2.3, true); if b >= 0 and not _enemy(b): speak(b); return
+	if b < 0 and not blade and _tools(p):
+		if eyes >= 0.05: main.ui.say("Not while they are looking.", 2.5); return
+		blade = true; sim.arm(man[me()], Assets.model(sim, main.place.models, "knife"), -1); main.ui.say("A knife, left lying. If they see it in your hand they will not want you back alive.", 5.0); return
+	if b >= 0 and not set_ and not _dark() and _in_pit(p): set_ = true; main.ui.hear("One of them", "He looks at your hands, and jerks his chin at the wood pile. You are to carry."); return
+	var n := _nearest(6.0); var h: int = week.w.info().hour
+	if n >= 0 and _enemy(n) and heard_at != h:
+		heard_at = h; if not _knows(): main.ui.hear("They", ["Low voices. One of them laughs and nobody else does.", "Fast, hard words. You catch the name of your own fort, twice.", "He is asking for something. Whoever it is says no.", "They stop talking when they see you listening."][h % 4]); return
+		var r: PackedStringArray = str(week.w.order("listen", [me()])).split("|", true, 1); if r.size() < 2: main.ui.hear("They", "Food, and whose turn it is, and somebody's sister."); return
+		if not int(r[0]) in heard: heard.append(int(r[0]))
+		main.ui.hear("One of them", r[1]); return
+	if _in_pit(p) and _dark(): asleep = true; main.ui.say("You lie down with your back to the others.", 2.5)
+
+func _watched(d: float) -> void: ## whoever is awake and can see you wonders what you are doing there. By day, if they have put you to work, much less
+	var hid: int = main.hero.id; var m := sim.man(hid); var p: Vector3 = m.pos; var best := 0.0; var seer := -1; var dark := _dark(); if after_t > 0: after_t -= d
+	if m.dead: week.w.order("slew", [_id_of(int(m.killer)), me(), 1]); _leave_pit(); return
+	if hue > 0 and (m.lame or m.down): _caught(); return
+	for b: int in who:
+		if b == hid or not _enemy(b): continue
+		var q := sim.man(b)
+		if (q.dead or q.blood < 0.93) and not slain.has(b):
+			slain[b] = 1; var seen_by := hue > 0; for o: int in who: if o != b and _enemy(o) and known.get(who[o], {}).get("state", "") == "awake" and _sees(sim.man(o), p, 14.0 if not dark else 7.0) > 0: seen_by = true
+			if q.dead: slain[b] = 2; week.w.order("slew", [me(), who[b], int(seen_by)])
+			if seen_by or not q.dead: _cry(b)
+		elif q.dead and slain.get(b, 0) == 1: slain[b] = 2; week.w.order("slew", [me(), who[b], int(hue > 0)])
+		if q.dead or known.get(who[b], {}).get("state", "") != "awake": continue
+		var k := _sees(q, p, (16.0 if not dark else 7.5) * (0.55 if main.hero.last.get("crouch", false) else 1.0)); if known[who[b]].job in ["jail", "guard"]: k *= 1.7
+		if k > best: best = k; seer = b
+	if _edge(p) > -1.0 and p.y - sim.floor_at(p) < 1.6 and sim.floor_at(p) < 1.0: _away_home(); return
+	if hue > 0: _hunted(d, p, best); return
+	if _in_pit(p): eyes = move_toward(eyes, 0.0, d * 0.6); return
+	if set_ and not dark and not blade: best *= 0.10 if _edge(p) < -4.0 else 0.8
+	elif blade: best *= 1.5
+	var was_ := eyes; eyes = clampf(eyes + (best * d * 0.9 if best > 0.0 else -d * 0.12), 0.0, 1.0)
+	if was_ < 0.45 and eyes >= 0.45: main.ui.say("Somebody has stopped to look at you.", 2.5)
+	if eyes >= 1.0: _cry(seer)
+
+func _sees(q: Dictionary, p: Vector3, far: float) -> float: ## nothing hidden: distance, which way he faces, and what stands between
+	var a: Vector3 = q.head; var v := p - a; var l := Vector2(v.x, v.z).length(); if l > far: return 0.0
+	if Vector2(sin(q.yaw), cos(q.yaw)).dot(Vector2(v.x, v.z) / maxf(l, 0.01)) < (0.15 if l > 2.0 else -0.6): return 0.0
+	return 1.15 - l / far if sim.ray(a, p + Vector3(0, 0.35, 0)) > 0.97 else 0.0
+
+func _id_of(b: int) -> int: return int(who.get(b, -1))
+func _cry(b: int) -> void:
+	if hue > 0: return
+	hue = 30.0; after_t = 0.0; quick = 0; asleep = false; main.sfx.at("horn_north" if home else "bell", sim.man(b).pos if b >= 0 else sim.man(main.hero.id).pos, 0.0); main.ui.hear("One of them", "He shouts, and others shout. You do not need the words." if not _knows() else "\"The prisoner! Stop him!\"")
+
+func _hunted(d: float, p: Vector3, seen_: float) -> void:
+	hue -= d * (0.4 if seen_ > 0 else 2.2); if after_t <= 0.0: # those nearest, and awake, come running
+		after_t = 0.45; var l: Array = who.keys().filter(func(b: int) -> bool: return _enemy(b) and not sim.man(b).dead and known.get(who[b], {}).get("state", "") == "awake"); l.sort_custom(func(a: int, b: int) -> bool: return p.distance_squared_to(sim.man(a).pos) < p.distance_squared_to(sim.man(b).pos))
+		for b: int in l.slice(0, 6): sim.day_send(b, {"at": p, "task": EASE, "run": 2 if blade else 1}); was[who[b]] = {"key": "after you"}
+	var near_ := 0; for b: int in who: if _enemy(b) and not sim.man(b).dead and not sim.man(b).down and p.distance_to(sim.man(b).pos) < 1.15: near_ += 1
+	grip = grip + d * near_ if near_ and not blade else 0.0; if grip > 0.6: _caught(); return
+	if hue <= 0: hue = 0.0; eyes = 0.3; was.clear(); _look_round(); main.ui.say("They have lost you. They know that you are out.", 4.0)
+
+func _caught() -> void:
+	week.w.order("dragged", [me()]); hue = 0.0; eyes = 0.0; grip = 0.0; set_ = false; blade = false; heard_at = -1; main.ui.dark.modulate.a = 1.0; var c: Vector3 = _pit()[0]; var b: int = man[me()]
+	sim.arm(b, -1, -1); sim.put_man(b, Vector3(c.x, sim.floor_at(c + Vector3.UP * 0.5) + 0.02, c.z)); was.clear(); _look_round(); main.ui.say("They drag you back by the hair, and somebody kicks you until he is tired of it.", 6.0); if _done_for(): stop(); slate.emit()
+
+func _away_home() -> void: ## past the last of their ground, and nobody behind you
+	if hue > 0: for b: int in who: if _enemy(b) and not sim.man(b).dead and sim.man(b).pos.distance_to(sim.man(main.hero.id).pos) < 4.0: return
+	var l: String = "You run until you cannot, and then you walk. By the next hour you are home." if hue > 0 else "Nobody shouts. You walk until you cannot see their fires. By the next hour you are home."
+	week.w.order("slip", [me(), heard]); main.tell = l + (" You have things to tell them." if not heard.is_empty() else ""); heard = []; _leave_pit()
+func _leave_pit() -> void: stop(); slate.emit()

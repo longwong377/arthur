@@ -267,7 +267,7 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 | Losing them: habits, slow dying, absence, grief, burial, letters | Partial | On the slate, not yet acted out in the yard: grief, burial and unburied dead. No letters, no scenes |
 | Down, not dead; carry on as one of your own | Partial | On the slate, not yet acted out in the yard: carry on as one of your own, with rank |
 | Protected hero and One Life options | Not started | |
-| Captives: rope, carry, march, question, trade, recruit, free; be taken and escape | Partial | On the slate, not yet acted out in the yard: taken, questioned, put to work, exchanged, recruited, freed, killed, escape. No use as bait, and nothing by hand |
+| Captives: rope, carry, march, question, trade, recruit, free; be taken and escape | Partial | Holding others is on the slate only: taken, questioned, put to work, exchanged, recruited, freed, killed, escape. Taken yourself, you walk their camp or fort on foot: watched, put to work, listening, stealing a knife, slipping away or being dragged back. No use as bait, no friend among the guards, and taking others is not by hand |
 | Executions from every side of them | Partial | On the slate, not yet acted out in the yard: ordered, refused or commuted, by a named hand. Kneeling yourself is missing |
 | Civilians: villages, the crowd at the gate, refugees, what they remember | Partial | On the slate, not yet acted out in the yard: a village that remembers, refugees, raids |
 
