@@ -110,7 +110,7 @@ func start() -> bool: ## the fort as it is this hour, with everyone at their wor
 	var people := {"roster": Assets.text("data/fighters.json"), "names": Assets.text("data/names.json"), "styles": Assets.text("data/styles.json"), "model": func(n: String) -> int: return Assets.model(sim, main.place.models, n), "guests": JSON.stringify({"roman": [] if home else gl, "briton": gl if home else []})}
 	var mood: Dictionary = main.moods.now
 	sim.night_start(main.place.text, Assets.text("data/siege.json"), main.place.ground, main.rng.randi() & 0x7fffffff, {"side": week.side, "day": 1, "romans": 0 if home else gl.size(), "britons": gl.size() if home else 0, "moon": 0.9, "wet": mood.wet}, people, {"lantern": Assets.model(sim, main.place.models, "lantern"), "wall_stone": Assets.model(sim, main.place.models, "wall_stone")})
-	sim.works_start(Assets.text("data/works.json"), week.scars.is_empty()); week.lay(sim, main.place); main.place.potted(sim.night_state().pots)
+	sim.works_start(Assets.text("data/works.json"), week.scars.is_empty()); week.lay(sim, main.place); week.who_now = who; main.place.potted(sim.night_state().pots)
 	on = true; lids = 0; nodding = 0; week.w.order("onFoot", [1]); left = HOUR; told = -1; quick = 0; asleep = false; _look_round(true); week.remember(sim); _news(); return man.has(me)
 
 func me() -> int: return int(week.w.info().player)

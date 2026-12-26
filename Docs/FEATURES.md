@@ -158,7 +158,7 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 | Nothing scheduled but the end; signs that can be misread | Partial | On the slate, not yet acted out in the yard: signs give weak odds only: see `PROGRESS.md`. The signs are words, not smoke or tracks you can see |
 | Sizes: Handful, Standard, Full garrison | Partial | On the slate, not yet acted out in the yard: all three run to an end. Only Standard is balanced |
 | Win and lose rules, holding one building counts, early fall plays on | Partial | On the slate, not yet acted out in the yard: as Section 3.4 has them. A fallen fort can still be retaken |
-| Epilogue: what became of everyone | Partial | On the slate: how each one ended and one thing they did. The time-lapse and walking the ground afterwards are missing |
+| Epilogue: what became of everyone | Partial | On the slate: how each one ended and one thing they did. The time-lapse can be watched from there. Walking the ground afterwards is missing |
 | After day eight: leave, stay, or start again as a new arrival | Partial | All three work, with what is mended, who trains, and how long goes by. No free building in between, and no say in who is buried where |
 | The place goes on: four outcome paths | Partial | All four, tested over four eight days in a row. The burned fort cannot be visited yet |
 | Fight your own legacy from the other side, as a separate save | Partial | Works from any finished week in the Chronicle, new or as somebody who was there. The old self does not yet fight by your habits (11.1) |
@@ -241,7 +241,7 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 | The place remembers burns, patches, stains | Partial | From one fight to the next and through a saved week. The week's own building does not show yet |
 | Name places; trophies, graves, banners, heads | Partial | Graves only |
 | A place you'd miss; people move with the place | Not started | |
-| Time-lapse of the eight days, with causes | Not started | |
+| Time-lapse of the eight days, with causes | Partial | Every sunrise and the end, from 5 fixed spots (Romans) or 3 at home and 2 outside the fort (Britons), with what changed and why. Works from the slate and the Chronicle. The pictures are still, and stones lost in counted fights are named but not shown |
 | Havoc: everything can be wrecked, partial damage, chain reactions | Partial | Barrels, crates, stools, pots, the post. Not walls, gates or towers |
 | Fire, oil, flood, avalanche, stampede, smoke | Not started | Fire gives light only |
 

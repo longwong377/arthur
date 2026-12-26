@@ -37,6 +37,7 @@ var worn := false # a night leaves holes: the next fight starts from the fort as
 var ns := {}
 var week: WeekRun ## the eight days being lived, or null
 var slate: CanvasLayer ## the command view over them
+var lapse: CanvasLayer ## the mornings of a finished week, one after the other (7.6)
 var day: DayWalk ## the fort between fights, when you are down in it
 var guests := {} ## the people the week sends into tonight
 var heir := -1
@@ -238,7 +239,14 @@ func _down() -> void: ## one button puts you back in your own body
 
 func _slate() -> void:
 	if slate: slate.queue_free()
-	slate = CommandView.new(); slate.closed.connect(_leave_week); slate.night_asked.connect(_week_night); slate.onward.connect(_after); add_child(slate); slate.thin(0.8 if day else 0.94); slate.open(week.w, week.side)
+	slate = CommandView.new(); slate.closed.connect(_leave_week); slate.night_asked.connect(_week_night); slate.onward.connect(_after); slate.lapse.connect(show_lapse); slate.mornings = LAPSE.any(week); add_child(slate); slate.thin(0.8 if day else 0.94); slate.open(week.w, week.side)
+
+const LAPSE := preload("res://scripts/lapse.gd")
+func show_lapse() -> void: ## walk through the eight days from a few spots that never move (3.4, 7.6)
+	if lapse or not LAPSE.any(week): return
+	if slate: slate.queue_free(); slate = null
+	ui.clear(""); ui.visible = false; paused = true; lapse = LAPSE.new(self, week); lapse.closed.connect(_lapse_over, CONNECT_DEFERRED | CONNECT_ONE_SHOT); add_child(lapse)
+func _lapse_over() -> void: remove_child(lapse); lapse.queue_free(); lapse = null; paused = false; ui.visible = true; worn = true; week.turn_to(false); await command_view(true)
 
 func walk_day() -> void: ## down off the slate and into the yard, on your own feet (4.1)
 	if busy: return
@@ -413,6 +421,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	delta = minf(delta, 0.1); clock += delta; sky_t += delta; RenderingServer.global_shader_parameter_set("clock", sky_t)
+	if week and not week.sealed and not busy: week.mark()
 	if not paused:
 		if state == FIGHT and hero.active and hero.id >= 0: sim.intent(hero.id, hero.intent(delta))
 		sim.advance(delta, speed); hear(sim.events())
@@ -436,6 +445,7 @@ func _process(delta: float) -> void:
 	if not paused: _referee(delta); _remember(delta)
 
 func _drift(delta: float) -> void:
+	if lapse: return
 	if day: # over the whole fort, from beyond the south wall, going slowly round
 		aloft += delta; var M: Dictionary = place.plan.meta; var h: float = 6.0 if M.has("home") else M.lamp[1]; var mid := Vector3(0, 0.6, 3.0 if M.has("home") else (float(M.gates[0].z) + float(M.gates[1].z)) * 0.5); var w := -0.35 + sin(aloft * 0.035) * 0.5; var r := 21.0 if M.has("home") else absf(float(M.gates[0].z) - mid.z) + 7.0
 		var to := Transform3D(Basis.IDENTITY, mid + Vector3(sin(w) * r, h + 10.5, -cos(w) * r)).looking_at(mid); tcam.global_transform = tcam.global_transform.interpolate_with(to, 1.0 - exp(-delta * 2.2)); return

@@ -33,6 +33,9 @@ func build(w: LampWorld, seed_: int, kind: String, low_: bool) -> void:
 	if plan.meta.has("river"): _river()
 	probe.position = Vector3(0, 2.4, -0.5); probe.size = Vector3(25.0, 11.0, 24.0); probe.origin_offset = Vector3(0, -0.4, 0); probe.box_projection = true; probe.ambient_mode = ReflectionProbe.AMBIENT_ENVIRONMENT; probe.max_distance = 220.0; probe.blend_distance = 1.5; probe.update_mode = ReflectionProbe.UPDATE_ONCE; probe.cull_mask = 1; add_child(probe)
 
+func anew() -> void: ## the made ground once more, as it came from the seed. The country round it stays where it is
+	sim.reset(); models.clear(); potted([]); ground = sim.build_place(text, Vector3.ZERO); sim.ground(60)
+
 func dress(bare := false) -> void: ## clear the yard and set everything loose back in its place. bare: what is loose here is somewhere else by now
 	sim.clear_all()
 	if bare: return
