@@ -96,6 +96,11 @@ func run() -> void:
 			"book": # book:0  opens that one of the finished weeks
 				await main.live_week(0, {}, true, WeekRun.closed_books()[int(v)])
 			"ways": print("   -- ms ways ", main.week.ways)
+			"relief": # relief:n  the ninth morning, n seconds into it
+				if not main.horns_: main.relief()
+				while not main.horns_: await main.get_tree().process_frame
+				var tr := 0.0; while tr < float(v) and main.horns_ and not main.horns_.over: await main.get_tree().process_frame; tr = main.horns_.t if main.horns_ else 999.0
+				print("   -- ms relief ", tr, " ", main.ui.hint.text, " | ", main.ui.voice.text, " | officer ", main.sim.man(main.horns_.file[0]).pos if main.horns_ else "gone", " down ", main.horns_.file.filter(func(i: int) -> bool: return main.sim.man(i).down).size() if main.horns_ else -1)
 			"bury": # bury:n  n more graves, twice, to see that none is dug where one is
 				for t2 in 2:
 					var l2: Array = []; for i in int(v): l2.append({"id": 9000 + t2 * 100 + i, "side": 0, "buried": true})

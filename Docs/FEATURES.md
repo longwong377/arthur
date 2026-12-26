@@ -151,7 +151,7 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 | Feature | Status | Notes |
 |---|---|---|
 | Either side is a complete game | Partial | Either side of a duel |
-| Eight days to hold or destroy the fort, sunrise relief | Partial | On the slate, not yet acted out in the yard: both sides, hour by hour, to the horns on the ninth morning |
+| Eight days to hold or destroy the fort, sunrise relief | Partial | Both sides, hour by hour, on the slate and on foot. On the ninth morning the column comes up the south road, seen from the yard or from the trees |
 | Seeded reason the fort is weak | Partial | On the slate, not yet acted out in the yard: four reasons; each shows in the stores, wounds, walls and grief |
 | Survivor or new arrival, for each side | Partial | On the slate, not yet acted out in the yard: the player's start, ties and kit differ |
 | Starting rank: fighter, leader of eight, in command | Partial | Rules only, not in the game yet: all three, and second in command |

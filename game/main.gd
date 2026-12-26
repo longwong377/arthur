@@ -219,6 +219,27 @@ func live_week(s: int, how := {}, again := false, book := "") -> void: ## eight 
 	elif int(week.site.seed) != int(site.seed) or week.site.kind != site.kind: site = week.site.duplicate(); _raise(); picture()
 	await command_view()
 
+func relief() -> void: ## eight days are over, and they come (3.3, 3.4)
+	if busy: return
+	busy = true; var foot: bool = day != null and week.side == 0 and not day.lost() and hero.id >= 0 and not sim.man(hero.id).down; if slate: slate.queue_free(); slate = null
+	if foot: _down_here()
+	else:
+		_day_over(); ui.clear(""); ui.dark.modulate.a = 1.0; for i in 3: await get_tree().process_frame
+		if worn or place.plan.meta.has("home"): _raise()
+		worn = true; men.clear(); night = false; ns = {}; hero.active = false; hero.id = -1; state = TITLE; week.turn_to(false)
+		var nobody := {"roster": Assets.text("data/fighters.json"), "names": Assets.text("data/names.json"), "styles": Assets.text("data/styles.json"), "model": func(n: String) -> int: return Assets.model(sim, place.models, n), "guests": JSON.stringify({"roman": [], "briton": []})}
+		sim.night_start(place.text, Assets.text("data/siege.json"), place.ground, 1, {"side": 0, "day": 1, "romans": 0, "britons": 0, "moon": 0.9, "wet": 0.2}, nobody, {"lantern": Assets.model(sim, place.models, "lantern"), "wall_stone": Assets.model(sim, place.models, "wall_stone")}) # the timber and the gates have to be there before what was done to them can be
+		sim.works_start(Assets.text("data/works.json"), week.scars.is_empty()); week.lay(sim, place); picture(); place.dress(week.scars.size() > 0); view.sync(0); view.settle()
+	set_mood("frost_dawn"); var r := Relief.new(self); add_child(r); r.start(foot); horns_ = r; busy = false
+	while not r.over: await get_tree().process_frame
+	busy = true; for i in 60: ui.dark.modulate.a = i / 60.0; await get_tree().process_frame
+	horns_ = null; view.rise = Callable(); r.queue_free(); busy = false; worn = true; await command_view(true)
+func _week_done() -> void:
+	if int(week.w.info().left) <= 0: await relief()
+	else: await command_view()
+func _down_here() -> void: hero.active = true; hero.calm = true; hero.hush(); hero.cam.make_current(); state = FIGHT; ui.clear(""); ui.prompt.text = ""; if DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+var horns_: Relief = null
+
 func command_view(again := false) -> void: ## run the place from above (7.2): your own people at their work below you, and the slate in your hand
 	_day_over()
 	if _alive_in_week() and not again:
@@ -238,14 +259,14 @@ func _down() -> void: ## one button puts you back in your own body
 
 func _slate() -> void:
 	if slate: slate.queue_free()
-	slate = CommandView.new(); slate.closed.connect(_leave_week); slate.night_asked.connect(_week_night); slate.onward.connect(_after); add_child(slate); slate.thin(0.8 if day else 0.94); slate.open(week.w, week.side)
+	slate = CommandView.new(); slate.closed.connect(_leave_week); slate.night_asked.connect(_week_night); slate.onward.connect(_after); slate.horns.connect(relief); add_child(slate); slate.thin(0.8 if day else 0.94); slate.open(week.w, week.side)
 
 func walk_day() -> void: ## down off the slate and into the yard, on your own feet (4.1)
 	if busy: return
 	busy = true; if slate: slate.queue_free(); slate = null
 	ui.clear(""); ui.dark.modulate.a = 1.0; for i in 3: await get_tree().process_frame
 	var home: bool = week.side == 1; side = "briton" if home else "roman"; night = false; ns = {}; guests = {}; if worn or home != place.plan.meta.has("home"): _raise(home)
-	worn = true; men.clear(); picture(); day = DayWalk.new(self, week); add_child(day); day.fight.connect(_week_night); day.slate.connect(command_view); day.ended.connect(command_view); mood = day.mood(); picture(); place.dress(week.scars.size() > 0); log_.clear(); trail.clear(); over_t = -1; clock = 0; speed = 1; paused = false; heir = -1; gone_t = 0
+	worn = true; men.clear(); picture(); day = DayWalk.new(self, week); add_child(day); day.fight.connect(_week_night); day.slate.connect(command_view); day.ended.connect(_week_done); mood = day.mood(); picture(); place.dress(week.scars.size() > 0); log_.clear(); trail.clear(); over_t = -1; clock = 0; speed = 1; paused = false; heir = -1; gone_t = 0
 	busy = false; if not day.start(): _day_over(); ui.say("There is nobody for you to be.", 4.0); await command_view(true); return
 	for i in sim.men(): men.append(i)
 	view.sync(0); view.settle(); hero.calm = true; hero.take(day.man[day.me()], -1); hero.active = true; hero.cam.make_current(); hero.see(1.0); state = FIGHT
@@ -427,7 +448,9 @@ func _process(delta: float) -> void:
 	view.sync(delta); place.tick(delta, moods.now.fire)
 	var me := {}
 	if state != TITLE: hero.see(delta); me = hero.info; moods.follow(hero.cam.global_position)
-	else: _drift(delta); moods.follow(tcam.global_position)
+	else:
+		if not horns_: _drift(delta)
+		moods.follow(tcam.global_position)
 	moods.env.adjustment_saturation = moods.now.sat * (1.0 if me.is_empty() else clampf(0.35 + me.blood * 0.9, 0.35, 1.0))
 	look.tick(delta, moods, get_viewport()); hero.ink.set_shader_parameter("strength", Settings.data.ink)
 	var teach := lessons.tick(delta, ui.prompt.text.contains("take up")) if state == FIGHT and not paused and not (day and day.on) else ""

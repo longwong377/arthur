@@ -25,6 +25,7 @@ var bits_mesh := MultiMesh.new()
 const BITS := 1600
 var budget := 5
 var near := 1.0
+var rise := Callable() ## how high the country stands where people walk beyond the made ground, for when they do
 
 func _init(w: LampWorld) -> void:
 	sim = w
@@ -72,6 +73,7 @@ func detail(k: float) -> void: ## how far away full detail lasts
 	for v: View in views.values():
 		if v.base: _range(v)
 
+func _up(p: Vector3) -> Vector3: return Vector3(0, rise.call(p), 0) if rise.is_valid() else Vector3.ZERO
 func sync(delta: float) -> void:
 	for id: int in sim.new_objects(): _add(id)
 	var left := budget
@@ -82,9 +84,10 @@ func sync(delta: float) -> void:
 		if v.kind == 1:
 			var c: Vector3 = sim.object(id).centre
 			# the hair's breadth each frame lets the shader tell this frame from the last, for true velocity
-			v.tick = 1 - v.tick; c.y += 0.0006 * v.tick; v.root.position = c; var now := sim.bones(id, c); v.mat.set_shader_parameter("here", c)
+			v.tick = 1 - v.tick; c.y += 0.0006 * v.tick; v.root.position = c + _up(c); var now := sim.bones(id, c); c = v.root.position; v.mat.set_shader_parameter("here", c)
 			v.mat.set_shader_parameter("was", v.bones if v.bones.size() == 48 else now); v.mat.set_shader_parameter("bones", now); v.bones = now
-		elif v.kind != 4: v.root.transform = sim.xform(id)
+		elif v.kind != 4:
+			v.root.transform = sim.xform(id); if rise.is_valid() and v.kind in [2, 3]: v.root.position += _up(v.root.position)
 	_strings()
 	var d := sim.bits_draw(BITS)
 	bits_mesh.visible_instance_count = d.n

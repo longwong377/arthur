@@ -5,6 +5,7 @@ extends CanvasLayer
 ## When a fight is due and you are in it, the week waits and night_asked goes out with whatever week.info() says about it. Settle it, then call c.back("what to say").
 
 signal closed
+signal horns ## the ninth morning, and the road is not empty (3.3)
 signal onward ## it is over, and you want to know what comes next (3.5)
 signal night_asked(fray: Dictionary)
 
@@ -172,7 +173,8 @@ func run(until: String) -> void:
 func _hour() -> void:
 	if week.over(): tell(str(status.get("say", "It is over."))); return
 	if week.waiting(): _fight(); return
-	week.step(); if week.waiting(): _fight()
+	week.step(); if week.over() and int(week.info().left) <= 0: horns.emit(); return
+	if week.waiting(): _fight()
 
 func _fight() -> void: running = ""; var i: Dictionary = week.info(); var f: Variant = i.get("fray", i.get("due", i)); tell("They are here. This one is yours to fight."); refresh(); night_asked.emit(dict(f))
 

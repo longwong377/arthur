@@ -350,6 +350,7 @@ Section 9: "Muscles drive a physical skeleton that balances, stumbles, braces, a
 - "Move slow systems to C++ before simplifying them" (21.2), and look for waste before that: a blade used to be tried against everything in the fort. It now looks only at what is near it, from a map in squares of two metres.
 - The physics may use up to four more cores. The same night comes out the same to the last decimal with none, one or three of them.
 - Cost of one step of 1/120 s here, first 15 seconds of a night: 120 people 22.7 ms before, 16.3 ms after the map, 8.8 ms with three helpers. 60 people 3.4 ms. Real time allows 8.3 ms.
+- The reckoning against real storms (`match:1-9`, `ROOM=60`): 8 weeks, reckoned 26% taken, Romans dead 42%, Britons dead 32%; fought 1 of 8 taken, 34% and 36%. With 22 on their feet the same weeks gave 3 of 9 taken. No retuning needed on this many.
 - **Not done:** the third and fourth levels of 21.1 (500 in a simpler body, 5,000 as a crowd). Beyond about 100 they are needed.
 
 ## Your old self fights as you fought (sections 11.1, 3.5, 21.2, 23.1)
@@ -359,3 +360,11 @@ Section 9: "Muscles drive a physical skeleton that balances, stumbles, braces, a
 - It is kept in the week's save by person, goes with the place into later runs, and is given back to that person in any fight in the yard. It changes choices only. No strength, no speed, no skill.
 - They are not told who you are: "They have to read you from scratch."
 - Test `self`: a fighter with ways of his own is watched, a stranger as good as he is gets what was seen, and is watched too. The first's stranger cuts, shows high and goes low in half his feints (5% for anybody else) and goes round to one side; the second's thrusts every time and goes round to the other.
+
+## The ninth morning (sections 3.3, 3.4, 23.1)
+
+- "The reinforcements arrive at sunrise after the eighth night. Keep that promise." "Hold one building with twelve people until the horns sound."
+- Until now this was one line on the slate. Now a horn sounds on the south road at first frost light, and a column comes up it in the same bodies as everybody else (`game/scripts/relief.gd`). A Roman on their own feet goes to look for themselves; the bar comes off the south gate; the officer is told how many are left, and says so. Anyone else, a Briton in the trees above all, sees it from beside the road. Any key ends it, and then comes the page with what became of everyone.
+- Only when all eight nights are over. If the clans went home early or the fort is gone, the week ends as it did.
+- Own idea: the officer's words. They change with how many are alive.
+- Sixteen men and an officer are what you see come round the bend. The country beyond the made ground is only drawn, so those who walk there are drawn at its height.
