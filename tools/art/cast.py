@@ -7,6 +7,14 @@ import copy
 import numpy as np
 
 
+STRIPPED = {"mail", "scale", "segmentata", "helmet", "face_iron", "greaves", "phalerae", "sheath", "quiver", "cloak", "pouch", "satchel", "horn", "torc", "armlet", "bracer", "mask", "antlers", "belt", "rolls", "bones", "sash"}
+
+
+def taken(d):  # the same person after somebody has been through their clothes (13.8): no iron, nothing worth having, and mud
+    s = copy.deepcopy(d); s["gear"] = [g for g in s["gear"] if g["k"] not in STRIPPED]; s["dirt"] = max(.42, s.get("dirt", 0)); s["mud"] = max(.5, s.get("mud", 0))
+    s["gear"].append({"k": "smear", "c": [78, 66, 50], "amt": .34, "top": 1.35, "bottom": .1, "scale": .05}); return s
+
+
 def vary(defs, name, seed):
     side = name.split("_")[0]; V = defs["_vary"]; A = V[side]; s = copy.deepcopy(defs[name]); rg = np.random.default_rng([seed, sum(map(ord, name))]); pick = lambda L: copy.deepcopy(L[rg.integers(len(L))]); b = s["body"]; woman = b.get("gender", 1) < .5
     s["seed"] = int(rg.integers(1000, 99999)); old = b["age"]; b["age"] = float(np.clip(old + rg.normal() * V["age"], *V["ages"])); b["vary"] = float(rg.uniform(.45, .65)); b.pop("detail", None)

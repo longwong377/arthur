@@ -28,19 +28,25 @@
 | **Twenty-two different people,** eleven a side, with weapons, shields, horns and masks | Contact sheet: `shots/people.jpg`, `faces.jpg`, `gear.jpg` |
 | **Bows, slings, javelins and throws,** yours and theirs, by night and in single fights | Six shots of each kind at bare skin, mail, plate and shields; six whole nights, Romans 4, Britons 2; pictures of the draw, the sling and the throw. Not felt by a player |
 | **After the eighth day.** Everybody's end on one page; then stay, leave, come back new, or change sides, after weeks, a season or years. The place is mended or burned, people age, heal, join and are buried. The Chronicle keeps every finished week and any of them can be gone on from | The rules alone: 60 worlds, four eight days in a row each, sides within a few wins of each other. In the game without a picture: a second eight days fought to the end, the fort burned, and a third begun at the new fort. Pictures of the pages and the mended walls |
+| **Taken alive, you are among them on foot:** stripped, watched, put to work. Listen if you know the tongue, steal a knife, slip away, or be dragged back or cut down | Both sides, played by script without a picture; two pictures; rules tested in 8 weeks. Not felt by a player |
+| **How the place changed:** every sunrise is kept, and the week plays again from spots that never move, with what caused each change | Roman week with real fights, and a Briton week; pictures of both |
+| **The ninth morning:** horns, and the column comes up the south road | Both sides without a picture; two pictures from the wall |
+| **More on their feet, and you as others see you:** up to 60 people in the yard; your way of fighting is kept and given to whoever you leave behind | Whole nights with 20 and 40; the same night comes out the same however many cores help; four tests of habits |
 | **Heavy blows.** What iron and boards stop goes on into the body behind: ribs, arms and skulls break under mail and helmets, and an axe drives a shield aside | Long axe against mail and shield, equal skill: 0 or 1 of 12 before, 3 of 12 now |
 | **The fight:** aim, shields, seizing, dragging, tripping, throwing, seven ways of fighting, practised pairs | Tests below |
 
 ### Broken or missing
 
-- **At most 22 fighters stand in the yard at once,** shared by the real numbers of the week. The others come as those fall.
+- **How many stand in the yard at once depends on the machine:** 22 to 60, or set by hand up to 90. The rest come as those fall. The hundreds and thousands of a great battle are not built. Forty to sixty have not been looked at in a picture.
 - **One kind of Briton home, not eight.** Prisoners in its pit are not people you can lead out yet. The war table cannot be used.
 - **If your work takes you outside the walls, you still stand in the yard** while the week counts you as out.
 - **The week's own building does not show in the yard** (second wall, stakes, traps), and people killed in fights that were only reckoned leave no bodies there.
 - **Only fights at the fort and in the Briton camp can be fought by hand.** Meetings in the open and trips are reckoned. Raids on the Briton camp can now be fought.
 - **The quick reckoning was checked against 16 real fights** (before the ditch was real). Shares of dead are close. It expected about 3 forts to fall and 5 did, so it is a little kind to the garrison.
 - Five kinds of fort, seven kinds of Briton home, the village and the valley cannot be visited yet.
-- After the eighth day: no time-lapse, no building between two weeks, no visit to the burned fort, and your old self fights by the ordinary rules instead of your habits. Co-op is not built.
+- After the eighth day: no free building between two weeks and no visit to the burned fort. Your old self fights by your habits in tests, but has not been met in a played week. Co-op is not built.
+- **The time-lapse** shows still pictures, takes 11 to 25 seconds a morning to prepare here, and cannot show stones lost in a fight that was only reckoned. Keys and controller untested on it.
+- **As a prisoner** you cannot befriend a guard, are not questioned, and your people cannot carry you out by hand.
 - Test weeks in Godot before 26 December that were run with RELOAD settled some fights by reckoning instead of in the yard. That was the test script, now fixed.
 - Horns, the title music and other sounds are placeholders. Nobody speaks.
 - Mirror-ball reflections are off: the probe turns white under bright skies.
@@ -49,9 +55,19 @@
 ### Next
 
 1. Your feedback, first.
-2. More people on their feet at once: Section 6.10 wants 40 to 120 in a major assault, and the yard holds 22.
-3. Whole weeks from start to finish on both sides, fixing what breaks.
-4. The remaining kinds of fort, and the rest of the list in `HANDOFF.md`.
+2. Whole weeks from start to finish on both sides, fixing what breaks: the heir taking over, every page of the slate, the harder levels (Last Man is almost unwinnable).
+3. Building between two weeks, visiting the burned fort, meeting your old self (3.5).
+4. The remaining forts (coast, mountain pass, marching camp); breaking the bridge, chains, fire rafts, damming, ice (6.7).
+5. Bodies and breaches left by reckoned fights; co-op; voices; VR.
+
+### Smaller faults seen and not fixed
+
+- Story lines repeat; "eleven" and "nine" are overused.
+- When the heir is hurt, the main assault is reckoned without the player.
+- Axe-breaker, knife and thrower won 0 of 16 against mail.
+- People go nearly black against the light, and very orange in firelight. Blood on snow is in large squares. Helmets and mail have orange speckles.
+- The dog-handler has no dogs. The `froze` setting in `river.gdshader` is unused.
+- Never looked at in a picture: the heir taking over, the end-of-raid screen, choke, leap, tackle, two-handed grip.
 
 ## Picking this up on a fresh machine
 
@@ -158,3 +174,13 @@ tools/test.sh quick
 4. Grabs, throws and finishing the fallen.
 5. Find why the reflection probe runs away.
 6. Speed, once it has run on a real computer.
+
+## Habits that save time
+
+- Fresh machine: `tools/setup.sh engine native art`. Then build with `native/build.sh tests linux` (allow ten minutes; never two builds at once, never edit sources during one). New assets or a new `class_name` need `cd game && godot --headless --import`.
+- `tools/look/dev.sh` plays without a picture, `tools/look/pic.sh <seed>` takes quick pictures. `KIND=wall|home|stone|turf|ruin|river` picks the place.
+- Whole nights: `KIND=river V=1 FIELD=12,14 NR=9 NB=31 lamp_tests game night:60-61` (end not included). `V=1` lists everyone every 15 s as side, number, job, place, nerve; `TR=<man> T0=<time>` follows one man. Give every night its own timeout of about 300 s and run four at a time.
+- A single command is cut off after ten minutes: run the full suite (`tools/test.sh`) in the background. With other work going on it takes longer than that.
+- `game/main.gd` is not in `game/scripts`.
+- Every commit needs a `Sections:` line with real section numbers (Section 2 has no subsections: write `2`).
+- Not reachable from here: Wikipedia, Historic England, Canmore, roman-britain.co.uk, penelope.uchicago.edu, scarf.scot.

@@ -62,6 +62,8 @@ func apply(k: String, place: Place) -> void:
 	for i in mist.size():
 		mist[i].visible = m.mist > 0.01; var sm: ShaderMaterial = mist[i].material_override
 		sm.set_shader_parameter("tint", Vector3(haze.r, haze.g, haze.b) * 1.15); sm.set_shader_parameter("amount", m.mist * [0.8, 0.30, 0.42, 0.36][i]); sm.set_shader_parameter("slide", Vector2(m.gust[0], m.gust[1]) * [0.05, 0.08, 0.06, 0.04][i] + Vector2(0.012, 0.004)); sm.set_shader_parameter("scale", [0.07, 0.11, 0.05, 0.04][i])
+	if place and place.mats.has("river"): # by day the mirror of the sky does this; at night that is too faint for the eye to find the water
+		var dim := clampf(1.0 - float(m.sky_gain) * 2.0, 0.0, 1.0); var rv: ShaderMaterial = place.mats.river; rv.set_shader_parameter("sky_", air * 3.0 * dim); rv.set_shader_parameter("lamp_", (l / e) * sun.light_energy * 0.8 * dim); rv.set_shader_parameter("lamp_dir", sun.basis.z)
 	if place:
 		place.leaves(m.get("bare", false)); place.mats.tree.set_shader_parameter("tint", Vector3(m.tree[0], m.tree[1], m.tree[2])); place.sim.set_wind(Vector3(m.gust[0], 0, m.gust[1]) * 1.5)
 

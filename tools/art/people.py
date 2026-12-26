@@ -7,7 +7,7 @@ import json, os, sys, time
 import numpy as np
 from scipy import ndimage as ndi
 from human import Human, BONES, BI, PARENT
-from cast import vary
+from cast import vary, taken
 from vox import Grid, Palette, sample_tris, patch, noise, hash3, save_lvx
 
 VC, VF = .006, .003
@@ -356,4 +356,4 @@ class Body:
 if __name__ == "__main__":
     out = sys.argv[1]; defs = json.load(open(f"{HERE}/people.json")); os.makedirs(out, exist_ok=True)
     for name in sys.argv[2:] or [k for k in defs if k[0] != "_"]:
-        t = time.time(); kind, _, seed = name.partition(":"); d = vary(defs, kind, int(seed)) if seed else defs[kind]; name = name.replace(":", "_"); b = Body(d, os.environ.get("PART")); n = b.build(f"{out}/{name}.lvx"); print(name, f"{n/1e6:.2f} MB", f"{time.time()-t:.1f}s", len(b.pal.e), "colours", flush=True)
+        t = time.time(); kind, _, seed = name.partition(":"); bare = kind.endswith("_taken"); kind = kind.removesuffix("_taken"); d = vary(defs, kind, int(seed)) if seed else defs[kind]; d = taken(d) if bare else d; name = name.replace(":", "_"); b = Body(d, os.environ.get("PART")); n = b.build(f"{out}/{name}.lvx"); print(name, f"{n/1e6:.2f} MB", f"{time.time()-t:.1f}s", len(b.pal.e), "colours", flush=True)

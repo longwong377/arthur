@@ -17,5 +17,6 @@ static func model(w: LampWorld, cache: Dictionary, n: String) -> int:
 		if FileAccess.file_exists(p):
 			cache[n] = w.add_model(n, FileAccess.get_file_as_bytes(p))
 			return cache[n]
+	if n.ends_with("_taken"): cache[n] = model(w, cache, n.trim_suffix("_taken")); return cache[n] # nothing on them worth taking
 	push_error("no model called " + n)
 	return -1

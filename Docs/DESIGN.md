@@ -392,6 +392,11 @@ Section 9: "Muscles drive a physical skeleton that balances, stumbles, braces, a
 - **Steal a tool:** a knife from the smithy, the stores or the pens, when nobody is looking. Seen with one, they no longer want you back alive.
 - **Escape:** past the last of their ground on your own feet. While you are on your own feet the week no longer rolls dice for you; on the slate it still does.
 - **Wait:** raids to free prisoners were in the week already, and exchanges too.
+- "**Disarmed**" is something you can see: whoever is held has lost helmet, mail, belt, blade, cloak, torc and mask, and is dirty. It is the same person with the same face, built from the same recipe with those pieces left out (`tools/art/cast.py`, `taken`).
 - Own idea: how long they look for you, and the beating when you are dragged back. A beating wounds.
 - Not done: befriending a guard, being tied, being questioned, your people carrying you out by hand.
 - Found on the way: a Briton on foot at home was told the Romans' news. Now each side hears its own.
+
+## Water by night (sections 14.2, 18.3)
+
+- "Night is truly dark and always readable." The river was only black. Dark water is seen by what it mirrors, so at night it now carries the colour of the low sky in long broken steps, and the moon where you look towards it. By day the ordinary mirror does this and nothing is added.
