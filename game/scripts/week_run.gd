@@ -39,8 +39,11 @@ func when() -> int: var i: Dictionary = w.info(); return int(i.ago) + int(i.hour
 func save() -> bool:
 	if sealed: return true
 	var was := on_home; turn_to(false); var o := _written(); var h := other.duplicate(); turn_to(was)
-	var f := FileAccess.open(path, FileAccess.WRITE); if not f: return false
-	o.merge({"side": side, "rank": rank, "week": w.save(), "looks": looks, "site": site, "stood": stood, "home": _pack(h), "mend": mend, "before": before}); f.store_string(JSON.stringify(o)); f.close(); _note(path, w.over()); return true
+	o.merge({"side": side, "rank": rank, "week": w.save(), "looks": looks, "site": site, "stood": stood, "home": _pack(h), "mend": mend, "before": before}); if not _put(path, o): return false
+	_note(path, w.over()); return true
+static func _put(at: String, d: Dictionary) -> bool: ## written beside the old one first, so that a crash or a power cut halfway never costs anybody their week
+	var f := FileAccess.open(at + ".new", FileAccess.WRITE); if not f: return false
+	f.store_string(JSON.stringify(d)); var ok := f.get_error() == OK; f.close(); return ok and DirAccess.rename_absolute(ProjectSettings.globalize_path(at + ".new"), ProjectSettings.globalize_path(at)) == OK
 func _written() -> Dictionary: return _pack({"scars": scars, "graves": graves})
 static func _pack(d: Dictionary) -> Dictionary: var b: PackedByteArray = d.get("scars", PackedByteArray()); return {"graves": d.get("graves", []), "scars": Marshalls.raw_to_base64(b.compress(FileAccess.COMPRESSION_ZSTD)) if b.size() else "", "scars_size": b.size()}
 static func _unpack(d: Dictionary) -> Dictionary: return {"graves": d.get("graves", []).map(func(x: Variant) -> int: return int(x)), "scars": Marshalls.base64_to_raw(d.scars).decompress(int(d.scars_size), FileAccess.COMPRESSION_ZSTD) if String(d.get("scars", "")) != "" else PackedByteArray()}
@@ -67,7 +70,7 @@ static func new_book() -> String: ## a week that is not finished is never writte
 func _note(p: String, over: bool) -> void:
 	var i: Dictionary = w.info(); var me: Variant = w.read("person", side, int(i.player)); var c := chronicle(); var had: Dictionary = c.get(p, {})
 	c[p] = {"title": i.title, "over": over, "at": maxf(Time.get_unix_time_from_system(), float(had.get("at", 0))), "side": side, "day": i.day, "you": me.get("name", "") if me is Dictionary else "", "roman": i.roman, "briton": i.briton, "end": i.end, "season": i.seasonId, "year": i.year, "runs": i.runs, "left": had.get("left", false)}
-	var f := FileAccess.open(INDEX, FileAccess.WRITE); if f: f.store_string(JSON.stringify(c))
+	_put(INDEX, c)
 func seal() -> void: ## it is over. It goes into the Chronicle, and the page it was written on is free again
 	if sealed or not w.over(): return
 	save(); DirAccess.make_dir_recursive_absolute(ENDED); var n := 1; while FileAccess.file_exists("%s/%d.json" % [ENDED, n]): n += 1
@@ -75,7 +78,7 @@ func seal() -> void: ## it is over. It goes into the Chronicle, and the page it 
 	_note(to, true); path = to; sealed = true
 func has_left() -> bool: return chronicle().get(path, {}).get("left", false)
 func leave_for_good() -> void: ## you walk out with the wounded, and the fort remembers you
-	var c := chronicle(); if c.has(path): c[path].left = true; var f := FileAccess.open(INDEX, FileAccess.WRITE); if f: f.store_string(JSON.stringify(c))
+	var c := chronicle(); if c.has(path): c[path].left = true; _put(INDEX, c)
 func onward(setup: Dictionary, how: Dictionary) -> String: ## eight more days in the same place, in a book of their own (3.5)
 	var burned: bool = int(w.info().briton) > 0; how.gone = has_left(); var was := side; var hk := home_kind().trim_prefix("home:"); var bad := w.onward(JSON.stringify(setup), how); if bad != "": return bad
 	turn_to(false); side = int(setup.get("side", was)); rank = int(setup.get("rank", rank)); var i: Dictionary = w.info(); path = new_book(); sealed = false; fight = {}; here = {}; laid = false; mend = {"weeks": 0.55, "season": 0.85}.get(how.get("wait", "season"), 1.0)
@@ -253,11 +256,11 @@ func _bury(sim: LampWorld, place: Place, fallen: Array) -> void: ## a mound and 
 	free = free.filter(func(p: Vector3) -> bool:
 		for c: Vector2 in [Vector2(-1, -0.4), Vector2(1, -0.4), Vector2(-1, 0.4), Vector2(1, 0.4), Vector2.ZERO]: if absf(sim.floor_at(p + Vector3(c.x, 0.4, c.y))) > 0.12: return false
 		return true)
-	var n := 0; for i: int in dug: if i >= 0: n += 1
+	var n := 0 # the older mounds are standing already, so their places are not among the free ones
 	var foes := false
 	for p: Dictionary in fallen:
 		if not p.buried or dug.has(int(p.id)): continue
 		if int(p.side) == 1: foes = true; continue
-		if n >= free.size(): break
-		sim.spawn_prop(sim.thing("grave"), free[n], (n * 37 % 11 - 5) * 0.012, true); dug.append(int(p.id)); n += 1
+		if n >= free.size() - 1: break
+		sim.spawn_prop(sim.thing("grave"), free[n], (n * 37 % 11 - 5) * 0.012, true); dug.append(int(p.id)); n += 1; if OS.has_environment("DEV"): print("   -- ms grave ", dug.size(), " at ", free[n - 1])
 	if foes and not dug.has(-1) and free.size() > 2: sim.spawn_prop(sim.thing("pit"), Vector3(free[-1].x, 0, free[-1].z), 0.0, true); dug.append(-1)

@@ -203,10 +203,10 @@ def worn_edge(z0, z1):
 
 
 def axe(long):
-    t = Thing(.004 if long else .003); a, b, y, z1, up, dn = (-.52, .66, .585, .150, .062, .105) if long else (-.17, .47, .415, .112, .040, .066); bend = lambda q: .010 * math.sin(q * 5)
-    S = np.linspace(0, 1, 20); t.add(rod("haft", [(0, a + (b - a) * k, bend(k)) for k in S], [.0155 - .003 * k + (.005 if k < .04 else 0) for k in S]), ASH, .03, -.05, bound(-.10, .10) if not long else bound(-.48, .06, LEA, 300))
+    t = Thing(.004 if long else .003); a, b, y, z1, up, dn = (-.36, .82, .745, .150, .062, .105) if long else (-.12, .52, .465, .112, .040, .066); bend = lambda q: .010 * math.sin(q * 5)
+    S = np.linspace(0, 1, 20); t.add(rod("haft", [(0, a + (b - a) * k, bend(k)) for k in S], [.0155 - .003 * k + (.005 if k < .04 else 0) for k in S]), ASH, .03, -.05, bound(-.10, .10) if not long else bound(-.33, .10, LEA, 300))
     e = [(-.034, y - .020, y + .018, .013), (.012, y - .022, y + .020, .0165), (.034, y - .024, y + .022, .0085), (.034 + (z1 - .034) * .45, y - .036, y + .027, .0062), (.034 + (z1 - .034) * .8, y - dn * .82, y + up * .84, .0040), (z1, y - dn, y + up, .0016)]; t.add(slab("head", e), DARK, .014, .02, worn_edge(.02, z1)); t.add(box("wedge", (.010, .014, .030), (0, b + .004, bend(1))), IRON, .01)
-    return t.build(dict(kind="axe", bone="blade", base=y - dn, tip=y + up, width=z1 * 2, thick=.010, edges=1, point=.35, reach=z1, hands=2 if long else 1, mass=2.4 if long else 1.25))
+    return t.build(dict(kind="axe", bone="blade", base=y - dn, tip=y + up, width=z1 * 2, thick=.010, edges=1, point=.35, reach=z1, hands=2 if long else 1, mass=2.0 if long else 1.25))
 
 
 def knife():

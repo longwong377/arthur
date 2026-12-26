@@ -129,6 +129,7 @@ func run() -> void:
 						if main.day and main.day.away: print("   -- ms %3d away: %s" % [last, main.ui.far.text.replace("\n", " ")])
 						if main.week and last % 24 == 6: print("   -- ms %3d morning  alive %s  %s  people here %d  %d s" % [last, lw.info().alive, main.mood, main.day.man.size() if main.day else -1, (Time.get_ticks_msec() - t0) / 1000])
 					elif main.slate and main._alive_in_week(): await main._leave_week()
+					elif lw.waiting() and not main.guests.is_empty(): stuck = 0 # the yard is being made ready for it: never settle a fight somebody is about to stand in
 					elif lw.waiting(): lw.settle_fast()
 					else: lw.step()
 					await main.get_tree().process_frame

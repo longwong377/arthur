@@ -2,7 +2,7 @@
 
 **No builds are made until the game is finished** (owner, 2026-12-25). It is run, looked at and measured here instead. Every world comes from a seed.
 
-## Where it stands, 2026-12-25
+## Where it stands, 2026-12-26
 
 ### Works, seen or tested
 
@@ -27,6 +27,8 @@
 | **Fighting too close for the edge:** hilt, half-sword, tackle, choke, bite, arm break, the leap | Each measured alone, in 8 whole nights, and the choke with the player's own keys. One picture (the hilt). Not felt by a player |
 | **Twenty-two different people,** eleven a side, with weapons, shields, horns and masks | Contact sheet: `shots/people.jpg`, `faces.jpg`, `gear.jpg` |
 | **Bows, slings, javelins and throws,** yours and theirs, by night and in single fights | Six shots of each kind at bare skin, mail, plate and shields; six whole nights, Romans 4, Britons 2; pictures of the draw, the sling and the throw. Not felt by a player |
+| **After the eighth day.** Everybody's end on one page; then stay, leave, come back new, or change sides, after weeks, a season or years. The place is mended or burned, people age, heal, join and are buried. The Chronicle keeps every finished week and any of them can be gone on from | The rules alone: 60 worlds, four eight days in a row each, sides within a few wins of each other. In the game without a picture: a second eight days fought to the end, the fort burned, and a third begun at the new fort. Pictures of the pages and the mended walls |
+| **Heavy blows.** What iron and boards stop goes on into the body behind: ribs, arms and skulls break under mail and helmets, and an axe drives a shield aside | Long axe against mail and shield, equal skill: 0 or 1 of 12 before, 3 of 12 now |
 | **The fight:** aim, shields, seizing, dragging, tripping, throwing, seven ways of fighting, practised pairs | Tests below |
 
 ### Broken or missing
@@ -38,7 +40,8 @@
 - **Only fights at the fort and in the Briton camp can be fought by hand.** Meetings in the open and trips are reckoned. Raids on the Briton camp can now be fought.
 - **The quick reckoning was checked against 16 real fights** (before the ditch was real). Shares of dead are close. It expected about 3 forts to fall and 5 did, so it is a little kind to the garrison.
 - Five kinds of fort, seven kinds of Briton home, the village and the valley cannot be visited yet.
-- What happens after the eighth day is not built. Nor is co-op.
+- After the eighth day: no time-lapse, no building between two weeks, no visit to the burned fort, and your old self fights by the ordinary rules instead of your habits. Co-op is not built.
+- Test weeks in Godot before 26 December that were run with RELOAD settled some fights by reckoning instead of in the yard. That was the test script, now fixed.
 - Horns, the title music and other sounds are placeholders. Nobody speaks.
 - Mirror-ball reflections are off: the probe turns white under bright skies.
 - Speed on a real graphics card is unknown. A controller and VR are untested.
@@ -46,8 +49,9 @@
 ### Next
 
 1. Your feedback, first.
-2. A week on the river fort inside the game, then whole weeks from start to finish on both sides, fixing what breaks.
-3. The remaining kinds of fort, and the rest of the list in `HANDOFF.md`.
+2. More people on their feet at once: Section 6.10 wants 40 to 120 in a major assault, and the yard holds 22.
+3. Whole weeks from start to finish on both sides, fixing what breaks.
+4. The remaining kinds of fort, and the rest of the list in `HANDOFF.md`.
 
 ## Picking this up on a fresh machine
 

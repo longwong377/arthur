@@ -335,3 +335,11 @@ Section 9: "Muscles drive a physical skeleton that balances, stumbles, braces, a
 - "The planning table, your companions, and their orders still depend on what this side has learned": each side keeps its own beliefs as hearsay, and stays wary of tricks that were used on it.
 - "Keep the completed run intact" (21.2). A finished week goes into the Chronicle as its own file, which nothing writes to again. Whoever goes on does so in a new file. A week that is still being lived is never written over by starting another.
 - **Not made yet:** the time-lapse from the first morning to the last (7.6), and your old self fighting by your own habits (11.1). The old self is there, with the same body, gear and wounds, but fights by the ordinary rules.
+
+## Heavy blows (sections 9, 10, 8.2, 11.2)
+
+- "Mail stops cuts but passes blunt force. Plate deflects, dents, and splits" (10), "Bones break where the force lands ... Blunt weapons cave in helmets" (9). Until now everything a blade spent on iron or wood was lost, so an axe could split a helmet and leave the head inside unhurt. Now half of it goes on into the body behind. Below a certain weight it bruises; above it, ribs, arms, legs and skulls break. It is the same sum for every weapon and everybody (rule 3 of Section 2).
+- A heavy blow on a shield drives it against the arm that holds it. For up to half a second he is behind nothing, and his forearm can break. This is what the "Shield-breakers with heavy axes" of 11.2 are for.
+- The long axe was held halfway up, and reached less far than a sword. It is held nearer the end now: 0.81 m from the hand, against 0.77 m for the cavalry sword. These sizes are **invented**: no such axe is known from here.
+- Whoever has the longer weapon uses it: he keeps the other at the end of it, strikes as he steps in, and gives ground when he is too near.
+- Measured, equal skill, against mail and a shield, 12 fights each: long axe 0 or 1 won before, 3 now. A climber with a short axe and nothing else still wins none, which is right: he is not there to fight soldiers face to face.

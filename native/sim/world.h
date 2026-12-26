@@ -77,7 +77,7 @@ struct Fighter {
   float breath = 1, blood = 1, pain = 0, balance = 1, muscle = 1, support = 1, stunned = 0; float func[16], boneOk[16];
   bool down = false, dead = false; float downT = 0, upT = 9, deadT = 0, t = 0, kickT = 9, bashT = 9, breathT = 0; std::string cause; int killer = -1;
   struct Foot { Vec3 pos, from, to; float t = 1, dur = .3f, gone = 0; /* taken from under him: 1 when his weight was on it, until it stands again */ } foot[2]; std::vector<Wound> wounds; Vec3 vel; float hits = 0; Quat lastEdge;
-  float stuck = 0; V2 pLast; Vec3 dbgH{0, 0, 0}, wristR{0, 0, 0}, wristL{0, 0, 0}; Quat q0R{0, 0, 0, 1}, q0L{0, 0, 0, 1}; Vec3 hLast{0, 0, 0}; bool hasLast = false; Vec3 wantB{0, 0, 1}, wantE{1, 0, 0}; float steerLag = 0; V2 steerP; int lastPhase = 0; float swingHeat = 0, lastTouch = -9, lastE = 0;
+  float stuck = 0; V2 pLast; Vec3 dbgH{0, 0, 0}, wristR{0, 0, 0}, wristL{0, 0, 0}; Quat q0R{0, 0, 0, 1}, q0L{0, 0, 0, 1}; Vec3 hLast{0, 0, 0}; bool hasLast = false; Vec3 wantB{0, 0, 1}, wantE{1, 0, 0}; float steerLag = 0; V2 steerP; int lastPhase = 0; float swingHeat = 0, lastBlow = -9, lastTouch = -9, lastE = 0;
   bool slung = false; /* hands full: the weapon hangs on him and touches nothing */
   int climb = 0, climbObj = -1, climbStep = 0; float climbT = 9, climbS = 0, climbY = 0, climbD = 0; Vec3 climbN{0, 0, 1}, climbP{0, 0, 0}; // 1 a wall, 2 a ladder, 3 going over the top
   float gnd = -99, flo = 0, flo0 = 0, gv = 0, air = 0, ladderT = -9, lastPush = -9, fell = -9; bool lame = false; Hold hold, lodge;
@@ -97,7 +97,7 @@ struct Stats { int stones = 0, stoned = 0, scalded = 0, snared = 0; int cuts = 0
 
 class World {
 public:
-  Materials mats; Json tune; std::vector<std::unique_ptr<Model>> models; std::vector<std::unique_ptr<Obj>> objs; std::vector<std::unique_ptr<Fighter>> men; std::vector<Event> events; Stats stats; float time = 0; double msStep = 0, msCut = 0;
+  Materials mats; Json tune; std::vector<std::unique_ptr<Model>> models; std::vector<std::unique_ptr<Obj>> objs; std::vector<std::unique_ptr<Fighter>> men; std::vector<Event> events; Stats stats; float time = 0; double msStep = 0, msCut = 0; double msPart[6] = {}; /* thinking, orders, muscles, blades, physics, the rest */
   World(); ~World();
   int addModel(const std::string &name, const uint8_t *d, size_t n);
   int addModel(std::unique_ptr<Model> m);
@@ -153,7 +153,7 @@ private:
   void drive(Fighter &f); void think(Fighter &f); void thinkOld(Fighter &f); void see(Fighter &f, const Fighter &t); bool together(Fighter &f, int &foe, int &answer); int facing(const Fighter &p) const; Stroke choose(Fighter &f, const Bot::Seen &s, float care, bool now); const float *cover(const Obj &o); void parry(Fighter &f, const Bot::Seen &s); void arms(Fighter &f, float str); void legs(Fighter &f); void swing(Fighter &f); void health(Fighter &f);
   void ghost(Obj &o); void unride(int obj); void loosen(Obj &o, Vec3 v, Vec3 w); void ride(Obj &o, Obj &onto, int bone, Mat44 rel, bool worn); void riding(); void wear(Fighter &f, Obj &o); void ungrip(Fighter &f, bool right); void toHand(Fighter &f, Obj &o); bool ready(const Fighter &f, int obj); void nock(Fighter &f); void unnock(Fighter &f, bool back); void launch(Fighter &f, Obj &o, Vec3 at, Vec3 v, bool point); bool shooting(Fighter &f, float str); int stuffAt(const Obj &o, Vec3 p, Vec3 d) const; void flights(); bool struck_(Missile &m, Obj &w, std::vector<Hit> &h, Vec3 step, Vec3 d, float sp); void carve(const std::vector<Hit> &h, size_t k, Vec3 n, int by, float used, int bone);
   void blades(); void strike(Obj &w, const Sweep &s, bool thrust); void clash(Obj &a, Obj &b);
-  void wound(Fighter &f, Obj &o, const std::vector<Hit> &h, size_t n, Vec3 dir, int by, float energy); void blunt(Fighter &f, int bone, float energy, Vec3 p, Vec3 dir, int by);
+  void wound(Fighter &f, Obj &o, const std::vector<Hit> &h, size_t n, Vec3 dir, int by, float energy); void blunt(Fighter &f, int bone, float energy, Vec3 p, Vec3 dir, int by); void crack(Fighter &f, int bone, float energy, Vec3 p, Vec3 dir, int by);
   void apart(Obj &o, Vec3 dir, int by); int detach(Obj &o, const Split &s, int comp, Vec3 dir); void kill(Fighter &f, const std::string &why, int by); void fall(Fighter &f, const char *why);
   Obj *newObj(Model *m); void bodyFromVoxels(Obj &o, Vec3 pos, Quat rot, int layer, int group, float mass, bool fixed); void ev(int t, Vec3 p, Vec3 d, float e, int a = -1, int b = -1, int mat = 0, int bone = -1);
   void pull(Fighter &f, bool right, Vec3 at, Quat rot, float hz, float force, float torque); void letGo(Fighter &f, bool right);
