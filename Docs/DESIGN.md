@@ -334,7 +334,20 @@ Section 9: "Muscles drive a physical skeleton that balances, stumbles, braces, a
 - The outcomes follow the table in 3.5. If the Britons burned the fort, Rome builds another nearby, higher and thicker, from a new seed, and the survivors serve in it. Their iron and engines are the Britons', and one more clan joins. The burned ground is kept in the save. It cannot be visited yet.
 - "The planning table, your companions, and their orders still depend on what this side has learned": each side keeps its own beliefs as hearsay, and stays wary of tricks that were used on it.
 - "Keep the completed run intact" (21.2). A finished week goes into the Chronicle as its own file, which nothing writes to again. Whoever goes on does so in a new file. A week that is still being lived is never written over by starting another.
-- **Not made yet:** the time-lapse from the first morning to the last (7.6), and your old self fighting by your own habits (11.1). The old self is there, with the same body, gear and wounds, but fights by the ordinary rules.
+- **Not made yet:** your old self fighting by your own habits (11.1). The old self is there, with the same body, gear and wounds, but fights by the ordinary rules.
+
+## The time-lapse (sections 7.6, 3.4, 21.2)
+
+- "Offer a short, skippable time-lapse from fixed viewpoints, taking in every dawn and the final scene" (7.6). "See how the place changed" stands on the slate when the week is over, and in every finished week opened from the Chronicle. It can be left at any moment.
+- "Reconstruct the time-lapse from recorded states. A second physics run could produce a different history" (21.2). At every sunrise and at the end the week writes down how the ground stands (the same scars a save keeps) and where everybody is. Playback lays that ground again and photographs it. No fight is run twice. Ground that nobody touched since an earlier sunrise is only referred to, not written again.
+- "Show repairs, salvage, damage, and where people lived" (7.6). Two sunrises are compared, and the lines say what is different. The people in the picture are those who were there that morning. The view goes to the spot where most has changed.
+- "Let players stop on a change and see what caused it" (7.6). Stop, and each change can be picked. Under it stands the line of the week's own book that caused it, and what caused that. If the book does not say, the page says so.
+- "For places behind enemy lines, use only views your side actually saw" (7.6). A Briton sees his home, then the fort from outside, and only on the mornings when somebody of theirs had been to look in the last day, with the first morning to compare with. What cannot be seen from outside is not mentioned.
+- "Show someone their first morning and their last from the same spot" (7.6). It always ends with those two.
+- "A quiet week can leave the roof whole" (7.6). Then it says that nothing has changed.
+- Own ideas, to make the above usable: the row of tally strokes to go to any day, the ring round the change you picked, going to another spot by hand, and showing a week that ended in the dark in the first light after it (the page says so).
+- A gate that broke in a fight nobody stood in is only a number in the week. Here it is broken open when that number says so.
+- **Not made yet:** the pictures are still, so fire and rain do not move in them. A wall that was damaged in a counted fight is named, but its stones are not missing in the picture, because the week does not know which stones. The enemy's works outside the fort are not shown. A week from before this was built has no sunrises to show.
 
 ## Heavy blows (sections 9, 10, 8.2, 11.2)
 

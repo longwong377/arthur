@@ -31,6 +31,10 @@ var mend := 0.0 ## months have gone by since anybody stood here: how much of wha
 var before: Array = [] ## the ground of forts that burned down before this one was built, with everything on them
 var plots: Array = [] ## where each of them lies: two numbers a grave. Nobody is dug up to make room
 var dug: Array = [] ## those dug on the ground as it stands now
+var lapse: Array = [] ## how the place stood at every sunrise, and at the end: what the time-lapse is made of (7.6, 21.2)
+var who_now := {} ## body -> person on the ground as it is now, while somebody walks it
+var _ground: Place
+var _sim: LampWorld
 
 func open() -> String:
 	var texts := {}; for f: String in FILES: texts[f] = Assets.text("data/%s.json" % f)
@@ -43,8 +47,8 @@ func begin(seed_: int, s: int, r: int, extra := {}) -> void:
 func when() -> int: var i: Dictionary = w.info(); return int(i.ago) + int(i.hour) ## hours since the first morning this place ever had. Things that lie about know their age by it
 func save() -> bool:
 	if sealed: return true
-	var was := on_home; turn_to(false); var o := _written(); var h := other.duplicate(); turn_to(was)
-	o.merge({"side": side, "rank": rank, "week": w.save(), "looks": looks, "ways": ways, "site": site, "stood": stood, "home": _pack(h), "mend": mend, "before": before}); if not _put(path, o): return false
+	mark(); var was := on_home; turn_to(false); var o := _written(); var h := other.duplicate(); turn_to(was)
+	o.merge({"side": side, "rank": rank, "week": w.save(), "looks": looks, "ways": ways, "site": site, "stood": stood, "home": _pack(h), "mend": mend, "before": before, "lapse": lapse}); if not _put(path, o): return false
 	_note(path, w.over()); return true
 static func _put(at: String, d: Dictionary) -> bool: ## written beside the old one first, so that a crash or a power cut halfway never costs anybody their week
 	var f := FileAccess.open(at + ".new", FileAccess.WRITE); if not f: return false
@@ -90,13 +94,13 @@ func onward(setup: Dictionary, how: Dictionary) -> String: ## eight more days in
 	if burned: # another fort. The burned one stays a ruin, with everything that is on it
 		before.append(_written().merged({"site": site.duplicate(), "stood": stood})); scars = PackedByteArray(); graves = []; plots = []; stood = {}; mend = 0.0
 		site = {"seed": int(i.ground), "kind": str(i.kind), "home_seed": home_seed(), "home_kind": hk}
-	w.by_hand(1); return ""
+	lapse = []; w.by_hand(1); return "" # the days before this are kept in the book they belong to
 
 func saved() -> bool: return FileAccess.file_exists(PATH)
 func restore() -> bool:
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)); if not d is Dictionary or not w.restore(d.get("week", "")): return false
 	side = int(d.side); rank = int(d.rank); looks = d.get("looks", {}); ways = d.get("ways", {}); site = d.get("site", {}); if site.is_empty(): site = {"seed": w.info().seed, "kind": w.info().kind}
-	site.seed = int(site.seed); var u := _unpack(d); scars = u.scars; graves = u.graves; plots = u.plots; other = _unpack(d.get("home", {})); on_home = false; stood = d.get("stood", {}); mend = float(d.get("mend", 0.0)); before = d.get("before", []); sealed = path.begins_with(ENDED); w.by_hand(1); return true
+	site.seed = int(site.seed); var u := _unpack(d); scars = u.scars; graves = u.graves; plots = u.plots; other = _unpack(d.get("home", {})); on_home = false; stood = d.get("stood", {}); mend = float(d.get("mend", 0.0)); before = d.get("before", []); lapse = d.get("lapse", []); sealed = path.begins_with(ENDED); w.by_hand(1); return true
 
 func remember(sim: LampWorld) -> void: ## a person looks the same tomorrow
 	for i: int in sim.men(): var q := sim.night_who(i); if q.has("who") and here.has(q.name): looks[str(here[q.name])] = q.who; sim.way_in(i, str(ways.get(str(here[q.name]), "")))
@@ -203,11 +207,11 @@ static func straw(whole: float) -> float: return clampf(whole / 0.85, 0.0, 1.0) 
 
 func keep(sim: LampWorld, place: Place, who: Dictionary) -> void: ## who: body -> person. Called whenever you leave the ground
 	if not laid: return
-	laid = false; sim.works_dusk_off()
+	laid = false; who_now = {}; sim.works_dusk_off()
 	scars = sim.scars_keep(place.ground, when(), who); graves = dug.duplicate(); if not place.plan.meta.has("home"): stood = built.duplicate()
 
 func lay(sim: LampWorld, place: Place) -> Dictionary: ## called when the ground has been raised again from its seed, with the gates hung and the timber shop open
-	if place.plan.meta.has("home"): return _lay_home(sim, place)
+	_sim = sim; _ground = place; if place.plan.meta.has("home"): return _lay_home(sim, place)
 	laid = true; var at := _spots(); var fallen: Array = w.read("fallen", 0); var lying := PackedInt32Array(); for p: Dictionary in fallen: if not p.buried: lying.append(int(p.id))
 	var old := 0; for i in 2: if float(at[["gate_n", "gate_s"][i]].whole) < 0.5: old |= 1 << i
 	var r := {}
@@ -218,6 +222,42 @@ func lay(sim: LampWorld, place: Place) -> Dictionary: ## called when the ground 
 	for b: Array in place.plan.meta.get("roofs", []): k += 1; if at.has(b[0]): sim.roof(place.ground, b, straw(float(at[b[0]].whole)), int(place.plan.meta.seed) * 31 + k)
 	_models = place.models; _stand(sim, at); _bury(sim, place, fallen); if OS.get_environment("DEV") != "": print("   -- ms laid ", r, " unburied ", lying, " graves ", dug.size())
 	return r
+
+# ---------------------------------------------------------------- every sunrise is kept, for the time-lapse (7.6). "Reconstruct the time-lapse from recorded states" (21.2)
+func mark() -> void: ## called often. Writes the place down once at every sunrise, and once when it is over
+	if sealed or w.waiting(): return
+	var i: Dictionary = w.info(); var t := int(i.hour); var last: Dictionary = lapse[-1] if not lapse.is_empty() else {}
+	if last.get("end", false) or not last.is_empty() and not i.over and t / 24 <= int(last.t) / 24: return
+	if last.is_empty() and not i.over and t % 24 > 3: return # a week from before this was kept: begin with its next sunrise
+	if i.over and not last.is_empty() and int(last.t) == t: lapse.pop_back()
+	var was := on_home; var live := laid and is_instance_valid(_ground); var now_ := {"scars": scars, "graves": graves, "plots": plots.duplicate()}; var up := stood
+	if live: _sim.works_dusk_off(); now_ = {"scars": _sim.scars_keep(_ground.ground, when(), who_now), "graves": dug.duplicate(), "plots": plots.duplicate()}; if not was: up = built
+	var far := other.duplicate(); var text := _thin(w.save(), side).to_utf8_buffer()
+	var r := {"t": t, "end": i.over, "mood": mood(), "mend": mend, "stood": up.duplicate(), "fort": _pack(far if was else now_), "home": _pack(now_ if was else far), "week": Marshalls.raw_to_base64(text.compress(FileAccess.COMPRESSION_ZSTD)), "size": text.size()}
+	for k: String in ["fort", "home"]: for q: Dictionary in lapse: if not r[k].has("as") and q[k].get("scars", "") == r[k].scars and r[k].scars != "": r[k] = {"as": int(q.t), "graves": r[k].graves, "plots": r[k].plots} # nobody touched it since: say so, instead of writing it twice
+	lapse.append(r)
+
+const HEAVY := ["bonds", "memories", "secrets"] ## what people carry with them is not needed to show where they stood
+const FAINT := ["id", "name", "by", "side", "clan", "band", "fighter", "state", "place", "buried", "end", "endCause", "endT", "captor"] ## and of the other side, only who they were and what became of them
+static func _thin(text: String, s: int) -> String: ## the week as it stood that morning, without the part that the finished week still knows by heart
+	var d: Dictionary = JSON.parse_string(text); for k: String in ["book", "facts", "past", "asked", "found", "used"]: if d.has(k): d[k] = []
+	for m: Dictionary in d.men:
+		var mine := int(m.side) == s or s == 0 and int(m.side) == 2
+		for k: String in m.keys(): if k in HEAVY or not mine and not k in FAINT: m.erase(k)
+	return JSON.stringify(_short(d))
+static func _short(v: Variant) -> Variant:
+	if v is float: return int(v) if absf(v) < 1e9 and v == floorf(v) else snappedf(v, 0.001) if absf(v) < 1e6 else v
+	if v is Array: for i in v.size(): v[i] = _short(v[i])
+	elif v is Dictionary: for k: Variant in v: v[k] = _short(v[k])
+	return v
+
+func back_to(n: int, from: WeekRun, home: bool) -> bool: ## this one becomes the other as it was at that sunrise. It is only ever looked at, never lived in
+	var r: Dictionary = from.lapse[n]; var text := Marshalls.base64_to_raw(r.week).decompress(int(r.size), FileAccess.COMPRESSION_ZSTD).get_string_from_utf8(); if not w.restore(text): return false
+	side = from.side; looks = from.looks.duplicate(); site = from.site; stood = r.stood.duplicate(); mend = float(r.mend); sealed = true; laid = false; on_home = false; built = {}; scars = PackedByteArray(); graves = []; var ground := {}
+	for k: String in ["fort", "home"]:
+		var q: Dictionary = r[k]; if q.has("as"): for o: Dictionary in from.lapse: if int(o.t) == int(q.as): q = o[k].merged({"graves": q.graves, "plots": q.get("plots", [])}, true); break
+		ground[k] = _unpack(q)
+	scars = ground.fort.scars; graves = ground.fort.graves; plots = ground.fort.plots; other = ground.home; turn_to(home); return true
 
 const STOOD := ["inner", "stakes", "block", "braces", "", "", "platform"] ## the numbers of the week that are timber in the yard, in the order the week knows them by
 var traps := {} ## wall -> 1 where a log hangs on a trip line

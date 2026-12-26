@@ -6,6 +6,7 @@ extends CanvasLayer
 
 signal closed
 signal horns ## the ninth morning, and the road is not empty (3.3)
+signal lapse ## show me the place, morning by morning (7.6)
 signal onward ## it is over, and you want to know what comes next (3.5)
 signal night_asked(fray: Dictionary)
 
@@ -20,6 +21,7 @@ const LEAVES: Array[Array] = [["people", "People"], ["work", "Work"], ["stores",
 const WATCHES: Array[String] = ["morning", "afternoon", "early night", "late night"]
 const SMALL := 18 ## at 1600 wide. 21.6 px on a 1920 screen
 
+var mornings := false ## the sunrises of this week were kept, so they can be shown
 var week: Object                ## LampWeek, or anything with the same methods
 var side := 0
 var me := -1
@@ -242,7 +244,8 @@ func _paths() -> void: ## left and right always lead somewhere sensible, for key
 
 func _ending() -> void: ## when it is over, that comes first on every leaf
 	if int(status.get("over", 0)) == 0: return
-	var won := int(status.get("roman" if side == 0 else "briton", 0)); say(sheet, "You held." if won > 0 and side == 0 else "The fort is gone." if won > 0 else "It is lost." if won < 0 else "It is over.", 46, OCHRE if won > 0 else RED if won < 0 else BONE, title_font); say(sheet, str(status.get("say", "")), 22); var f := flow(sheet, 22); press(f, "What now?", "onward", func() -> void: onward.emit(), 25, OCHRE); press(f, "Read the week from the first morning", "tale", tale, 21, OCHRE); space(sheet, 10)
+	var won := int(status.get("roman" if side == 0 else "briton", 0)); say(sheet, "You held." if won > 0 and side == 0 else "The fort is gone." if won > 0 else "It is lost." if won < 0 else "It is over.", 46, OCHRE if won > 0 else RED if won < 0 else BONE, title_font); say(sheet, str(status.get("say", "")), 22); var f := flow(sheet, 22); press(f, "What now?", "onward", func() -> void: onward.emit(), 25, OCHRE); if mornings: press(f, "See how the place changed", "lapse", func() -> void: lapse.emit(), 21, OCHRE)
+	press(f, "Read the week from the first morning", "tale", tale, 21, OCHRE); space(sheet, 10)
 
 func _fates() -> void: ## what became of everyone (3.4)
 	var l := list(ask("fates")); var heads := {0: "You", 1: "Those who stood beside you", 2: "The others", 4: "The others", 3: "The ones across the wall" if side == 0 else "The ones inside the wall"}; var under := ""

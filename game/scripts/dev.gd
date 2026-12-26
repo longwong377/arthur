@@ -86,12 +86,42 @@ func run() -> void:
 			"week": # week:0  live eight days as that side; week:on opens the saved ones
 				var how: Variant = JSON.parse_string(OS.get_environment("WEEK")) if OS.has_environment("WEEK") else null; await main.live_week(int(v), how if how is Dictionary else {}, v == "on"); print("   -- ms week ", main.week.w.info() if main.week else "none")
 			"hurry": # hurry:30  that many hours go by with every fight reckoned; hurry: to the very end
-				var hw: LampWeek = main.week.w; var stop := int(hw.info().hour) + (int(v) if v != "" else 999)
+				var hr: WeekRun = main.week; var hw: LampWeek = hr.w; var stop := int(hw.info().hour) + (int(v) if v != "" else 999)
 				while not hw.over() and int(hw.info().hour) < stop:
 					if hw.waiting(): hw.settle_fast()
 					elif int(hw.read("status", main.week.side).get("playerDead", 0)) != 0 and not hw.heirs().is_empty(): hw.order("carryOn", [hw.heirs()[0]])
 					else: hw.step()
+					hr.mark()
 				await main.command_view(); print("   -- ms hurried to ", hw.info().hour, " over ", hw.over(), " ", hw.info().end, " sealed ", main.week.sealed, " ", main.week.path)
+			"mornings": # what has been kept for the time-lapse, and what it weighs
+				for r: Dictionary in main.week.lapse: print("   -- ms morning t %d end %s mood %s week %d fort %s home %s graves %d" % [r.t, r.end, r.mood, r.week.length(), r.fort.get("as", str(r.fort.get("scars", "").length())), r.home.get("as", str(r.home.get("scars", "").length())), r.fort.graves.size()])
+				var fp: String = main.week.path; print("   -- ms saved in ", fp, " ", FileAccess.get_file_as_bytes(fp).size(), " bytes, of which mornings ", JSON.stringify(main.week.lapse).length())
+			"lapse": # lapse:n  the time-lapse, as far as the step n and held there; lapse: runs it all, printing every step
+				if not main.lapse: main.show_lapse(); if OS.has_environment("ONLY"): main.lapse.only = Array(OS.get_environment("ONLY").split_floats(",")).map(func(x: float) -> int: return int(x))
+				var lp: CanvasLayer = main.lapse; if not lp: print("   -- ms no mornings kept"); continue
+				if OS.has_environment("ONLY"): lp.only = Array(OS.get_environment("ONLY").split_floats(",")).map(func(x: float) -> int: return int(x))
+				var stop2 := int(v) if v != "" else 9999; var said2 := -1; var t3 := Time.get_ticks_msec()
+				while main.lapse and Time.get_ticks_msec() - t3 < 560000:
+					await get_tree().process_frame; if lp.at < 0: continue
+					if v != "": if stop2 < lp.steps.size() and lp.pics.has(lp._key(lp.steps[stop2][0], lp.steps[stop2][1], lp.steps[stop2][2])): lp.held = true; lp.step(stop2); lp.mix = 1.0; break
+					if v != "": lp.left = 9.0; continue
+					if lp.at != said2: said2 = lp.at; var q3: Array = lp.steps[lp.at]; print("   -- ms %5.1f s  step %d of %d  %s | %s | %s" % [(Time.get_ticks_msec() - t3) / 1000.0, lp.at, lp.steps.size(), lp.day_l.text, lp.where_l.text, " / ".join(lp.lines.get_children().map(func(c: Node) -> String: return c.text))])
+					lp.left = minf(lp.left, 0.05); if lp.at == lp.steps.size() - 1 and not lp.parts.any(func(p9: Dictionary) -> bool: return p9.views.is_empty()): break
+			"lapse_at": # lapse_at:part,morning,view,held  one picture; waits until it has been taken
+				if not main.lapse: main.show_lapse(); if OS.has_environment("ONLY"): main.lapse.only = Array(OS.get_environment("ONLY").split_floats(",")).map(func(x: float) -> int: return int(x))
+				if OS.has_environment("SPOTS"): main.lapse.spots = Array(OS.get_environment("SPOTS").split_floats(",")).map(func(x: float) -> int: return int(x))
+				var f4 := v.split(","); var lq: CanvasLayer = main.lapse; while lq.at < 0 or not lq.pics.has(lq._key(int(f4[0]), int(f4[1]), int(f4[2]))): lq.left = 9.0; await get_tree().process_frame
+				lq.go_to(int(f4[0]), int(f4[1]), int(f4[2])); lq.held = f4[3] == "1"; if f4.size() > 4: lq.picked = int(f4[4])
+				lq._show(); lq.mix = 1.0; lq.left = 99.0
+			"lying": # after lapse_at: the bodies on the ground as it is laid now
+				for m9: int in main.sim.men(): var n9: Dictionary = main.sim.man(m9); if n9.get("dead", false): print("   -- ms lying ", n9.get("name", ""), " ", n9.get("pos", n9.get("centre", "")))
+				print("   -- ms bodies ", main.view.views.keys().filter(func(o9: int) -> bool: return main.sim.alive(o9) and main.sim.object(o9).fighter >= 0 or main.sim.alive(o9) and main.sim.object(o9).kind in [1, 4]).map(func(o9: int) -> String: return "%s %d %.0v" % [main.sim.object(o9).name, main.sim.object(o9).kind, main.sim.object(o9).centre]))
+			"enough": # out of the time-lapse and back to the slate
+				main.lapse.closed.emit(); while main.lapse or not main.slate: await get_tree().process_frame
+				print("   -- ms closed: slate ", main.slate != null, " mornings ", main.slate.mornings, " 3d ", not get_viewport().disable_3d, " sealed ", main.week.sealed, " paused ", main.paused)
+			"facts": # after lapse: what is known about every morning, and what is seen from every spot
+				for fa: Dictionary in main.lapse.facts: print("   -- ms t %d looked %s graves %d pit %d " % [fa.t, fa.looked, fa.graves, fa.pit], " ".join(fa.at.values().filter(func(q4: Dictionary) -> bool: return q4.tag != "beds" or q4.whole < 0.99).map(func(q4: Dictionary) -> String: return "%s %.2f%s" % [q4.id, q4.whole, "".join(["braces", "inner", "stakes", "block", "platform", "pots", "trap"].map(func(k4: String) -> String: return " %s=%.1f" % [k4, q4[k4]] if q4[k4] > 0.0 else ""))])))
+				for pa: Dictionary in main.lapse.parts: for x4: int in pa.on.size(): print("   -- ms seen from ", pa.views[x4][0], " ", pa.views[x4][1], ": ", pa.on[x4].keys())
 			"now": main._after(v)
 			"book": # book:0  opens that one of the finished weeks
 				await main.live_week(0, {}, true, WeekRun.closed_books()[int(v)])

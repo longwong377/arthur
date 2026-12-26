@@ -125,7 +125,7 @@ func start() -> bool: ## the place as it is this hour, with everyone at their wo
 	var people := {"roster": Assets.text("data/fighters.json"), "names": Assets.text("data/names.json"), "styles": Assets.text("data/styles.json"), "model": func(n: String) -> int: return Assets.model(sim, main.place.models, n), "guests": JSON.stringify({"roman": gl[0], "briton": gl[1]})}
 	var mood: Dictionary = main.moods.now
 	sim.night_start(main.place.text, Assets.text("data/siege.json"), main.place.ground, main.rng.randi() & 0x7fffffff, {"side": week.side, "day": 1, "romans": gl[0].size(), "britons": gl[1].size(), "moon": 0.9, "wet": mood.wet}, people, {"lantern": Assets.model(sim, main.place.models, "lantern"), "wall_stone": Assets.model(sim, main.place.models, "wall_stone")})
-	sim.works_start(Assets.text("data/works.json"), week.scars.is_empty()); week.lay(sim, main.place); main.place.potted(sim.night_state().pots)
+	sim.works_start(Assets.text("data/works.json"), week.scars.is_empty()); week.lay(sim, main.place); week.who_now = who; main.place.potted(sim.night_state().pots)
 	on = true; lids = 0; nodding = 0; week.w.order("onFoot", [1]); left = HOUR; told = -1; quick = 0; asleep = false; _look_round(true); week.remember(sim); _news()
 	if held and man.has(me): sim.arm(man[me], -1, -1); sim.equip(man[me], PackedInt32Array(), -1, 0) # they have been through your clothes
 	return man.has(me)
