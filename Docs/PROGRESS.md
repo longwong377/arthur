@@ -42,7 +42,13 @@
 
 - **How many stand in the yard at once depends on the machine:** 22 to 60, or set by hand up to 90. The rest come as those fall. The hundreds and thousands of a great battle are not built. Forty to sixty have not been looked at in a picture.
 - **One kind of Briton home, not eight.** Prisoners in its pit are not people you can lead out yet. The war table cannot be used.
-- **The look is far below the reference (owner, 2026-12-26: "windows 95 art... copy pasted seams everywhere").** Repeated tiles, empty ground, muddy light, bare country, flat walls. This goes before any new system (18, 18.6).
+- **The look is far below what is wanted (owner, 2026-12-26: "windows 95 art... copy pasted seams everywhere"; the reference is "the bare minimum").** The rebuild is HALF DONE and goes before any new system (18, 18.6). Paused by the owner on 2026-12-26.
+  - In the game now, seen in the full renderer: one sum for the ground everywhere (`cover.gdshaderinc`, no square seam), small plants (`flora.gd`, `Region::flora`), boulders, weathered walls (`aged` in `pbr.gdshaderinc`), new light (ACES).
+  - In the game but not looked at yet: leaves on bushes, leaves on trees seen from close by, the smaller step at the edge of the made ground.
+  - Still bad: clouds, bare earth under thin grass on the fort's own ground, flat fort walls and white render patches, few trees, empty yards, far hills too yellow. The sun's disc shows a black dot, and in one picture it sat in front of the hills. Nights and rain have not been looked at since the light was changed.
+  - Not measured: speed on a graphics card. New squares of plants take about 35 ms each to sow and will jerk when you walk: put them on a thread.
+  - `tools/unfinished/sky.patch` and `village.patch`: two pieces stopped halfway (new clouds; village houses and thirty new things to stand in them). Not checked and not in the game. Read before `git am`.
+  - Quick full pictures: dev steps `dark:1` (draw nothing), `fill` (all the country at once), then `shot:`.
 - **A raid on the village is fought where you stand** (played through by the computer on three seeds; no picture looked at yet, and no raid seen to its end with people led away). Fire in the street is not in it. Trips with a party are still a dark screen. Briton players cannot walk out of their home yet.
 - **Work outside is not physical yet:** no tree falls. The village has no interior life: nobody trades with you by hand.
 - Two seconds after you answer the bell you stand at your post on the wall, not at the gate you ran in by.

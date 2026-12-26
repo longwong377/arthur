@@ -447,3 +447,11 @@ Section 9: "Muscles drive a physical skeleton that balances, stumbles, braces, a
 - What the week is told is what the bodies did (`from_open`): who died and by whom, who was led off, how much was carried out. The share of the food that goes is the share of them who got away with their arms full. *Own idea:* the village thinks better of you by a quarter when you drive them off.
 - Walk about 100 m away with nobody near you and you are out of it. It goes on behind you, and the week reckons the rest.
 - Fire: a raid that is only reckoned may burn a house. One you stand in does not, because nobody there lights one yet.
+
+## The land looks like land (sections 18.2, 18.4, 18.6, 14.2)
+
+- "Never accept ... empty terrain, repeated tiles, default lighting" (18.6). "One wind moves cloaks, crests, hair, rope, grass, trees" (18.4).
+- The earth, the blades that stand on it and the ground inside a fort take their colour from the same sum, so none of them shows where it ends. Heather is painted only where heather grows.
+- Which plants grow is part of each country in `site.cpp` ("flora"): kind, how many to a square metre, size of patch, how wet it likes it. Close by, every blade is there. Further off there are fewer and broader ones.
+- Age is not in the voxels but worked out on them: rain streaks, lichen, moss at the foot, splash on plaster. No two walls are the same sheet.
+- Open ground and grass carry no ink. Whatever stands in front owns the line.

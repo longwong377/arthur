@@ -39,6 +39,8 @@ func run() -> void:
 				main.view.sync(0)
 			"bare": main.ui.visible = false # pictures without words
 			"ink": main.hero.cam.get_child(0).visible = v == "1"; main.tcam.get_child(0).visible = v == "1"
+			"env": var kv := v.split(","); main.moods.env.set(kv[0], str_to_var(kv[1])) # env:tonemap_exposure,1.4
+			"sun": main.moods.sun.light_energy *= float(v)
 			"fires":
 				for f in main.place.fires: f.light.visible = v == "1"
 			"blame": # which node paints this point? v = x,y on the screen, 0 to 1
@@ -365,7 +367,9 @@ func run() -> void:
 			"live": main.set_process(true); main.hero.cam.make_current()
 			"note": print(main.keep_note(v, get_viewport().get_texture().get_image()))
 			"log": print("\n".join(main.log_.slice(-25)))
+			"dark": RenderingServer.render_loop_enabled = v != "1" # dark:1  draw nothing until the next picture: a frame takes seconds here
+			"fill": main.place.country.look_from(main.get_viewport().get_camera_3d().global_position, true) # the country as it is from the camera, all at once
 			"shot":
-				for i in 3: await get_tree().process_frame
+				RenderingServer.render_loop_enabled = true; for i in 6: await get_tree().process_frame
 				await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png(OS.get_environment("DIR") + "/" + v + ".png")
 			"quit": get_tree().quit()

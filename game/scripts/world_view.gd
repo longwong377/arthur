@@ -19,6 +19,9 @@ class View:
 var sim: LampWorld
 var views := {}
 var thing_mats := {}
+var ground_ := {} ## the ground of the country, for the ground of a place (cover.gdshaderinc)
+func on_ground(u: Dictionary) -> void:
+	ground_ = u.merged({"made": 1.0}); for c: float in thing_mats: if c > 0.03: for k: String in ground_: thing_mats[c].set_shader_parameter(k, ground_[k])
 var shade_mat := StandardMaterial3D.new()
 var hide_man := -1
 var bits_mesh := MultiMesh.new()
@@ -47,7 +50,7 @@ func wipe() -> void: ## a new world is coming: forget the old one
 
 func thing_mat(cell: float) -> ShaderMaterial:
 	if not thing_mats.has(cell):
-		var m := ShaderMaterial.new(); m.shader = load("res://shaders/thing.gdshader"); m.set_shader_parameter("cell", cell); m.set_shader_parameter("fleck", 1.0 if cell > 0.03 else 0.0); thing_mats[cell] = m
+		var m := ShaderMaterial.new(); m.shader = load("res://shaders/thing.gdshader"); m.set_shader_parameter("cell", cell); m.set_shader_parameter("fleck", 1.0 if cell > 0.03 else 0.0); thing_mats[cell] = m; if cell > 0.03: for k: String in ground_: m.set_shader_parameter(k, ground_[k])
 	return thing_mats[cell]
 
 func _add(id: int) -> void:

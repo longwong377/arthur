@@ -17,7 +17,6 @@ var lamp := {}
 var probe := ReflectionProbe.new()
 var noise := FastNoiseLite.new()
 var grass_mm: Array[MultiMesh] = []
-var tree_mm: Array[MultiMesh] = []
 
 var hamlet := {} ## the village down the south road, raised when somebody goes near enough to see it: its plan, and where it stands
 var country: Country ## everything between here and the next place
@@ -32,8 +31,8 @@ func build(w: LampWorld, seed_: int, kind: String, low_: bool, round_ := {}) -> 
 	if plan.meta.has("lamp"):
 		var l: Array = plan.meta.lamp; lamp = _fire(Vector3(l[0], l[1] + 0.86, l[2]), 0.34); lamp.light.omni_range = 18.0
 		for i in 26: var f := _fire(Vector3(0, -50, 0), 1.9, i < 5); _show(f, false); spare.append(f)
-	mats.grass = _mat("grass"); mats.tree = _mat("tree"); _land(); country = Country.new(); add_child(country); country.start(self, mats.land, _blade()); if not home: _village(fs, fk)
-	_scrub(); _grass()
+	mats.tree = _mat("tree"); _land(); country = Country.new(); add_child(country); country.start(self, mats.land); if not home: _village(fs, fk)
+	_grass()
 	if land.has("curtain"): _curtain()
 	_river()
 	probe.position = Vector3(0, 2.4, -0.5); probe.size = Vector3(25.0, 11.0, 24.0); probe.origin_offset = Vector3(0, -0.4, 0); probe.box_projection = true; probe.ambient_mode = ReflectionProbe.AMBIENT_ENVIRONMENT; probe.max_distance = 220.0; probe.blend_distance = 1.5; probe.update_mode = ReflectionProbe.UPDATE_ONCE; probe.cull_mask = 1; add_child(probe)
@@ -61,7 +60,6 @@ func dress(bare := false) -> void: ## clear the yard and set everything loose ba
 func quality(q: Dictionary) -> void:
 	for i in fires.size(): fires[i].light.shadow_enabled = i < int(q.fire_shadows) or fires[i] == lamp and int(q.fire_shadows) > 0
 	for g in grass_mm: g.visible_instance_count = int(g.instance_count * minf(1.0, q.grass / 1.4))
-	for t in tree_mm: t.visible_instance_count = int(t.instance_count * q.trees)
 	country.quality(q)
 	probe.visible = q.probe # OFF everywhere for now: its captured image runs away to infinity in summer_noon and frost_dawn. Open bug, see Docs/PROGRESS.md
 
@@ -167,16 +165,19 @@ func _land() -> void: ## what covers the country: the same grass, moss and mud a
 		var cs := PackedVector3Array(); for q: Array in plan.ramps[r].shades: cs.append(Vector3(q[0], q[1], q[2]) / 255.0)
 		var five := PackedVector3Array(); for i in 5: five.append(cs[int((i + 0.5) / 5.0 * cs.size())])
 		u["c_" + r] = five
-	var st: Array = plan.ramps.cobble.shades[1]; u["stones"] = Vector3(st[0], st[1], st[2]) / 255.0; 	mats.land = _mat("land", u)
+	var st: Array = plan.ramps.cobble.shades[1]; u["c_stone"] = Vector3(st[0], st[1], st[2]) / 255.0; var bl: Array = land.get("bloom", [[120, 100, 90], 0.0]); u["c_bloom"] = Vector3(bl[0][0], bl[0][1], bl[0][2]) / 255.0; u["bloom"] = bl[1]
+	cover = u; mats.land = _mat("land", u); mats.grass = _mat("grass", u.merged({"reach": Country.REACH}))
+var cover := {} ## what the ground of this country is, for everything that has to match it (cover.gdshaderinc)
 
 const WOOD_RAMPS := {"bark": {"mat": "wood", "gloss": 0.02, "shades": [[44, 36, 30], [60, 50, 41], [77, 66, 54], [95, 83, 68], [106, 108, 80]]}, "birch": {"mat": "wood", "gloss": 0.04, "shades": [[120, 114, 106], [158, 152, 142], [188, 182, 172], [206, 201, 190]]}, "pinebark": {"mat": "wood", "gloss": 0.02, "shades": [[70, 46, 34], [100, 64, 44], [132, 82, 54], [150, 98, 66]]}, "leaf": {"mat": "grass", "gloss": 0.02, "shades": [[34, 54, 16], [52, 80, 22], [74, 108, 28], [100, 134, 36], [130, 158, 48], [158, 178, 66]]}, "light": {"mat": "grass", "gloss": 0.03, "shades": [[54, 82, 26], [82, 114, 34], [114, 144, 46], [146, 170, 62], [176, 188, 84]]}, "needle": {"mat": "grass", "gloss": 0.02, "shades": [[24, 48, 30], [36, 66, 38], [52, 86, 48], [72, 108, 58], [96, 128, 74]]},
-	"heath": {"mat": "grass", "gloss": 0.02, "shades": [[42, 34, 26], [62, 50, 34], [78, 66, 40], [96, 62, 74], [128, 82, 104]]}, "rock": {"mat": "stone", "gloss": 0.08, "shades": [[74, 74, 74], [94, 94, 92], [114, 112, 108], [130, 134, 112], [146, 142, 134]]}}
+	"heath": {"mat": "grass", "gloss": 0.02, "shades": [[42, 34, 26], [62, 50, 34], [78, 66, 40], [96, 62, 74], [128, 82, 104]]}, "gorse": {"mat": "grass", "gloss": 0.02, "shades": [[26, 38, 14], [40, 56, 20], [56, 76, 26], [74, 94, 32], [176, 138, 26], [226, 180, 40]]}, "reed": {"mat": "grass", "gloss": 0.03, "shades": [[70, 74, 34], [104, 98, 48], [142, 126, 66], [96, 62, 38]]}, "rock": {"mat": "stone", "gloss": 0.08, "shades": [[74, 74, 74], [94, 94, 92], [114, 112, 108], [130, 134, 112], [146, 142, 134]]}}
 const TALL := {"oak": 8.5, "birch": 8.0, "pine": 11.0, "alder": 5.0, "thorn": 3.6}
 var wood_mesh := {} # kind, seed, size of voxel, bare or not
 func _wood(kind: String, k: int, vx: float, bare: bool) -> ArrayMesh:
 	var id := [kind, k, vx, bare]; if wood_mesh.has(id): return wood_mesh[id]
-	var h: float = TALL[kind]; var w: float = h * (0.62 if kind in ["oak", "thorn"] else 0.42) + 0.6
-	wood_mesh[id] = sim.make_mesh(JSON.stringify({"name": kind, "voxel": vx, "bounds": [[-w, -0.6, -w], [w, h + 1.2, w]], "ramps": WOOD_RAMPS, "build": [{"op": "tree", "at": [0, 0, 0], "size": [0, 0, 0], "kind": kind, "h": h, "seed": 11 + k * 31, "bare": 1 if bare else 0}]})); return wood_mesh[id]
+	var h: float = TALL[kind]; var w: float = h * (0.62 if kind in ["oak", "thorn"] else 0.42) + 0.6; var j := {"name": kind, "voxel": vx, "round": 1, "bounds": [[-w, -0.6, -w], [w, h + 1.2, w]], "ramps": WOOD_RAMPS, "build": [{"op": "tree", "at": [0, 0, 0], "size": [0, 0, 0], "kind": kind, "h": h, "seed": 11 + k * 31, "bare": 1 if bare else 0}]}
+	if vx < 0.3 and not low and (not bare or kind == "pine"): j.leaves = (230 if kind != "pine" else 260) if vx < 0.15 else 70; j.leaf = "needle" if kind == "pine" else "light" if kind == "birch" else "leaf"; j.leaf_size = (0.075 if kind in ["oak", "alder"] else 0.055) * (1.0 if vx < 0.15 else 1.9)
+	wood_mesh[id] = sim.make_mesh(JSON.stringify(j)); return wood_mesh[id]
 func leaves(bare: bool) -> void: country.leaves(bare) ## in the cold months only the pines are green
 
 func _pick(a: Array, r: float) -> String:
@@ -189,48 +190,30 @@ func _many(mesh: ArrayMesh, at: Array, mat: Material, shadow := false) -> MultiM
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = mat; mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi); return mm
 
 func out(p: Vector3) -> float: return maxf(absf(p.x) - land.x, maxf(p.z - land.z1, land.z0 - p.z))
-func _scrub() -> void:
-	var n := noise; var rng := RandomNumberGenerator.new(); rng.seed = 7 + int(plan.meta.seed)
-	# low growth and stones, thickest near by, where you can see them
-	var low_ := {}; var made := {}
-	for i in 700:
-		var a := rng.randf() * TAU; var r := 18.0 + pow(rng.randf(), 1.7) * 110.0; var p := Vector3(cos(a) * r, 0, sin(a) * r); var kind := _pick(land.scrub, rng.randf())
-		if out(p) < 1.0 or absf(p.x - road(p.z)) < 2.2 or kind == "reed" or land.has("curtain") and absf(p.z - line(p.x)) < 3.0: continue
-		if kind != "rock" and n.get_noise_2d(p.x * 1.6 + 70, p.z * 1.6) < -0.02: continue
-		p.y = hill(p.x, p.z) - 0.05; var id := [kind, rng.randi() % 3, int(a / TAU * 6.0)]
-		if not low_.has(id): low_[id] = []
-		low_[id].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.6, 1.7)), p))
-	for id: Array in low_:
-		var key := [id[0], id[1]]
-		if not made.has(key):
-			var s: int = id[1] * 17 + 5; var b := []; var rk: bool = id[0] == "rock"; var bu: bool = id[0] == "bush"
-			for j in (3 if rk else 5 if bu else 9): var w := (0.34 if rk else 0.5 if bu else 0.2) + 0.32 * fmod(s * 0.37 + j * 0.61, 1.0); var ox := fmod(s * 0.71 + j * 0.43, 1.0) * 0.9 - 0.45; var oz := fmod(s * 0.29 + j * 0.77, 1.0) * 0.9 - 0.45; var hh := (1.0 if rk else 1.7 if bu else 0.75) * (0.45 + w); b.append({"op": "blob", "at": [ox - w, -0.3 * hh, oz - w], "size": [2 * w, 1.3 * hh, 2 * w], "ramp": "rock" if rk else "leaf" if bu else "heath", "seed": s + j, "rough": 0.55 if rk else 0.95, "freq": 1.9 if rk else 4.6, "holes": 0.0 if rk else 0.4})
-			made[key] = sim.make_mesh(JSON.stringify({"name": "scrub", "voxel": 0.04 if rk else 0.06, "bounds": [[-1.6, -0.4, -1.6], [1.6, 2.0, 1.6]], "ramps": WOOD_RAMPS, "build": b}))
-		tree_mm.append(_many(made[key], low_[id], mats.tree, not low))
+var scrubs := {}
+func scrub(kind: String, k: int, far_: bool) -> ArrayMesh: ## a stone the ice left, a bush, gorse, reeds: three of each, near and far
+	var id := [kind, k, far_]; if scrubs.has(id): return scrubs[id]
+	var rng := RandomNumberGenerator.new(); rng.seed = 31 + k * 7 + hash(kind) % 97; var b := []; var ramps := WOOD_RAMPS.duplicate(); ramps["moss"] = plan.ramps.moss; if plan.ramps.rock.mat == "stone": ramps["rock"] = plan.ramps.rock
+	match kind:
+		"rock": for j in [1, 2, 4][k]: var w := rng.randf_range(0.45, 0.95) * (1.0 if j == 0 else 0.55); var h := w * rng.randf_range(0.55, 1.05); var o := _flat(rng, 0.0 if j == 0 else 0.95); b.append({"op": "rock", "at": [o.x - w, -h * 0.55, o.z - w * 0.8], "size": [2 * w, 2 * h, 1.6 * w], "ramp": "rock", "seed": 5 + k * 13 + j * 3, "beds": rng.randi_range(3, 7), "moss": rng.randf_range(0.35, 0.62)})
+		"bush", "gorse":
+			for j in 11: var o := _flat(rng, 0.62); var w := rng.randf_range(0.22, 0.42); var y := rng.randf_range(0.12, 1.05) * (1.0 - o.length() * 0.7); b.append({"op": "blob", "at": [o.x - w, y - w * 0.5, o.z - w], "size": [2 * w, 1.6 * w, 2 * w], "ramp": "leaf" if kind == "bush" else "gorse", "seed": 3 + k * 11 + j, "rough": 1.25, "freq": 5.5, "holes": 0.4, "leafy": 1})
+		"reed": for j in 60: var o := _flat(rng, 0.5); b.append({"op": "blob", "at": [o.x, -0.1, o.z], "size": [0.04, rng.randf_range(0.7, 1.5), 0.04], "ramp": "reed", "seed": j, "rough": 0.0})
+	var leafy := {}; if kind in ["bush", "gorse"] and not low: leafy = {"leaves": 60 if far_ else 260, "leaf": "leaf" if kind == "bush" else "gorse", "leaf_size": (0.045 if kind == "bush" else 0.036) * (2.2 if far_ else 1.0), "leaf_top": 1.6, "needles": 1 if kind == "gorse" else 0}
+	scrubs[id] = sim.make_mesh(JSON.stringify(leafy.merged({"name": "scrub", "round": 1, "voxel": (0.10 if far_ else 0.028) if kind == "rock" else 0.14 if far_ else 0.05, "bounds": [[-2.0, -1.0, -2.0], [2.0, 2.2, 2.0]], "ramps": ramps, "build": b}))); return scrubs[id]
+func _flat(rng: RandomNumberGenerator, r: float) -> Vector3: var a := rng.randf() * TAU; var q := sqrt(rng.randf()) * r; return Vector3(cos(a) * q, 0, sin(a) * q)
 
-func _blade() -> ArrayMesh:
-	var rng := RandomNumberGenerator.new(); rng.seed = 3; var lo := Color(land.blade[0][0], land.blade[0][1], land.blade[0][2]); var hi := Color(land.blade[1][0], land.blade[1][1], land.blade[1][2]); var tip := Color(land.blade[2][0], land.blade[2][1], land.blade[2][2])
-	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var u := 0.022; var tall: float = land.blade_h
-	for b in 9:
-		var o := Vector3(rng.randf_range(-0.11, 0.11), 0, rng.randf_range(-0.11, 0.11)); var h := rng.randi_range(3, 5); var ln := Vector2(rng.randf_range(-1, 1), rng.randf_range(-1, 1)).normalized() * 0.4; var turn := rng.randf() * PI
-		for s in h:
-			var c := (tip if s == h - 1 and b % 3 == 0 else lo.lerp(hi, float(s) / h)) * rng.randf_range(0.9, 1.08); c.a = 1.0
-			var k := floorf(pow(float(s) / h, 2.0) * h * 0.5); var p := o + Vector3(ln.x * k * u, s * u * tall, ln.y * k * u); var ax := Vector3(cos(turn), 0, sin(turn)) * u * (0.55 if s < h - 1 else 0.35)
-			var up := Vector3(0, u * tall, 0); var q := [p - ax, p + ax, p + ax + up, p - ax + up]
-			for i: int in [0, 1, 2, 0, 2, 3]: st.set_color(c); st.set_normal(Vector3.UP); st.add_vertex(q[i])
-	return st.commit()
-
-func _grass() -> void: ## on the made ground. Beyond it the country grows its own
-	var rng := RandomNumberGenerator.new(); rng.seed = 5; var mesh := country.blade; var cells := {}
-	for i in int((4200 if low else 15000) * (land.grass[1] - land.grass[0]) * (land.grass[3] - land.grass[2]) / 472.0):
+func _grass() -> void: ## on the made ground, wherever it is grass. Beyond it the country grows its own
+	var rng := RandomNumberGenerator.new(); rng.seed = 5; var cells := {}
+	for i in int((14.0 if low else 34.0) * (land.grass[1] - land.grass[0]) * (land.grass[3] - land.grass[2]) / 4.0):
 		var p := Vector3(rng.randf_range(land.grass[0], land.grass[1]), 0.4, rng.randf_range(land.grass[2], land.grass[3])); p.y -= pit(p.x, p.z); var g := sim.probe(ground, p)
 		if not g.begins_with("grass"): continue
-		var c := Vector2i(floori(p.x / 6.0), floori(p.z / 6.0))
+		var r := rng.randf(); var kind: String = "sward" if r < 0.74 else "bent" if r < 0.92 else ["daisy", "dead", "harebell"][rng.randi() % 3]; if not country.kinds.has(kind): kind = "sward"
+		var c := [floori(p.x / 7.0), floori(p.z / 7.0), kind]
 		if not cells.has(c): cells[c] = []
-		cells[c].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(1, rng.randf_range(0.6, 1.5), 1)), Vector3(p.x, 0.02 - pit(p.x, p.z), p.z)))
-	for c: Vector2i in cells:
-		var ts: Array = cells[c]; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = mesh; mm.instance_count = ts.size()
+		cells[c].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.6, 1.25)), Vector3(p.x, 0.01 - pit(p.x, p.z), p.z)))
+	for c: Array in cells:
+		var ts: Array = cells[c]; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = country.kinds[c[2]][absi(c[0] + c[1]) % 3]; mm.instance_count = ts.size()
 		for i in ts.size(): mm.set_instance_transform(i, ts[i])
 		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.layers = 2; mi.material_override = mats.grass; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(mi); grass_mm.append(mm)
 

@@ -24,9 +24,11 @@ struct Region {
   void mesh(float x0, float z0, float size, std::vector<float> &pos, std::vector<float> &nrm, std::vector<float> &tone, std::vector<int> &idx) const;
   void woods(int cx, int cz, float cell, int most, std::vector<float> &out) const; // x y z turn size pick, six to a tree
   void tufts(int cx, int cz, float cell, int most, std::vector<float> &out) const; // x y z turn size reed
+  struct Sow { float many, scale, from, to, wet0, wet1, s0, s1; };          // how many to a square metre, how big its patches are, where in the swell they begin and are full, how wet it likes it, size
+  void flora(int cx, int cz, float cell, int kind, const Sow &k, std::vector<float> &out) const; // twelve numbers to a plant, as a MultiMesh keeps them
   void paint(int n, std::vector<float> &out) const;                      // the roads from above, for the ground to be painted by
 private:
-  uint32_t sd; float lx, z0, z1, amp, drop, far_, trees, wetness; std::vector<float> hole; bool curtain = false, own = false; float cg = 0, cz = 0; float rz = 0, rw = 4; Pt gs, gn; bool hasS = false; int odd = 0;
+  uint32_t sd; float lx, z0, z1, amp, drop, far_, trees, wetness, bloom = 0; std::vector<float> hole; bool curtain = false, own = false; float cg = 0, cz = 0; float rz = 0, rw = 4; Pt gs, gn; bool hasS = false; int odd = 0;
   std::vector<std::vector<uint32_t>> cells; static constexpr float CELL = 32; int cellOf(float x, float z) const;
   float n2(float x, float z) const, base(float x, float z) const, valley(float x, float z, float h) const, line(float x) const, ridge(float x, float z) const, course(float x) const, bare(float x, float z) const, raw(float x, float z) const;
   std::vector<Pt> find(Pt a, Pt b) const; void lay(const std::string &id, std::vector<Pt> p, float half, bool stone); std::vector<uint8_t> shut;

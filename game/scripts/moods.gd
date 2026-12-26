@@ -27,7 +27,7 @@ func _init(low_: bool) -> void:
 	var sky := Sky.new(); sky.sky_material = sky_mat; sky.radiance_size = Sky.RADIANCE_SIZE_128; sky.process_mode = Sky.PROCESS_MODE_QUALITY
 	env.background_mode = Environment.BG_SKY; env.sky = sky # the HDRI is the ambient light, the reflections and the backdrop
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.tonemap_agx_white = 12.0
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES; env.tonemap_white = 6.0 # deep shade, full colour in the light
 	env.fog_enabled = true; env.fog_sky_affect = 0.0; env.fog_aerial_perspective = 0.55
 	env.glow_enabled = true; env.glow_intensity = 0.5; env.glow_strength = 1.0; env.glow_bloom = 0.0; env.glow_hdr_threshold = 1.6; env.glow_hdr_scale = 1.4; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE; env.glow_normalized = true
 	for i in 7: env.set_glow_level(i, [0.0, 1.0, 0.9, 0.6, 0.35, 0.15, 0.0][i])
@@ -48,10 +48,10 @@ func _init(low_: bool) -> void:
 func apply(k: String, place: Place) -> void:
 	key = k; now = all[k]; var m := now; var d: Dictionary = skies[k]
 	# the sun's colour is what is left after the same air the HDRI was made from
-	var l := Vector3(d.sun[0], d.sun[1], d.sun[2]); var e := maxf(l.x, maxf(l.y, l.z)); sun.rotation_degrees = Vector3(m.sun[0], m.sun[1], 0); sun.light_color = Color(l.x / e, l.y / e, l.z / e).linear_to_srgb(); sun.light_energy = e * m.sun_gain
+	var l := Vector3(d.sun[0], d.sun[1], d.sun[2]); var e := maxf(l.x, maxf(l.y, l.z)); sun.rotation_degrees = Vector3(m.sun[0], m.sun[1], 0); sun.light_color = Color(l.x / e, l.y / e, l.z / e).linear_to_srgb(); sun.light_energy = e * m.sun_gain * (1.55 if m.disc > 0 else 1.0)
 	sky_mat.set_shader_parameter("pano", load("res://assets/sky/%s%s.hdr" % [k, "_low" if low else ""])); sky_mat.set_shader_parameter("gain", m.sky_gain); sky_mat.set_shader_parameter("flow", Vector2(m.gust[0], m.gust[1]) + Vector2(0.1, 0.03))
 	face.visible = m.disc > 0; face_mat.set_shader_parameter("tint", l / e); face_mat.set_shader_parameter("power", m.disc)
-	env.ambient_light_sky_contribution = 1.0; env.ambient_light_energy = m.ambient_gain; env.tonemap_exposure = m.exposure * (1.7 if low else 1.0); # the browser renderer has no bounce or screen light, so it is lifted
+	env.ambient_light_sky_contribution = 1.0; env.ambient_light_energy = m.ambient_gain * (0.80 if m.disc > 0 else 1.0); env.tonemap_exposure = m.exposure * 0.86 * (1.7 if low else 1.0); # the browser renderer has no bounce or screen light, so it is lifted
 	env.tonemap_agx_contrast = m.contrast; env.adjustment_saturation = m.sat
 	refog()
 	for p: String in ["wet", "frost"]: RenderingServer.global_shader_parameter_set(p, m[p])

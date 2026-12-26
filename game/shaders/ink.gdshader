@@ -34,7 +34,7 @@ void fragment() {
 	float fade = smoothstep(reach, reach * 0.12, z);
 	float keep = 1.0;
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY
-	keep = 1.0 - step(0.985, max(textureLod(surf_tex, c, 0.0).a, max(max(textureLod(surf_tex, c + vec2(o.x, 0.0), 0.0).a, textureLod(surf_tex, c - vec2(o.x, 0.0), 0.0).a), max(textureLod(surf_tex, c + vec2(0.0, o.y), 0.0).a, textureLod(surf_tex, c - vec2(0.0, o.y), 0.0).a)))) * step(z, 60.0);
+	{ vec2 at = c; float nearest = m; if (a > nearest) { nearest = a; at = c + vec2(o.x, 0.0); } if (b > nearest) { nearest = b; at = c - vec2(o.x, 0.0); } if (d > nearest) { nearest = d; at = c + vec2(0.0, o.y); } if (e > nearest) { nearest = e; at = c - vec2(0.0, o.y); } keep = 1.0 - step(0.985, textureLod(surf_tex, at, 0.0).a); } // whatever stands in front owns the line: a wall in the grass keeps its edge, a blade of grass or the brow of a hill has none
 #endif
 	ALBEDO = ink;
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY

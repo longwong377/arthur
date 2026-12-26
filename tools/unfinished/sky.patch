@@ -1,0 +1,543 @@
+From 83e67237c42a2bea83a621c32b4a603b21a79537 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 26 Dec 2026 07:21:43 +0000
+Subject: [PATCH] Unfinished: sky, stopped halfway
+
+Sections: 18.2, 18.3
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01UwtkCJ1S44eJfXqD6PecuU
+---
+ game/scripts/moods.gd     |  11 +--
+ game/shaders/sky.gdshader |  53 ++++++++---
+ tools/sky/clouds.cpp      | 186 ++++++++++++++++++++++++++++++++++++++
+ tools/sky/hdri.cpp        |  64 -------------
+ tools/sky/make_skies.py   |  61 ++++++++++---
+ tools/sky/recipes.json    |  82 +++++++++++++++++
+ 6 files changed, 365 insertions(+), 92 deletions(-)
+ create mode 100644 tools/sky/clouds.cpp
+ delete mode 100644 tools/sky/hdri.cpp
+ create mode 100644 tools/sky/recipes.json
+
+diff --git a/game/scripts/moods.gd b/game/scripts/moods.gd
+index 150b097..7ba1fb5 100644
+--- a/game/scripts/moods.gd
++++ b/game/scripts/moods.gd
+@@ -13,8 +13,6 @@ var snow := MultiMeshInstance3D.new()
+ var mist: Array[MeshInstance3D] = []
+ var low := false
+ var skies := {}
+-var face := MeshInstance3D.new()
+-var face_mat := ShaderMaterial.new()
+ var fog3d := false
+ var rain_k := 1.0
+ 
+@@ -34,7 +32,6 @@ func _init(low_: bool) -> void:
+ 	env.adjustment_enabled = true
+ 	var we := WorldEnvironment.new(); we.environment = env; add_child(we)
+ 	sun.shadow_enabled = true; sun.directional_shadow_max_distance = 60.0; sun.directional_shadow_split_1 = 0.07; sun.directional_shadow_split_2 = 0.18; sun.directional_shadow_split_3 = 0.45; sun.directional_shadow_blend_splits = true; sun.shadow_bias = 0.02; sun.shadow_normal_bias = 0.8
+-	face_mat.shader = load("res://shaders/sun.gdshader"); var fq := QuadMesh.new(); face.mesh = fq; face.material_override = face_mat; face.layers = 2; face.extra_cull_margin = 80.0; face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(face)
+ 	rain.layers = 2; snow.layers = 2 # layer 2 is everything a reflection must not see: air, screen effects, people
+ 	add_child(sun)
+ 	for m: MultiMeshInstance3D in [rain, snow]:
+@@ -49,8 +46,11 @@ func apply(k: String, place: Place) -> void:
+ 	key = k; now = all[k]; var m := now; var d: Dictionary = skies[k]
+ 	# the sun's colour is what is left after the same air the HDRI was made from
+ 	var l := Vector3(d.sun[0], d.sun[1], d.sun[2]); var e := maxf(l.x, maxf(l.y, l.z)); sun.rotation_degrees = Vector3(m.sun[0], m.sun[1], 0); sun.light_color = Color(l.x / e, l.y / e, l.z / e).linear_to_srgb(); sun.light_energy = e * m.sun_gain
+-	sky_mat.set_shader_parameter("pano", load("res://assets/sky/%s%s.hdr" % [k, "_low" if low else ""])); sky_mat.set_shader_parameter("gain", m.sky_gain); sky_mat.set_shader_parameter("flow", Vector2(m.gust[0], m.gust[1]) + Vector2(0.1, 0.03))
+-	face.visible = m.disc > 0; face_mat.set_shader_parameter("tint", l / e); face_mat.set_shader_parameter("power", m.disc)
++	for part: String in d.air: sky_mat.set_shader_parameter(part, Vector3(d.air[part][0], d.air[part][1], d.air[part][2]) if d.air[part] is Array else d.air[part])
++	sky_mat.set_shader_parameter("light", load("res://assets/sky/%s_light.hdr" % k))
++	sky_mat.set_shader_parameter("clouds", load("res://assets/sky/%s%s.webp" % [k, "_low" if low else ""])); sky_mat.set_shader_parameter("gain", m.sky_gain); sky_mat.set_shader_parameter("flow", Vector2(m.gust[0], m.gust[1]) + Vector2(0.1, 0.03))
++	sky_mat.set_shader_parameter("see", d.see / (m.exposure * (1.7 if low else 1.0))); sky_mat.set_shader_parameter("peak", d.peak); sky_mat.set_shader_parameter("stars", d.stars); sky_mat.set_shader_parameter("moon", d.moon) # "see" is how bright the sky looks, whatever the exposure
++	sky_mat.set_shader_parameter("sun_to", sun.basis.z); sky_mat.set_shader_parameter("sun_tint", l / e); sky_mat.set_shader_parameter("disc", m.disc)
+ 	env.ambient_light_sky_contribution = 1.0; env.ambient_light_energy = m.ambient_gain; env.tonemap_exposure = m.exposure * (1.7 if low else 1.0); # the browser renderer has no bounce or screen light, so it is lifted
+ 	env.tonemap_agx_contrast = m.contrast; env.adjustment_saturation = m.sat
+ 	refog()
+@@ -81,5 +81,4 @@ func _fall(n: MultiMeshInstance3D, count: int, params: Dictionary) -> void:
+ 	for k: String in params: (n.material_override as ShaderMaterial).set_shader_parameter(k, params[k])
+ 
+ func follow(cam: Vector3) -> void:
+-	face.global_position = cam + sun.global_basis.z * 420.0
+ 	for n: MultiMeshInstance3D in [rain, snow]: (n.material_override as ShaderMaterial).set_shader_parameter("centre", cam)
+diff --git a/game/shaders/sky.gdshader b/game/shaders/sky.gdshader
+index 9b6c20b..a8b35fc 100644
+--- a/game/shaders/sky.gdshader
++++ b/game/shaders/sky.gdshader
+@@ -1,15 +1,46 @@
+ shader_type sky;
+-// The HDRI lights the world and is what you see: one source for both. The sun's own disc is a separate card (sun.gdshader),
+-// kept out of reflections, where the sun lamp already makes its glint.
+-uniform sampler2D pano : filter_linear, repeat_enable;
++// Two skies in one. What lights the world and shows in water and steel is small, smooth and exactly as bright as the exposures expect
++// ("light"). What you see is the clear air, stars, sun or moon, and in front of them the clouds, sharp ("clouds"; see tools/sky).
++uniform sampler2D light : filter_linear, repeat_enable; uniform sampler2D clouds : filter_linear, repeat_enable;
+ global uniform float clock; // not TIME: that would make the engine filter the whole sky again every frame
+-uniform float gain = 1.0; uniform vec2 flow = vec2(0.3, 0.1);
+-vec3 look(vec3 d) { d = normalize(d); vec2 uv = vec2(atan(d.x, -d.z) / TAU, acos(clamp(d.y, -1.0, 1.0)) / PI); if (uv.x < 0.0) uv.x += 1.0; return textureLod(pano, uv, 0.0).rgb; }
++uniform float gain = 1.0; uniform float see = 1.0; uniform float peak = 1.0; uniform vec2 flow = vec2(0.3, 0.1);
++uniform vec3 sun_to = vec3(0.0, 1.0, 0.0); uniform vec3 sun_tint = vec3(1.0); uniform float disc = 0.0; uniform float stars = 0.0; uniform float moon = 0.0;
++uniform vec3 zen; uniform vec3 mid_sun; uniform vec3 mid; uniform vec3 hor_sun; uniform vec3 hor; uniform vec3 glow; uniform float mid_e = 22.0; uniform float band = 7.0; uniform float glow_w = 9.0; uniform float glow_k = 0.5;
++
++vec3 blend(vec3 a, vec3 b, float t) { vec3 s = mix(sqrt(a), sqrt(b), t); return s * s; }
++vec3 clear_air(vec3 d, float el, float far) { // tools/sky/clouds.cpp works out the same sum for the haze: change both or neither
++	float e = max(el, 0.0) * 57.29578, side = pow(0.5 + 0.5 * dot(d.xz, normalize(sun_to.xz)) / (length(d.xz) + 1e-5), 1.6), an = far * 57.29578;
++	vec3 c = blend(blend(blend(hor, hor_sun, side), blend(mid, mid_sun, side), 1.0 - exp(-e / band)), zen, 1.0 - pow(1.0 - clamp((e - mid_e * 0.5) / (90.0 - mid_e * 0.5), 0.0, 1.0), 1.7));
++	return c + glow * glow_k * (exp(-an / glow_w) + 0.35 * exp(-an / (glow_w * 3.2)) + 1.2 * exp(-an / (glow_w * 0.22)));
++}
++
++vec3 hash3(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
++vec3 starfield(vec3 d) { // each star is a round point, a little larger than a dot of the screen, so it does not flicker when the head turns
++	vec3 c = vec3(0.0), a = abs(d); vec2 f; float k; if (a.y > a.x && a.y > a.z) { f = d.xz / a.y; k = 1.0; } else if (a.x > a.z) { f = d.yz / a.x; k = d.x > 0.0 ? 2.0 : 3.0; } else { f = d.xy / a.z; k = d.z > 0.0 ? 4.0 : 5.0; }
++	float river = exp(-pow(dot(d, normalize(vec3(0.55, 0.42, -0.72))) * 4.0, 2.0)); // the Milky Way is only more, smaller stars
++	for (int i = 0; i < 2; i++) {
++		float s = i == 0 ? 11.0 : 34.0; vec2 g = f * s, id = floor(g), p; vec3 h = hash3(vec3(id, k + float(i) * 9.0)), w = hash3(vec3(id, k + 40.0)); p = (id + 0.15 + 0.7 * h.xy) / s;
++		vec3 at = normalize(k == 1.0 ? vec3(p.x, 1.0, p.y) : k < 3.5 ? vec3(k == 2.0 ? 1.0 : -1.0, p) : vec3(p, k == 4.0 ? 1.0 : -1.0)), off = d - at; float e = dot(off, off) * 1.1e6;
++		float m = i == 0 ? pow(h.z, 8.0) * 2.6 + 0.12 : pow(h.z, 4.0) * (0.22 + 0.5 * river);
++		c += mix(vec3(0.72, 0.84, 1.15), vec3(1.15, 0.90, 0.68), w.x * w.x) * m * (exp(-e) + 0.012 * m * exp(-e * 0.05)) * (0.85 + 0.15 * sin(clock * (2.0 + 3.0 * w.y) + w.z * 30.0));
++	}
++	return (c + vec3(0.010, 0.014, 0.024) * river) * smoothstep(0.02, 0.35, d.y);
++}
+ void sky() {
+-	vec3 d = EYEDIR, c;
+-	if (d.y > 0.02 && !AT_CUBEMAP_PASS) { // clouds drift: two copies slide along the wind and trade places
+-		float t = clock * 0.022, a = fract(t), b = fract(t + 0.5); vec3 w = vec3(flow.x, 0.0, flow.y) * 0.10 * smoothstep(0.02, 0.3, d.y);
+-		c = mix(look(d - w * (a - 0.5)), look(d - w * (b - 0.5)), abs(a * 2.0 - 1.0));
+-	} else c = look(d);
+-	COLOR = min(c * gain, vec3(200.0));
++	vec3 d = EYEDIR; float az = atan(d.x, -d.z) / TAU, el = asin(clamp(d.y, -1.0, 1.0));
++	if (AT_CUBEMAP_PASS) COLOR = min(textureLod(light, vec2(az, 0.5 - el / PI), 0.0).rgb * gain, vec3(200.0));
++	else {
++		float far = acos(clamp(dot(d, sun_to), -1.0, 1.0)); vec3 c = clear_air(d, el, far), lamp = vec3(0.0);
++		if (disc > 0.0) lamp = sun_tint * disc * ((1.0 - smoothstep(0.0135, 0.0160, far)) * 30.0 + 0.9 * exp(-far * 45.0));
++		if (stars > 0.0) c += starfield(d) * stars * smoothstep(0.05, 0.30, far);
++		if (moon > 0.0) { // a moon a night from full, with its seas
++			vec3 r = normalize(cross(vec3(0.0, 1.0, 0.0), sun_to)), u = cross(sun_to, r); vec2 q = vec2(dot(d, r), dot(d, u)) / 0.021; float l = length(q);
++			if (l < 1.1) { float seas = 0.0; seas += smoothstep(0.55, 0.15, length(q - vec2(-0.30, 0.32))); seas += smoothstep(0.42, 0.12, length(q - vec2(0.28, 0.38))); seas += smoothstep(0.36, 0.10, length(q - vec2(0.45, 0.05))); seas += smoothstep(0.50, 0.10, length(q - vec2(-0.48, -0.12))); seas += smoothstep(0.30, 0.08, length(q - vec2(-0.18, -0.42))); float rays = smoothstep(0.30, 0.0, length(q - vec2(0.10, -0.66)));
++				vec3 face = vec3(1.0, 0.97, 0.90) * (0.95 - 0.38 * min(seas, 1.0) + 0.15 * rays) * smoothstep(1.28, 0.35, length(q - vec2(-0.22, 0.05))); c = mix(c, vec3(0.0), 1.0 - smoothstep(0.96, 1.03, l)); lamp += face * moon * 1.9 * (1.0 - smoothstep(0.96, 1.03, l)); }
++			lamp += vec3(0.42, 0.56, 0.80) * moon * (0.30 * exp(-far * 22.0) + 0.10 * exp(-far * 6.0)); }
++		if (d.y > 0.0) { // the clouds ride the wind as one sheet seen from below: near ones pass, far ones stand still. They come back so slowly that nobody sees them turn
++			vec3 w = normalize(d - vec3(flow.x, 0.0, flow.y) * (d.y * 0.6 * sin(clock * 0.0035))); vec4 k = textureLod(clouds, vec2(atan(w.x, -w.z) / TAU, clamp(1.0 - asin(clamp(w.y, 0.0, 1.0)) * 2.0 / PI, 0.0005, 0.9993)), 0.0); float open = 1.0 - k.a; c = (c + lamp * open) * open + k.rgb * k.rgb * (peak * k.a); }
++		else c += lamp;
++		COLOR = min(c * see * (0.994 + 0.012 * hash3(vec3(FRAGCOORD.xy, 7.0)).x), vec3(60.0)); // a breath of grain, or the smooth air shows steps
++	}
+ }
+diff --git a/tools/sky/clouds.cpp b/tools/sky/clouds.cpp
+new file mode 100644
+index 0000000..7070757
+--- /dev/null
++++ b/tools/sky/clouds.cpp
+@@ -0,0 +1,186 @@
++// Paints the skies: a clear sky from a few chosen colours, and in front of it real clouds, ray-marched as shapes with a surface.
++// Every cloud is a distance field (heaps of balls, or a sheet with cells), so its edge is sharp where the light meets it, and
++// round bumps on bumps make the tops billow. Usage: clouds <recipe.txt> <out> <width> <threads> ; see make_skies.py
++// Writes <out>.rgba (sqrt of colour over peak, cover, upper half of the sky), <out>_light.hdr, and prints the numbers.
++#include <algorithm>
++#include <atomic>
++#include <cmath>
++#include <cstdint>
++#include <cstdio>
++#include <cstdlib>
++#include <fstream>
++#include <map>
++#include <sstream>
++#include <string>
++#include <thread>
++#include <vector>
++struct V { float x = 0, y = 0, z = 0; V() {} V(float a) : x(a), y(a), z(a) {} V(float a, float b, float c) : x(a), y(b), z(c) {} };
++static V operator+(V a, V b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
++static V operator-(V a, V b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
++static V operator*(V a, V b) { return {a.x * b.x, a.y * b.y, a.z * b.z}; }
++static V operator*(V a, float k) { return {a.x * k, a.y * k, a.z * k}; }
++static float dot(V a, V b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
++static V norm(V a) { return a * (1 / std::sqrt(dot(a, a))); }
++static float cl(float x, float a = 0, float b = 1) { return x < a ? a : x > b ? b : x; }
++static float ss(float a, float b, float x) { x = cl((x - a) / (b - a)); return x * x * (3 - 2 * x); }
++static float mix(float a, float b, float t) { return a + (b - a) * t; }
++static V mix(V a, V b, float t) { return a * (1 - t) + b * t; }
++static V mixs(V a, V b, float t) { auto q = [&](float p, float r) { float s = mix(std::sqrt(p), std::sqrt(r), t); return s * s; }; return {q(a.x, b.x), q(a.y, b.y), q(a.z, b.z)}; } // as the eye mixes them
++static float lum(V a) { return a.x * .2126f + a.y * .7152f + a.z * .0722f; }
++const float PI = 3.14159265f, RE = 6360e3f, D = PI / 180;
++static int threads = 2;
++template <class F> static void par(int n, F f) { std::atomic<int> i{0}; std::vector<std::thread> t; for (int k = 0; k < threads; ++k) t.emplace_back([&] { for (int j; (j = i++) < n;) f(j); }); for (auto &x : t) x.join(); }
++
++// ---- the recipe: one line per layer, "kind key=number ..."
++struct Rec { std::string kind; std::map<std::string, float> p; float g(const char *k, float d) const { auto i = p.find(k); return i == p.end() ? d : i->second; } V c(const char *k, V d) const { std::string s(k); return {g((s + "_r").c_str(), d.x), g((s + "_g").c_str(), d.y), g((s + "_b").c_str(), d.z)}; } };
++
++// ---- noise, in boxes that repeat
++static uint32_t hs(int x, int y, int z) { uint32_t h = x * 374761393u + y * 668265263u + z * 2147483629u; h = (h ^ (h >> 13)) * 1274126177u; h ^= h >> 16; h *= 2246822519u; return h ^ (h >> 13); }
++static int wr(int a, int n) { return ((a % n) + n) % n; }
++static float perlin(float x, float y, float z, int per) {
++	int X = (int)std::floor(x), Y = (int)std::floor(y), Z = (int)std::floor(z); float a = x - X, b = y - Y, c = z - Z;
++	auto f = [](float t) { return t * t * t * (t * (t * 6 - 15) + 10); }; float u = f(a), v = f(b), w = f(c);
++	auto G = [&](int i, int j, int k) { uint32_t h = hs(wr(X + i, per), wr(Y + j, per), wr(Z + k, per)) & 15; float p = a - i, q = b - j, r = c - k, s = h < 8 ? p : q, t = h < 4 ? q : h == 12 || h == 14 ? p : r; return ((h & 1) ? -s : s) + ((h & 2) ? -t : t); };
++	return mix(mix(mix(G(0, 0, 0), G(1, 0, 0), u), mix(G(0, 1, 0), G(1, 1, 0), u), v), mix(mix(G(0, 0, 1), G(1, 0, 1), u), mix(G(0, 1, 1), G(1, 1, 1), u), v), w);
++}
++static float bump(float x, float y, float z, int per) { // round heads with sharp creases between them: the skin of a cauliflower
++	int X = (int)std::floor(x), Y = (int)std::floor(y), Z = (int)std::floor(z); float m = 9;
++	for (int k = -1; k < 2; ++k) for (int j = -1; j < 2; ++j) for (int i = -1; i < 2; ++i) { uint32_t h = hs(wr(X + i, per) + 91, wr(Y + j, per) + 7, wr(Z + k, per) + 33); float dx = X + i + (h & 1023) / 1023.f - x, dy = Y + j + (h >> 10 & 1023) / 1023.f - y, dz = Z + k + (h >> 20 & 1023) / 1023.f - z; m = std::min(m, dx * dx + dy * dy + dz * dz); }
++	return cl(1 - m * 1.05f);
++}
++struct Vol { int n = 0, per = 0; std::vector<float> d; // sampled in cells: one unit is one feature
++	template <class F> void make(int n_, int per_, F f) { n = n_; per = per_; d.resize((size_t)n * n * n); par(n, [&](int z) { for (int y = 0; y < n; ++y) for (int x = 0; x < n; ++x) d[x + (size_t)n * (y + (size_t)n * z)] = f(x * (float)per / n, y * (float)per / n, z * (float)per / n, per); }); }
++	float at(V p) const { float s = (float)n / per; float x = p.x * s, y = p.y * s, z = p.z * s; int X = (int)std::floor(x), Y = (int)std::floor(y), Z = (int)std::floor(z); float a = x - X, b = y - Y, c = z - Z; const int m = n - 1; int x0 = X & m, x1 = (X + 1) & m, y0 = (Y & m) * n, y1 = ((Y + 1) & m) * n, z0 = (Z & m) * n * n, z1 = ((Z + 1) & m) * n * n; const float *q = d.data(); return mix(mix(mix(q[x0 + y0 + z0], q[x1 + y0 + z0], a), mix(q[x0 + y1 + z0], q[x1 + y1 + z0], a), b), mix(mix(q[x0 + y0 + z1], q[x1 + y0 + z1], a), mix(q[x0 + y1 + z1], q[x1 + y1 + z1], a), b), c); } };
++static Vol PN, BN;
++static float fbm(V p, int o) { float s = 0, a = .5f; for (int i = 0; i < o; ++i) { s += a * PN.at(p); p = V(p.z * 2.03f + 7.1f, p.y * 2.03f + 3.7f, p.x * -2.03f + 1.3f); a *= .5f; } return s; }
++struct Rng { uint32_t s; float operator()() { s ^= s << 13; s ^= s >> 17; s ^= s << 5; return (s & 0xffffff) / 16777216.f; } float in(float a, float b) { return a + (b - a) * (*this)(); } };
++
++// ---- the sky without clouds
++static V sun_dir; static float sun_yaw; static Rec air_;
++static V zen, mid_s, mid_a, hor_s, hor_a, glow, land; static float glow_w, glow_k, mid_e, band;
++static V air(V d) {
++	// game/shaders/sky.gdshader works out the same sum: change both or neither
++	float e = std::max(0.f, std::asin(cl(d.y, -1, 1)) / D), hl = std::sqrt(d.x * d.x + d.z * d.z) + 1e-6f, side = std::pow(.5f + .5f * (d.x * std::sin(sun_yaw) + d.z * std::cos(sun_yaw)) / hl, 1.6f);
++	V c = mixs(mixs(mixs(hor_a, hor_s, side), mixs(mid_a, mid_s, side), 1 - std::exp(-e / band)), zen, 1 - std::pow(1 - cl((e - mid_e * .5f) / (90 - mid_e * .5f)), 1.7f)); float an = std::acos(cl(dot(d, sun_dir), -1, 1)) / D;
++	return c + glow * (glow_k * (std::exp(-an / glow_w) + .35f * std::exp(-an / (glow_w * 3.2f)) + 1.2f * std::exp(-an / (glow_w * .22f))));
++}
++
++// ---- clouds as shapes
++struct Ball { float x, y, z, r, sq; }; // sq: squashed upright
++struct Layer {
++	bool sheet = false; float base, top, reach; float sigma, soft, soft_base, amp, lam, warp, k, fuzz, rough; V key, back, fill, under; float rim, haze, crease;
++	// heaps
++	float cell = 600; int gn = 0, gh = 1; float near = 0; float half = 0; std::vector<std::vector<Ball>> grid; std::vector<float> away;
++	// sheet
++	float thick, cover, size, stretch, roll, big, bigk, ca, sa; V off;
++	float hgt(V p) const { return p.y + (p.x * p.x + p.z * p.z) * (.5f / RE); }
++	float heap(V p, float y) const {
++		int i = (int)((p.x + half) / cell), j = (int)((p.z + half) / cell); if (i < 0 || j < 0 || i >= gn || j >= gn) return 4000;
++		if (away[i + gn * j] > 0) return std::max(away[i + gn * j], std::max(0.f, base - y)); const auto &b = grid[i + gn * (j + gn * (int)cl((y - base + 300) / cell, 0, gh - 1))]; if (b.empty()) return near;
++		float d = 1e9f; for (const Ball &q : b) { float dx = p.x - q.x, dy = (y - q.y) * q.sq, dz = p.z - q.z, s = std::sqrt(dx * dx + dy * dy + dz * dz) - q.r, kk = k * q.r; float h = std::max(kk - std::fabs(d - s), 0.f) / kk; d = std::min(d, s) - h * h * kk * .25f; }
++		return std::min(d, near);
++	}
++	float slab(V p, float y) const {
++		V q((p.x * ca + p.z * sa) / (size * stretch), 0, (-p.x * sa + p.z * ca) / size); q = q + off; V w = q + V(PN.at(q * .9f + V(3.1f, .5f, 0)), 0, PN.at(q * .9f + V(0, 9.2f, 5.f))) * warp;
++		float c = 1 - BN.at(w) * .62f - BN.at(w * 2.1f + V(3)) * .38f; float hb = fbm(q * (1 / big) + V(0, 4.4f, 0), 3) * 2.f; // cells inside large bright and dark regions
++		float H = cover * 2 - 1 + hb * bigk + (.45f - c) * roll; float mid = base + thick * (.42f + .10f * hb); float half_ = thick * .5f * H; float below = y < mid ? 1.35f : 1;
++		return (std::fabs(y - mid) * below - half_) * .7f;
++	}
++	// how far outside the cloud, in metres; px is what one picture dot covers here, so that nothing smaller than a dot is worked out
++	float dist(V p, float px, float *cr = nullptr, int det = 5) const {
++		float y = hgt(p); if (y > top + 400) return y - top - 200; if (y < base - 200) return base - y;
++		float d = sheet ? slab(p, y) : heap(p, y); float reach_ = amp * lam * 1.3f; if (d > reach_ + 60) return d - reach_ * .8f;
++		float up = sheet ? 1 : ss(-.02f, .28f, (y - base) / std::max(200.f, std::min(1500.f, top - base))); float a = amp * (sheet ? 1.f : .18f + .82f * up); V q = V(p.x, y * 1.05f, p.z); V wob = V(PN.at(q * (.8f / lam)), PN.at(q * (.8f / lam) + V(5.2f)), PN.at(q * (.8f / lam) + V(9.4f))) * (lam * .35f); q = q + wob;
++		float l = lam, s = 0, w = 1, first = .5f, lac = .41f + .0f * w; for (int o = 0; o < det; ++o) { if (l < px * 1.9f) break; float b = BN.at(q * (1 / l) + V(o * 3.3f)); if (o == 0) first = b; if (o == 1) first = first * .6f + b * .4f; s += (b - .5f) * l * w; l *= lac; w *= rough; }
++		if (cr) *cr = first; d -= s * a;
++		if (fuzz > 0 && det > 2) { int oc = (int)cl(std::log2(lam / (3.1f * 2.5f * px)) + 1, 0, 5); d += fuzz * fbm(q * (3.1f / lam), oc) * lam * .8f * (1 - up * .45f); }
++		if (!sheet) { float fl = base + PN.at(V(p.x, 0, p.z) * (1 / 1100.f)) * 110 + PN.at(V(p.x, 7, p.z) * (1 / 190.f)) * 18; float b = fl - y; float kk = 90; float h = std::max(kk - std::fabs(d - b), 0.f) / kk; d = std::max(d, b) + h * h * kk * .25f; }
++		return d;
++	}
++	float dens(float d, float y) const { if (d >= 0) return 0; float w = sheet ? soft : mix(soft_base, soft, ss(0, .16f, (y - base) / (top - base))); return sigma * ss(0, w, -d); }
++	float at(V p, float px, int det) const { return dens(dist(p, px, nullptr, det), hgt(p)); }
++	void add(std::vector<Ball> &all, float cx, float cz, float R, float H, Rng &r, float lean, float anvil) const {
++		float el = r.in(1.f, 1.7f), an = r.in(0, PI), c = std::cos(an), s = std::sin(an); int n = std::min(9 + (int)(R / 75), 44); int peaks = std::min(4, 1 + (int)r.in(0, 2.4f + R / 1500)); float px[4], pz[4], ph[4]; for (int i = 0; i < 4; ++i) { px[i] = r.in(-.55f, .55f); pz[i] = r.in(-.5f, .5f); ph[i] = i == 0 ? 1.f : r.in(.45f, .85f); }
++		for (int i = 0; i < 9; ++i) { float a = r.in(0, 2 * PI), q = i < 2 ? .15f : r.in(.35f, .80f), u = std::cos(a) * q, v = std::sin(a) * q, rr = R * r.in(.22f, .46f); all.push_back({cx + (u * el * c - v * s) * R, base + H * r.in(.02f, .14f), cz + (u * el * s + v * c) * R, rr, std::max(1.f, rr / std::max(60.f, H * r.in(.14f, .34f)))}); } // a floor that holds the towers together
++		for (int i = 0; i < n; ++i) { float a = r.in(0, 2 * PI), q = std::sqrt(r()) * .80f, u = std::cos(a) * q, v = std::sin(a) * q; float tall = 0; for (int k_ = 0; k_ < peaks; ++k_) { float dd = (u - px[k_]) * (u - px[k_]) + (v - pz[k_]) * (v - pz[k_]); tall = std::max(tall, ph[k_] * std::exp(-dd * 3.6f)); } tall = std::max(tall, .22f * (1 - q * .5f)) * r.in(.55f, 1.f) * H;
++			float x = cx + (u * el * c - v * s) * R, z = cz + (u * el * s + v * c) * R, rl = R * r.in(.17f, .33f) * (1.15f - q * .45f); rl = std::min(rl, std::max(tall * .62f, R * .13f)); float y = rl * .15f; float rr = rl; int guard = 0; while (guard++ < 14) { all.push_back({x, base + y, z, rr, 1.f}); if (y + rr >= tall) break; float st = rr * r.in(.65f, .95f); y += st; x += r.in(-.35f, .35f) * rr + lean * st; z += r.in(-.35f, .35f) * rr; rr = std::max(rl * .40f, rr * r.in(.82f, 1.02f)); } }
++		if (anvil > 0) for (int i = 0; i < 26; ++i) { float t = i / 25.f, a = r.in(-.5f, .5f); float x = cx + (t * 2.4f - .7f) * R * anvil, z = cz + a * R * (1.2f + t) ; all.push_back({x, base + H * (.90f + .04f * t), z, R * r.in(.34f, .5f), 2.6f + t * 2}); }
++	}
++	void index(const std::vector<Ball> &all, float reach_m) {
++		half = reach_m; gn = (int)(2 * half / cell) + 1; gh = (int)((top + 700 - base) / cell) + 1; grid.assign((size_t)gn * gn * gh, {}); away.assign(gn * gn, 0); std::vector<float> full(gn * gn, 0);
++		float m0 = near = amp * lam * 1.3f + 90; for (const Ball &b : all) { float m = b.r * 1.12f + m0; int i0 = std::max(0, (int)((b.x - m + half) / cell)), i1 = std::min(gn - 1, (int)((b.x + m + half) / cell)), j0 = std::max(0, (int)((b.z - m + half) / cell)), j1 = std::min(gn - 1, (int)((b.z + m + half) / cell)); int l0 = (int)cl((b.y - m - base + 300) / cell, 0, gh - 1), l1 = (int)cl((b.y + m - base + 300) / cell, 0, gh - 1); for (int j = j0; j <= j1; ++j) for (int i = i0; i <= i1; ++i) { float ex = std::max(0.f, std::fabs((i + .5f) * cell - half - b.x) - cell * .5f), ez = std::max(0.f, std::fabs((j + .5f) * cell - half - b.z) - cell * .5f); if (ex * ex + ez * ez > m * m) continue; full[i + gn * j] = 1; for (int l = l0; l <= l1; ++l) grid[i + gn * (j + gn * l)].push_back(b); } }
++		par(gn, [&](int j) { for (int i = 0; i < gn; ++i) { int best = 9; for (int R = 1; R < 6 && best == 9; ++R) for (int b = -R; b <= R && best == 9; ++b) for (int a = -R; a <= R; ++a) { if (std::max(std::abs(a), std::abs(b)) != R) continue; int x = i + a, z = j + b; if (x >= 0 && z >= 0 && x < gn && z < gn && full[x + gn * z] && !full[i + gn * j]) { best = R; break; } } away[i + gn * j] = full[i + gn * j] ? 0 : best == 9 ? 5 * cell : (best - 1) * cell + m0 * .7f; } });
++	}
++};
++static std::vector<Layer> layers; static std::vector<Rec> cirrus; static V light_dir; static float bands_ = 0;
++
++static void build(const std::vector<Rec> &recs) {
++	for (const Rec &r : recs) {
++		if (r.kind == "cirrus" || r.kind == "curtain") cirrus.push_back(r); if (r.kind != "heaps" && r.kind != "sheet" && r.kind != "hero") continue;
++		if (r.kind == "hero") continue;
++		Layer L; L.sheet = r.kind == "sheet"; L.base = r.g("base", 1400); L.sigma = r.g("sigma", .05f); L.soft = r.g("soft", 45); L.soft_base = r.g("soft_base", 220); L.amp = r.g("amp", .5f); L.lam = r.g("lam", 620); L.k = r.g("melt", .45f); L.fuzz = r.g("fuzz", .22f); L.rough = r.g("rough", 1.12f);
++		L.key = r.c("key", V(1)); L.back = r.c("back", L.key); L.fill = r.c("fill", V(.3f)); L.under = r.c("under", V(.2f)); L.rim = r.g("rim", 1); L.haze = r.g("haze", 45000); L.crease = r.g("crease", .4f); L.reach = r.g("reach", 80000); Rng q{(uint32_t)(r.g("seed", 1) * 7919 + 12345)}; for (int i = 0; i < 9; ++i) q();
++		if (L.sheet) { L.thick = r.g("thick", 500); L.cover = r.g("cover", .5f); L.size = r.g("size", 1500); L.stretch = r.g("stretch", 1.5f); L.roll = r.g("cells", 1.2f); L.big = r.g("big", 6); L.bigk = r.g("bigk", .8f); L.warp = r.g("warp", .8f); float a = r.g("dir", 30) * D + sun_yaw; L.ca = std::cos(a); L.sa = std::sin(a); L.off = V(q.in(0, 60), 0, q.in(0, 60)); L.top = L.base + L.thick * 1.7f; }
++		else {
++			std::vector<Ball> all; float lean = r.g("lean", .12f), rmin = r.g("rmin", 250), rmax = r.g("rmax", 1500), tall = r.g("tall", .9f), clear = r.g("clear", 3000); int n = (int)(r.g("many", .05f) * PI * L.reach * L.reach * 1e-6f); float street = r.g("street", 0), gap = r.g("patch", .5f); L.top = L.base + 300; std::vector<V> put;
++			for (const Rec &h : recs) if (h.kind == "hero" && h.g("of", 0) == r.g("id", 0)) { float a = h.g("az", 90) * D + sun_yaw, ds = h.g("km", 8) * 1000, R = h.g("r", 1500), H = h.g("h", 1500); V c(std::sin(a) * ds, 0, std::cos(a) * ds); Rng hq{(uint32_t)(h.g("seed", 1) * 104729 + 77)}; for (int i = 0; i < 9; ++i) hq(); L.add(all, c.x, c.z, R, H, hq, lean, h.g("anvil", 0)); put.push_back(V(c.x, R, c.z)); L.top = std::max(L.top, L.base + H * 1.25f + 200); }
++			for (int i = 0; i < n; ++i) { float a = q.in(0, 2 * PI), ds = std::sqrt(q()) * L.reach, x = std::cos(a) * ds, z = std::sin(a) * ds, u = q(), R = rmin * std::pow(rmax / rmin, std::pow(u, 1.5f)), H = R * tall * q.in(.7f, 1.25f), keep = q(); if (ds < clear + R * 1.6f) continue; if (PN.at(V(x, 0, z) * (1 / 9000.f) + V(1.7f, r.g("seed", 1) * .77f, 0)) + .5f < gap * keep * 1.4f + .1f) continue; if (street > 0) { float s = std::sin((x * std::cos(sun_yaw + 1.1f) + z * std::sin(sun_yaw + 1.1f)) / 1900.f + fbm(V(x, 0, z) * (1 / 7000.f), 2) * 3); if (s < street * 2 - 1.4f) continue; }
++				bool ok = true; for (V &c : put) { float m = (c.y + R) * 1.25f; if ((c.x - x) * (c.x - x) + (c.z - z) * (c.z - z) < m * m) { ok = false; break; } } if (!ok) continue; put.push_back(V(x, R, z)); L.add(all, x, z, R, H, q, lean, 0); L.top = std::max(L.top, L.base + H * 1.25f + 150); }
++			L.index(all, L.reach + 3000);
++		}
++		layers.push_back(std::move(L));
++	}
++}
++// what a ray meets: colour already times cover, and what is left to see through
++static V march(const Layer &L, V d, float dot_, float &T, float tmax) {
++	auto cross = [&](float h) { float b = d.y, c = -h; float a = (1 - d.y * d.y) * (.5f / RE); if (a < 1e-12f) return h / b; return (-b + std::sqrt(b * b - 4 * a * c)) / (2 * a); }; float t = std::max(200.f, cross(L.base - 60)), t1 = std::min(std::min(cross(L.top + 60), tmax), L.reach); V sum; T = 1; float mu = dot(d, sun_dir); V key = mix(L.back, L.key, std::pow(.5f + .5f * (d.x * std::sin(sun_yaw) + d.z * std::cos(sun_yaw)) / (std::sqrt(d.x * d.x + d.z * d.z) + 1e-5f), 1.4f));
++	float hgf = .75f * std::pow(std::max(0.f, mu), 6) + 1.9f * std::pow(std::max(0.f, mu), 40) + 6 * std::pow(std::max(0.f, mu), 400); V hz = air(d); float low = ss(.004f, .075f, d.y); int guard = 0;
++	while (t < t1 && T > .012f && guard++ < 2600) {
++		V p = d * t; float px = t * dot_, cr = .5f; float ds = L.dist(p, px, &cr); if (ds > 0) { t += std::max(std::max(ds * .62f, 8.f), px * .7f); continue; }
++		float y = L.hgt(p), s = L.dens(ds, y), st = std::max(std::max(10.f, px * .8f), std::min(.45f / L.sigma, L.soft * .6f)); if (s > 0) {
++			float od = 0, sp = 22 + px * .4f, q = 0; for (int k = 0; k < 7 && od < 90; ++k) { q += sp; od += L.at(p + light_dir * (q - sp * .5f), px + sp * .3f, k < 3 ? 4 : 2) * sp; sp *= L.sheet ? 2.3f : 1.75f; if (L.sheet && k == 4) break; }
++			float up = 0; up = L.at(p + V(0, 70, 0), px + 25, 3) * 120 + L.at(p + V(0, 330, 0), px + 100, 2) * 420;
++			float f = .60f * std::exp(-od * .42f) + .28f * std::exp(-od * .10f) + .12f * std::exp(-od * .022f); if (bands_ > 0) { float g = f * 4, fl = std::floor(g); f = mix(f, (fl + ss(.30f, .70f, g - fl)) / 4, bands_); }
++			float edge = std::exp(-od * .8f) * L.rim * hgf + std::exp(-od * .10f) * L.rim * hgf * .10f; float h = cl((y - L.base) / (L.top - L.base)); float open = .30f + .70f * std::exp(-up * .06f); float c = 1 - L.crease * (1 - ss(.05f, .75f, cr));
++			V in = key * ((f * (.55f + .45f * c)) + edge) + mix(L.under, L.fill, open * ss(-.1f, .35f, h)) * c; float fog = std::max(1 - std::exp(-std::pow(t / L.haze, 1.25f)), 1 - low); in = mix(in, hz, fog); float e = std::exp(-s * st); sum = sum + in * (T * (1 - e)); T *= e; }
++		t += st;
++	}
++	// what is furthest off melts into the air before the earth hides it
++	return sum;
++}
++static V curtain(const Rec &r, V d, float &T) { // rain or snow falling far away, hanging from the cloud in grey veils
++	float az = std::atan2(d.x, d.z) - sun_yaw - r.g("az", 90) * D; az = std::atan2(std::sin(az), std::cos(az)) / D; float w = r.g("wide", 14), top = r.g("top", 7), e = std::asin(cl(d.y, 0, 1)) / D; float x = (az + e * r.g("slant", .5f)) / w; if (std::fabs(x) > 1.4f) { T = 1; return V(0); }
++	float v = std::exp(-x * x * 3.5f) * (.72f + .5f * PN.at(V(x * 3 + r.g("seed", 1) * 1.7f, e * .03f, .5f)) + .30f * PN.at(V(x * 11, e * .05f, 2.5f)) + .16f * PN.at(V(x * 37, e * .08f, 6.5f))); v *= 1 - ss(top * .45f, top * 1.15f, e + PN.at(V(x * 7, 3.3f, 0)) * top * .3f); v *= ss(-.2f, 2.2f, e); T = 1 - cl(v * r.g("thick", .7f)); return r.c("key", V(.3f)) * (1 - T); }
++static V high(const Rec &r, V d, float &T) { // ice cloud, thin as breath: combed by the wind, hooked at the ends
++	float h = r.g("base", 9000), a = (1 - d.y * d.y) * (.5f / RE), t = a < 1e-12f ? h / d.y : (-d.y + std::sqrt(d.y * d.y + 4 * a * h)) / (2 * a); V p = d * t; float an = r.g("dir", 40) * D + sun_yaw, c = std::cos(an), s = std::sin(an), size = r.g("size", 5000), st = r.g("stretch", 7); V q((p.x * c + p.z * s) / size, r.g("seed", 1) * 1.37f, (-p.x * s + p.z * c) / size); float px = t * .0011f / size;
++	V w = V(fbm(q * .35f, 3), 0, fbm(q * .35f + V(7, 3, 1), 3)); q = q + V(w.x * 1.2f, 0, w.z * r.g("curl", 1.6f)); V f(q.x / st, q.y, q.z);
++	float big = fbm(f * V(1.6f, 1, .30f) + V(2, 0, 5), 3) + r.g("cover", .5f) - .5f; float v = 0, am = .5f; V g = f * 1.3f; float fq = 1.3f; for (int i = 0; i < 8; ++i) { if (fq * px > .5f) break; float n = PN.at(g); v += am * (.62f + n * 1.15f); g = V(g.x * 1.6f + 3.1f, g.y + 5.3f, g.z * 2.3f + n * .05f); fq *= 2.3f; am *= .66f; }
++	float al = ss(-.02f, .42f, big) * ss(.55f, 1.25f, v) * r.g("thick", .8f); al *= std::exp(-t / r.g("fade", 130000.f)) * ss(0, .06f, d.y); float mu = std::max(0.f, dot(d, sun_dir)); V in = r.c("key", V(1)) * (.8f + r.g("rim", 1) * (.9f * std::pow(mu, 8) + 2 * std::pow(mu, 80))); T = 1 - cl(al); return in * (1 - T); }
++
++static void hdr(const std::string &name, const std::vector<float> &im, int W, int H) {
++	FILE *f = fopen(name.c_str(), "wb"); fprintf(f, "#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y %d +X %d\n", H, W); std::vector<uint8_t> sc(W * 4);
++	for (int y = 0; y < H; ++y) {
++		for (int x = 0; x < W; ++x) { const float *o = &im[(y * W + x) * 3]; float m = std::max(o[0], std::max(o[1], o[2])); int e = 0; uint8_t *q = sc.data(); if (m < 1e-30f) { q[x] = q[x + W] = q[x + 2 * W] = q[x + 3 * W] = 0; continue; } float s = std::frexp(m, &e) * 256 / m; for (int c = 0; c < 3; ++c) q[x + c * W] = (uint8_t)std::min(255.f, std::max(0.f, o[c] * s)); q[x + 3 * W] = (uint8_t)(e + 128); }
++		uint8_t hd[4] = {2, 2, (uint8_t)(W >> 8), (uint8_t)(W & 255)}; fwrite(hd, 1, 4, f);
++		for (int c = 0; c < 4; ++c) { uint8_t *q = &sc[c * W]; for (int i = 0; i < W;) { int r = 1; while (i + r < W && r < 127 && q[i + r] == q[i]) ++r; if (r > 3) { fputc(128 + r, f); fputc(q[i], f); i += r; continue; } int n = 1; while (i + n < W && n < 128 && !(i + n + 3 < W && q[i + n] == q[i + n + 1] && q[i + n] == q[i + n + 2] && q[i + n] == q[i + n + 3])) ++n; fputc(n, f); fwrite(q + i, 1, n, f); i += n; } }
++	} fclose(f);
++}
++int main(int argc, char **argv) {
++	std::ifstream in(argv[1]); std::string out = argv[2], ln; int W = atoi(argv[3]), H = W / 4; threads = argc > 4 ? atoi(argv[4]) : 2; std::vector<Rec> recs;
++	while (std::getline(in, ln)) { std::istringstream s(ln); Rec r; std::string kv; if (!(s >> r.kind)) continue; while (s >> kv) { size_t e = kv.find('='); r.p[kv.substr(0, e)] = (float)atof(kv.c_str() + e + 1); } if (r.kind == "air") air_ = r; recs.push_back(r); }
++	const Rec &A = air_; float pit = A.g("pitch", -45) * D; sun_yaw = A.g("yaw", 0) * D; sun_dir = V(std::cos(pit) * std::sin(sun_yaw), -std::sin(pit), std::cos(pit) * std::cos(sun_yaw)); float le = A.g("light_el", -pit / D) * D; { float ly = sun_yaw + A.g("light_az", 0) * D; light_dir = V(std::cos(le) * std::sin(ly), std::sin(le), std::cos(le) * std::cos(ly)); } bands_ = A.g("bands", 0);
++	zen = A.c("zen", V(.05f, .15f, .5f)); mid_s = A.c("mid_sun", V(.2f, .4f, .8f)); mid_a = A.c("mid", mid_s); hor_s = A.c("hor_sun", V(.7f, .8f, .9f)); hor_a = A.c("hor", hor_s); glow = A.c("glow", V(1)); glow_w = A.g("glow_w", 9); glow_k = A.g("glow_k", .5f); mid_e = A.g("mid_e", 22); band = A.g("band", 7); land = A.c("land", V(.16f, .18f, .10f));
++	PN.make(128, 16, [](float x, float y, float z, int p) { return perlin(x, y, z, p); }); BN.make(128, 8, [](float x, float y, float z, int p) { return bump(x, y, z, p); }); build(recs);
++	std::vector<float> im((size_t)W * H * 4); float dt = 2 * PI / W; size_t done = 0; (void)done;
++	par(H, [&](int j) { int y = (int)((long long)j * 7919 % H); float el = PI / 2 * (1 - (y + .5f) / H); for (int x = 0; x < W; ++x) { float ph = (x + .5f) / W * 2 * PI; V d(std::sin(ph) * std::cos(el), std::sin(el), -std::cos(ph) * std::cos(el)); V c; float T = 1; for (const Rec &r : cirrus) if (r.kind == "curtain" && r.g("front", 1) > 0) { float t; V a = curtain(r, d, t); c = c + a * T; T *= t; } for (const Layer &L : layers) { float t; V a = march(L, d, dt, t, L.reach); c = c + a * T; T *= t; if (T < .01f) break; } for (const Rec &r : cirrus) { if (T < .01f || r.kind == "curtain") continue; float t; V a = high(r, d, t); c = c + a * T; T *= t; } if (T < .013f) T = 0; float *o = &im[((size_t)y * W + x) * 4]; o[0] = c.x; o[1] = c.y; o[2] = c.z; o[3] = 1 - T; } });
++	std::vector<float> hi; hi.reserve(im.size() / 40); for (size_t i = 0; i < im.size(); i += 4 * 13) if (im[i + 3] > .3f) hi.push_back(std::max(im[i], std::max(im[i + 1], im[i + 2])) / im[i + 3]); if (!hi.empty()) std::nth_element(hi.begin(), hi.begin() + (size_t)(hi.size() * .9995), hi.end()); float peak = hi.empty() ? 1.f : std::max(.02f, hi[(size_t)(hi.size() * .9995)] * 1.02f);
++	std::vector<uint8_t> by(im.size()); for (size_t i = 0; i < im.size(); i += 4) { uint32_t r = hs((int)(i & 0xffffff), 5, 9); for (int c = 0; c < 3; ++c) by[i + c] = (uint8_t)cl(std::sqrt(cl(im[i + c] / std::max(1e-3f, im[i + 3]) / peak)) * 255 + ((r >> (c * 8) & 255) / 255.f), 0, 255); by[i + 3] = (uint8_t)(im[i + 3] * 255 + .5f); }
++	FILE *f = fopen((out + ".rgba").c_str(), "wb"); fwrite(by.data(), 1, by.size(), f); fclose(f);
++	V sky = A.c("sky", V(.3f)), sun = A.c("sun", V(1)); V lit = land * (sun * (std::max(0.f, sun_dir.y) * .8f) + sky * .7f);
++	{ // the same sky, small and smooth and with the ground below it, brought to the brightness the exposures were set for: this one lights the world
++		const int w = 512, h = 256; std::vector<float> a(w * h * 3); int k = W / w; V av; float ws = 0;
++		for (int y = 0; y < h / 2; ++y) for (int x = 0; x < w; ++x) { V c; float t = 0; for (int j = 0; j < k; ++j) for (int i = 0; i < k; ++i) { float *o = &im[((size_t)(y * k + j) * W + x * k + i) * 4]; c = c + V(o[0], o[1], o[2]); t += o[3]; } float n = 1.f / (k * k), th = (y + .5f) / h * PI, ph = (x + .5f) / w * 2 * PI; V d(std::sin(ph) * std::sin(th), std::cos(th), -std::cos(ph) * std::sin(th)); c = c * n + air(d) * (1 - t * n); float q = std::sin(th) * std::cos(th); av = av + c * q; ws += q; float *o = &a[(y * w + x) * 3]; o[0] = c.x; o[1] = c.y; o[2] = c.z; }
++		av = av * (1 / ws); V fix = mix(V(lum(sky) / lum(av)), V(sky.x / av.x, sky.y / av.y, sky.z / av.z), A.g("keep", .6f)); for (int y = 0; y < h / 2; ++y) for (int x = 0; x < w; ++x) { float *o = &a[(y * w + x) * 3]; o[0] *= fix.x; o[1] *= fix.y; o[2] *= fix.z; }
++		for (int y = h / 2; y < h; ++y) { float dy = std::cos((y + .5f) / h * PI); for (int x = 0; x < w; ++x) { float *r = &a[((h / 2 - 1) * w + x) * 3]; V c = mix(V(r[0], r[1], r[2]), lit, ss(0, -.20f, dy)); float *o = &a[(y * w + x) * 3]; o[0] = c.x; o[1] = c.y; o[2] = c.z; } }
++		hdr(out + "_light.hdr", a, w, h); printf("{\"peak\": %.4f, \"seen\": [%.4f, %.4f, %.4f]}\n", peak, av.x, av.y, av.z); }
++}
+diff --git a/tools/sky/hdri.cpp b/tools/sky/hdri.cpp
+deleted file mode 100644
+index 9116e13..0000000
+--- a/tools/sky/hdri.cpp
++++ /dev/null
+@@ -1,64 +0,0 @@
+-// Renders the game's own HDRI skies: spherical atmosphere (Rayleigh, Mie, ozone) and ray-marched clouds.
+-// The sun disc is left out, because the engine's directional light plays that part. Its colour and strength,
+-// after passing through the same air, are written beside the picture so both always agree.
+-// hdri <moods.json entry as "key=value ..."> ; see make_skies.py
+-#include <cmath>
+-#include <cstdio>
+-#include <cstdlib>
+-#include <cstring>
+-#include <map>
+-#include <string>
+-#include <thread>
+-#include <vector>
+-#include <atomic>
+-#include <algorithm>
+-struct V { float x = 0, y = 0, z = 0; V() {} V(float a) : x(a), y(a), z(a) {} V(float a, float b, float c) : x(a), y(b), z(c) {} };
+-static V operator+(V a, V b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; } static V operator-(V a, V b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; } static V operator*(V a, V b) { return {a.x * b.x, a.y * b.y, a.z * b.z}; } static V operator*(V a, float k) { return {a.x * k, a.y * k, a.z * k}; }
+-static float dot(V a, V b) { return a.x * b.x + a.y * b.y + a.z * b.z; } static float len(V a) { return std::sqrt(dot(a, a)); } static V norm(V a) { return a * (1 / len(a)); } static V ex(V a) { return {std::exp(-a.x), std::exp(-a.y), std::exp(-a.z)}; } static V mix(V a, V b, float t) { return a * (1 - t) + b * t; }
+-static float cl(float x, float a = 0, float b = 1) { return x < a ? a : x > b ? b : x; } static float ss(float a, float b, float x) { x = cl((x - a) / (b - a)); return x * x * (3 - 2 * x); } static float remap(float v, float a, float b, float c, float d) { return c + (v - a) / (b - a) * (d - c); }
+-const float PI = 3.14159265f, RE = 6360e3f, RT = 6440e3f;
+-static std::map<std::string, float> P; static float g(const char *k, float d) { auto i = P.find(k); return i == P.end() ? d : i->second; }
+-static float turb = 1;
+-struct Med { V sca, ext; float r, m; };
+-static Med med(float h) { float r = std::exp(-h / 8000), m = std::exp(-h / 1200) * turb, o = std::max(0.f, 1 - std::fabs(h - 25000) / 15000); V br = V(5.802e-6f, 13.558e-6f, 33.1e-6f) * r; float bm = 3.996e-6f * m; return {br + V(bm), br + V(bm * 1.11f) + V(.650e-6f, 1.881e-6f, .085e-6f) * o, r, m}; }
+-static float hit(V o, V d, float R) { float b = dot(o, d), c = dot(o, o) - R * R, q = b * b - c; if (q < 0) return -1; q = std::sqrt(q); return -b - q > 0 ? -b - q : -b + q; }
+-static V trans(V p, V s) { if (float t = hit(p, s, RE * .9995f); t > 0 && dot(p, s) < 0) { float grazing = -dot(norm(p), s); if (grazing > .12f) return V(0); } float t = hit(p, s, RT); V od; const int N = 24; for (int i = 0; i < N; ++i) { float a = (i + .5f) / N; V q = p + s * (t * a); od = od + med(std::max(0.f, len(q) - RE)).ext * (t / N); } return ex(od); }
+-static float hg(float c, float k) { return (1 - k * k) / (4 * PI * std::pow(std::max(1e-4f, 1 + k * k - 2 * k * c), 1.5f)); }
+-static V S, SUN; // direction to the light, its light above the air
+-static V atmos(V o, V d, float tmax, V *T = nullptr) { float t = hit(o, d, RT); if (float tg = hit(o, d, RE); d.y < 0 && tg > 0) t = std::min(t, tg); t = std::min(t, tmax); V L, tr(1); float c = dot(d, S); float pr = 3 / (16 * PI) * (1 + c * c), pm = hg(c, .76f) * .8f + hg(c, .3f) * .2f; const int N = 40; float prev = 0; for (int i = 0; i < N; ++i) { float e = float(i + 1) / N; e = t * e * e; float dt = e - prev; V p = o + d * (prev + dt * .5f); prev = e; Med m = med(std::max(0.f, len(p) - RE)); V st = trans(p, S); V br = V(5.802e-6f, 13.558e-6f, 33.1e-6f) * m.r; float bm = 3.996e-6f * m.m; float up = .5f + .5f * dot(norm(p), S); V ms = st * (.11f + .06f * up) * (1 / PI) + V(.0025f); V in = (st * (br * pr + V(bm * pm)) + ms * m.sca * 1.15f) * SUN; V a = ex(m.ext * dt); V w = V(1) - a; V se(m.ext.x > 0 ? in.x * w.x / m.ext.x : 0, m.ext.y > 0 ? in.y * w.y / m.ext.y : 0, m.ext.z > 0 ? in.z * w.z / m.ext.z : 0); L = L + tr * se; tr = tr * a; } if (T) *T = tr; return L; }
+-// ---- noise volumes
+-static uint32_t hs(int x, int y, int z) { uint32_t h = x * 374761393u + y * 668265263u + z * 2147483647u * 3u; h = (h ^ (h >> 13)) * 1274126177u; return h ^ (h >> 16); }
+-static float grad(int x, int y, int z, float a, float b, float c) { uint32_t h = hs(x, y, z) & 15; float u = h < 8 ? a : b, v = h < 4 ? b : h == 12 || h == 14 ? a : c; return ((h & 1) ? -u : u) + ((h & 2) ? -v : v); }
+-static float perlin(float x, float y, float z, int per) { int X = (int)std::floor(x), Y = (int)std::floor(y), Z = (int)std::floor(z); float a = x - X, b = y - Y, c = z - Z; auto f = [](float t) { return t * t * t * (t * (t * 6 - 15) + 10); }; float u = f(a), v = f(b), w = f(c); auto G = [&](int i, int j, int k) { return grad(((X + i) % per + per) % per, ((Y + j) % per + per) % per, ((Z + k) % per + per) % per, a - i, b - j, c - k); }; auto l = [](float p, float q, float t) { return p + (q - p) * t; }; return l(l(l(G(0, 0, 0), G(1, 0, 0), u), l(G(0, 1, 0), G(1, 1, 0), u), v), l(l(G(0, 0, 1), G(1, 0, 1), u), l(G(0, 1, 1), G(1, 1, 1), u), v), w); }
+-static float worley(float x, float y, float z, int per) { int X = (int)std::floor(x), Y = (int)std::floor(y), Z = (int)std::floor(z); float m = 9; for (int k = -1; k < 2; ++k) for (int j = -1; j < 2; ++j) for (int i = -1; i < 2; ++i) { int a = ((X + i) % per + per) % per, b = ((Y + j) % per + per) % per, c = ((Z + k) % per + per) % per; uint32_t h = hs(a + 91, b + 7, c + 33); float dx = X + i + (h & 1023) / 1023.f - x, dy = Y + j + (h >> 10 & 1023) / 1023.f - y, dz = Z + k + (h >> 20 & 1023) / 1023.f - z; m = std::min(m, dx * dx + dy * dy + dz * dz); } return 1 - std::min(1.f, std::sqrt(m)); }
+-struct Vol { int n; std::vector<float> d; float at(float x, float y, float z) const { x = (x - std::floor(x)) * n; y = (y - std::floor(y)) * n; z = (z - std::floor(z)) * n; int X = (int)x, Y = (int)y, Z = (int)z; float a = x - X, b = y - Y, c = z - Z; auto q = [&](int i, int j, int k) { return d[(X + i) % n + n * ((Y + j) % n + n * ((Z + k) % n))]; }; auto l = [](float p, float r, float t) { return p + (r - p) * t; }; return l(l(l(q(0, 0, 0), q(1, 0, 0), a), l(q(0, 1, 0), q(1, 1, 0), a), b), l(l(q(0, 0, 1), q(1, 0, 1), a), l(q(0, 1, 1), q(1, 1, 1), a), b), c); } };
+-template <class F> static void par(int n, F f) { std::atomic<int> i{0}; std::vector<std::thread> t; for (int k = 0; k < 4; ++k) t.emplace_back([&] { for (int j; (j = i++) < n;) f(j); }); for (auto &x : t) x.join(); }
+-static Vol A, B;
+-static float base_, top_, cover, dens, scale_, detail, anvil, streak; static V off;
+-static float cloud(V p, bool fine) { float h = (len(p) - RE - base_) / (top_ - base_); if (h < 0 || h > 1) return 0; V q = (p + off) * (1 / scale_); q.x *= 1 - streak * .75f; float shape = A.at(q.x, h * (top_ - base_) / scale_ , q.z); float big = A.at(q.x * .23f + .4f, .3f, q.z * .23f + .1f); float cv = cl(cover + (big - .5f) * .9f); float prof = ss(0, .10f, h) * ss(1, anvil, h); float d = remap(shape * prof, 1 - cv, 1, 0, 1); if (d <= 0) return 0; if (fine) { float e = B.at(q.x * 6.1f, h * (top_ - base_) / scale_ * 6.1f, q.z * 6.1f) * .65f + B.at(q.x * 15.7f, h * (top_ - base_) / scale_ * 15.7f, q.z * 15.7f) * .35f; e = (1 - e) * (1 - h * .5f) + e * h * .5f; d = remap(d, e * detail, 1, 0, 1); } return std::max(0.f, d) * dens; }
+-int main(int argc, char **argv) {
+-  std::string out = argv[1]; for (int i = 2; i < argc; ++i) { char *e = strchr(argv[i], '='); P[std::string(argv[i], e - argv[i])] = (float)atof(e + 1); }
+-  int W = (int)g("w", 2048), H = W / 2; float pit = g("pitch", -45) * PI / 180, yaw = g("yaw", 0) * PI / 180; S = V(std::cos(pit) * std::sin(yaw), -std::sin(pit), std::cos(pit) * std::cos(yaw)); SUN = V(g("sr", 1), g("sg", 1), g("sb", 1)) * g("power", 10.f); turb = g("turbidity", 1.5f);
+-  base_ = g("base", 1200); top_ = g("top", 3200); cover = g("cover", .5f); dens = g("density", .03f); scale_ = g("scale", 9000); detail = g("detail", .35f); anvil = g("anvil", .35f); streak = g("streak", 0); off = V(g("ox", 0), 0, g("oz", 0));
+-  A.n = 128; A.d.resize(128 * 128 * 128); B.n = 48; B.d.resize(48 * 48 * 48);
+-  par(128, [&](int z) { for (int y = 0; y < 128; ++y) for (int x = 0; x < 128; ++x) { float u = x / 128.f, v = y / 128.f, w = z / 128.f, p = 0, a = .5f; int f = 5; for (int o = 0; o < 5; ++o) { p += a * perlin(u * f, v * f, w * f, f); a *= .52f; f *= 2; } p = cl(p * .9f + .5f); float wo = worley(u * 5, v * 5, w * 5, 5) * .6f + worley(u * 11, v * 11, w * 11, 11) * .28f + worley(u * 23, v * 23, w * 23, 23) * .12f; A.d[x + 128 * (y + 128 * z)] = cl(remap(p, 0, 1, wo * .75f, 1) * 1.12f - .10f); } });
+-  par(48, [&](int z) { for (int y = 0; y < 48; ++y) for (int x = 0; x < 48; ++x) { float u = x / 48.f, v = y / 48.f, w = z / 48.f; B.d[x + 48 * (y + 48 * z)] = worley(u * 4, v * 4, w * 4, 4) * .6f + worley(u * 8, v * 8, w * 8, 8) * .28f + worley(u * 16, v * 16, w * 16, 16) * .12f; } });
+-  V eye(0, RE + 60, 0); V up(0, 1, 0); V zen = atmos(eye, up, 1e9f), hor = (atmos(eye, norm(V(1, .08f, 0)), 1e9f) + atmos(eye, norm(V(-1, .08f, 0)), 1e9f) + atmos(eye, norm(V(0, .08f, 1)), 1e9f) + atmos(eye, norm(V(0, .08f, -1)), 1e9f)) * .25f; V amb = zen * .45f + hor * .55f + V(g("night", 0));
+-  float under = g("under", 1); V land = V(g("lr", .16f), g("lg", .18f), g("lb", .10f)); std::vector<float> img(W * H * 3);
+-  par(H, [&](int y) { for (int x = 0; x < W; ++x) { float th = (y + .5f) / H * PI, ph = (x + .5f) / W * 2 * PI; V d(std::sin(ph) * std::sin(th), std::cos(th), -std::cos(ph) * std::sin(th)); V c; float mu = dot(d, S);
+-      if (d.y > -.005f) { V dd = norm(V(d.x, std::max(d.y, .002f), d.z)); c = atmos(eye, dd, 1e9f) + V(g("night", 0) * .6f) * V(.7f, .85f, 1.2f);
+-        float t0 = hit(eye, dd, RE + base_), t1 = hit(eye, dd, RE + top_); t1 = std::min(t1, t0 + 26000.f); if (t0 < 90000) { int N = (int)(70 + 70 * (1 - dd.y)); float dt = (t1 - t0) / N; uint32_t r = hs(x, y, 5); float j = (r & 65535) / 65536.f; float T = 1; V L; float tw = 0, ts = 0; for (int i = 0; i < N && T > .004f; ++i) { float t = t0 + dt * (i + j); V p = eye + dd * t; float s = cloud(p, true); if (s <= 0) continue; float od = 0, st = (top_ - base_) * .035f, q = 0; for (int k = 0; k < 7; ++k) { q += st; od += cloud(p + S * q, k < 3) * st; st *= 1.6f; } V sl = trans(p, S) * SUN; float a = 1, b = 1, k = 1, lum = 0; for (int o = 0; o < 4; ++o) { float pf = hg(mu, .80f * k) * .55f + hg(mu, -.22f * k) * .25f + hg(mu, .35f * k) * .20f; lum += b * pf * std::exp(-od * a); a *= .28f; b *= .52f; k *= .55f; } float h = (len(p) - RE - base_) / (top_ - base_); float pow_ = 1 - std::exp(-od * 2.2f - s * 60); V in = sl * (lum * (.55f + .45f * pow_)) + amb * ((.22f + .78f * h) * .30f) + land * (sl * std::max(0.f, S.y) * .020f) * (1 - h); float e = std::exp(-s * dt); L = L + in * (T * (1 - e)); ts += t * T * (1 - e); tw += T * (1 - e); T *= e; }
+-          if (tw > 0) { float dist = ts / tw; V Ta; V La = atmos(eye, dd, dist, &Ta) * under; float hz = ss(0, .05f, dd.y); c = mix(c * under, c * T + (L * Ta + La * (1 - T)), hz); } } }
+-      float *o = &img[(y * W + x) * 3]; o[0] = c.x; o[1] = c.y; o[2] = c.z; } });
+-  // below the horizon: haze into land, lit by what is above it
+-  { std::vector<V> rim(W); int y0 = H / 2 - 1; for (int x = 0; x < W; ++x) { V a; for (int k = -W / 64; k <= W / 64; ++k) { float *o = &img[(y0 * W + (x + k + W) % W) * 3]; a = a + V(o[0], o[1], o[2]); } rim[x] = a * (1.f / (2 * (W / 64) + 1)); } V lit = land * ((trans(eye, S) * SUN * std::max(0.f, S.y) * g("ground_sun", .8f) + amb * PI * .7f * under) * (1 / PI));
+-    for (int y = H / 2; y < H; ++y) { float dy = std::cos((y + .5f) / H * PI); for (int x = 0; x < W; ++x) { V c = mix(rim[x], lit, ss(0, -.20f, dy)); float *o = &img[(y * W + x) * 3]; o[0] = c.x; o[1] = c.y; o[2] = c.z; } }
+-    V tint(g("tr", 1), g("tg", 1), g("tb", 1)); for (size_t i = 0; i < img.size(); i += 3) { img[i] *= tint.x; img[i + 1] *= tint.y; img[i + 2] *= tint.z; } }
+-  // seen through cloud, the light itself is dimmer
+-  float od = 0; { V p; int n = 0; for (int k = 0; k < 64; ++k) { V q = eye + V((k % 8 - 3.5f) * 400, 0, (k / 8 - 3.5f) * 400); float t0 = hit(q, S, RE + base_), t1 = hit(q, S, RE + top_), o = 0; for (int i = 0; i < 40; ++i) o += cloud(q + S * (t0 + (t1 - t0) * (i + .5f) / 40), false) * (t1 - t0) / 40; od += std::exp(-o * .12f); ++n; } od /= n; }
+-  V sun = trans(eye, S) * SUN * (1 / PI) * (g("direct", -1) >= 0 ? g("direct", 1) : od); V av; float w = 0; for (int y = 0; y < H / 2; ++y) { float th = (y + .5f) / H * PI, k = std::sin(th) * std::cos(th); for (int x = 0; x < W; x += 4) { float *o = &img[(y * W + x) * 3]; av = av + V(o[0], o[1], o[2]) * k; w += k; } } av = av * (1 / w);
+-  if (g("stars", 0) > 0) { srand(180); for (int i = 0; i < 5200; ++i) { float yy = 1 - (float)rand() / RAND_MAX, a = (float)rand() / RAND_MAX, m = std::pow((float)rand() / RAND_MAX, 7.f) * 3 + .12f; int y = (int)(std::acos(yy) / PI * H), x = (int)(a * W); float *o = &img[(std::min(y, H - 1) * W + std::min(x, W - 1)) * 3]; float lum = (o[0] + o[1] + o[2]) / 3; float k = m * g("stars", 0) * ss(.02f, .3f, yy) * std::exp(-lum / (av.y + 1e-6f) * 1.2f); o[0] += k * .9f; o[1] += k * .95f; o[2] += k * 1.1f; } }
+-  FILE *f = fopen((out + ".hdr").c_str(), "wb"); fprintf(f, "#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y %d +X %d\n", H, W); std::vector<uint8_t> sc(W * 4); for (int y = 0; y < H; ++y) { for (int x = 0; x < W; ++x) { float *o = &img[(y * W + x) * 3]; float m = std::max(o[0], std::max(o[1], o[2])); int e = 0; uint8_t *q = sc.data(); if (m < 1e-30f) { q[x] = q[x + W] = q[x + 2 * W] = q[x + 3 * W] = 0; continue; } float s = std::frexp(m, &e) * 256 / m; q[x] = (uint8_t)std::max(0.f, o[0] * s); q[x + W] = (uint8_t)std::max(0.f, o[1] * s); q[x + 2 * W] = (uint8_t)std::max(0.f, o[2] * s); q[x + 3 * W] = (uint8_t)(e + 128); }
+-    uint8_t hd[4] = {2, 2, (uint8_t)(W >> 8), (uint8_t)(W & 255)}; fwrite(hd, 1, 4, f); for (int c = 0; c < 4; ++c) { uint8_t *q = &sc[c * W]; for (int i = 0; i < W;) { int r = 1; while (i + r < W && r < 127 && q[i + r] == q[i]) ++r; if (r > 3) { fputc(128 + r, f); fputc(q[i], f); i += r; continue; } int n = 1; while (i + n < W && n < 128 && !(i + n + 3 < W && q[i + n] == q[i + n + 1] && q[i + n] == q[i + n + 2] && q[i + n] == q[i + n + 3])) ++n; fputc(n, f); fwrite(q + i, 1, n, f); i += n; } } } fclose(f);
+-  printf("{\"sun\": [%.4f, %.4f, %.4f], \"sky\": [%.4f, %.4f, %.4f], \"horizon\": [%.4f, %.4f, %.4f]}\n", sun.x, sun.y, sun.z, av.x, av.y, av.z, hor.x, hor.y, hor.z);
+-}
+diff --git a/tools/sky/make_skies.py b/tools/sky/make_skies.py
+index 5e0befe..12f02be 100644
+--- a/tools/sky/make_skies.py
++++ b/tools/sky/make_skies.py
+@@ -1,11 +1,50 @@
+-"""Renders one HDRI per mood from data/moods.json ("sun" angles and the "sky" block).
+-Usage: python make_skies.py [width] [mood ...]   writes game/assets/sky/<mood>.hdr and skies.json"""
+-import json, subprocess, sys, os, tempfile
+-R = os.path.dirname(os.path.abspath(__file__)); G = os.path.join(R, "../../game"); OUT = os.path.join(G, "assets/sky")
+-W = sys.argv[1] if len(sys.argv) > 1 else "2048"; only = sys.argv[2:]
+-exe = os.path.join(tempfile.gettempdir(), "lamp_hdri"); subprocess.check_call(["g++", "-O3", "-march=native", "-ffast-math", "-std=c++17", R + "/hdri.cpp", "-o", exe, "-lpthread"])
+-m = json.load(open(G + "/data/moods.json")); p = OUT + "/skies.json"; all_ = json.load(open(p)) if os.path.exists(p) else {}
+-for k, v in m.items():
+-    if only and k not in only: continue
+-    a = {"w": W, "pitch": v["sun"][0], "yaw": v["sun"][1], **v["sky"]}; r = subprocess.check_output([exe, f"{OUT}/{k}"] + [f"{x}={y}" for x, y in a.items()]); all_[k] = json.loads(r); subprocess.check_call([exe, f"{OUT}/{k}_low"] + [f"{x}={y}" for x, y in {**a, "w": 1024}.items()], stdout=subprocess.DEVNULL); print(k, r.decode().strip())
+-json.dump(all_, open(p, "w"), indent=1)
++"""Paints one sky per mood from recipes.json (colours, clouds) and the sun's angles in game/data/moods.json.
++Usage: nice python make_skies.py [-w WIDTH] [-j THREADS] [-o FOLDER] [mood ...]
++Writes to game/assets/sky, for each mood:
++  <mood>.webp      what you see: the clouds of the upper half, square root of colour over "peak", cover in alpha
++  <mood>_low.webp  the same for the browser
++  <mood>_light.hdr the whole sky, small: it lights the world and shows in water and steel, always as bright as "sky" in skies.json
++skies.json keeps the light's own numbers ("sun", "sky", "horizon": exposures were set for them, so they are given, not worked out)
++and gets the clear sky ("air": colours and angles, summed up by the shader), "peak", "stars" and "moon".
++The brightness you see is "see" there, whatever the exposure of the mood is."""
++import argparse, json, os, re, subprocess, tempfile, time
++import numpy as np
++from PIL import Image
++Image.MAX_IMAGE_PIXELS = None
++R = os.path.dirname(os.path.abspath(__file__)); G = os.path.join(R, "../../game")
++a = argparse.ArgumentParser(); a.add_argument("-w", type=int, default=8192); a.add_argument("-j", type=int, default=2); a.add_argument("-o", default=os.path.join(G, "assets/sky")); a.add_argument("moods", nargs="*"); a = a.parse_args()
++exe = os.path.join(tempfile.gettempdir(), "lamp_clouds_%d" % os.getpid()); subprocess.check_call(["g++", "-O3", "-march=native", "-ffast-math", "-std=c++17", R + "/clouds.cpp", "-o", exe, "-lpthread"])
++moods = json.load(open(G + "/data/moods.json")); recipes = json.load(open(R + "/recipes.json")); path = G + "/assets/sky/skies.json"; os.makedirs(a.o, exist_ok=True); book = a.o + "/skies.json"; skies = json.load(open(book if os.path.exists(book) else path))
++
++def light(v): # "#rrggbb" or "#rrggbb*1.5" is a colour as the eye sees it; the engine wants light
++    m = re.fullmatch(r"#(\w\w)(\w\w)(\w\w)(?:\*([\d.]+))?", v); return [(x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4) * float(m.group(4) or 1) for x in (int(h, 16) / 255 for h in m.groups()[:3])]
++
++def flat(kind, d):
++    o = [kind]
++    for k, v in d.items():
++        if k == "kind": continue
++        if isinstance(v, str): c = light(v)
++        elif isinstance(v, list): c = v
++        else: o.append(f"{k}={float(v):.6g}"); continue
++        o += [f"{k}_{n}={x:.6g}" for n, x in zip("rgb", c)]
++    return " ".join(o)
++
++def spread(im, size=None): # colour runs on under the clear parts, so that no edge picks up black when the picture is filtered or packed
++    x = im.astype(np.float32) / 255; A = x[..., 3:]; c = np.concatenate([x[..., :3] ** 2 * A, A], 2)
++    if size: c = np.stack([np.asarray(Image.fromarray(c[..., i]).resize(size, Image.BOX)) for i in range(4)], 2)
++    own = c; levels = [c]
++    while min(c.shape[:2]) > 1: c = (c[::2, ::2] + c[1::2, ::2] + c[::2, 1::2] + c[1::2, 1::2]) / 4; levels.append(c)
++    f = levels[-1][..., :3] / np.maximum(levels[-1][..., 3:], 1e-6)
++    for l in levels[-2::-1]: f = f.repeat(2, 0).repeat(2, 1); w = np.clip(l[..., 3:] * 12, 0, 1); f = f * (1 - w) + w * l[..., :3] / np.maximum(l[..., 3:], 1e-6)
++    return Image.fromarray((np.concatenate([np.sqrt(np.clip(f, 0, 1)), own[..., 3:]], 2) * 255 + .5).astype(np.uint8), "RGBA")
++
++for k, r in recipes.items():
++    if a.moods and k not in a.moods: continue
++    t = time.time(); s = skies[k]; air = {**r["air"], "pitch": moods[k]["sun"][0], "yaw": moods[k]["sun"][1], "sun": s["sun"], "sky": s["sky"]}; keep = {x: air.pop(x) for x in ("see", "stars", "moon", "fine") if x in air}; w = max(2048, int(a.w * keep.get("fine", 1))) # a soft sky needs fewer dots
++    with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as f: f.write("\n".join([flat("air", air)] + [flat(l["kind"], l) for l in r["clouds"]]))
++    out = f"{a.o}/{k}"; got = json.loads(subprocess.check_output([exe, f.name, out, str(w), str(a.j)])); os.unlink(f.name)
++    raw = np.fromfile(out + ".rgba", np.uint8).reshape(w // 4, w, 4); os.unlink(out + ".rgba")
++    spread(raw).save(out + ".webp", quality=93, alpha_quality=95, method=4, exact=True); spread(raw, (2048, 512)).save(out + "_low.webp", quality=88, alpha_quality=90, method=4, exact=True)
++    c = {"mid": air["mid_sun"], "hor": air["hor_sun"], **air}; s["air"] = {**{x: [round(q, 5) for q in light(c[x])] for x in ("zen", "mid_sun", "mid", "hor_sun", "hor", "glow")}, **{x: air[x] for x in ("mid_e", "band", "glow_w", "glow_k")}}
++    s.update({"peak": got["peak"], "see": keep.get("see", 1.0), "stars": keep.get("stars", 0.0), "moon": keep.get("moon", 0.0)}); open(book, "w").write(json.dumps(skies, indent=1)); print(k, got, "%.0f s" % (time.time() - t), os.path.getsize(out + ".webp") // 1024, "KB", flush=True)
++os.unlink(exe)
+diff --git a/tools/sky/recipes.json b/tools/sky/recipes.json
+new file mode 100644
+index 0000000..ad4a3aa
+--- /dev/null
++++ b/tools/sky/recipes.json
+@@ -0,0 +1,82 @@
++{
++ "summer_noon": {"air": {"zen": "#062a86", "mid_sun": "#2a72d2", "mid": "#1a63cc", "hor_sun": "#b4d8f2", "hor": "#8ec4ee", "mid_e": 24, "band": 5.5, "glow": "#fff6e0", "glow_w": 7, "glow_k": 0.35, "see": 1.9, "light_az": 62, "light_el": 38},
++  "clouds": [
++   {"kind": "heaps", "id": 1, "seed": 3, "base": 1300, "many": 0.12, "rmin": 200, "rmax": 1700, "tall": 0.85, "patch": 0.45, "clear": 3200, "key": "#fff8ea*1.0", "fill": "#76a8ea*0.36", "under": "#4c70ac*0.30", "haze": 52000, "rim": 0.5, "crease": 0.55, "lam": 560},
++   {"kind": "hero", "of": 1, "az": 172, "km": 8.5, "r": 1500, "h": 2300, "seed": 4},
++   {"kind": "hero", "of": 1, "az": 196, "km": 12, "r": 2300, "h": 3300, "seed": 9},
++   {"kind": "hero", "of": 1, "az": 150, "km": 15, "r": 1900, "h": 2300, "seed": 41},
++   {"kind": "hero", "of": 1, "az": 212, "km": 24, "r": 3800, "h": 6200, "seed": 22},
++   {"kind": "hero", "of": 1, "az": 70, "km": 8, "r": 1500, "h": 1700, "seed": 12},
++   {"kind": "hero", "of": 1, "az": 52, "km": 16, "r": 2600, "h": 3600, "seed": 14},
++   {"kind": "hero", "of": 1, "az": -70, "km": 10, "r": 1900, "h": 2600, "seed": 7},
++   {"kind": "hero", "of": 1, "az": -92, "km": 17, "r": 2800, "h": 3800, "seed": 17},
++   {"kind": "hero", "of": 1, "az": 118, "km": 20, "r": 3600, "h": 5600, "seed": 21},
++   {"kind": "hero", "of": 1, "az": -25, "km": 14, "r": 2200, "h": 2700, "seed": 31},
++   {"kind": "hero", "of": 1, "az": 14, "km": 22, "r": 2900, "h": 3600, "seed": 33},
++   {"kind": "hero", "of": 1, "az": -150, "km": 6.5, "r": 1300, "h": 1500, "seed": 35},
++   {"kind": "cirrus", "seed": 2, "cover": 0.47, "thick": 0.4, "dir": 60, "key": "#fffcf6*1.35", "stretch": 11, "curl": 0.35}]},
++ "winter_noon": {"air": {"zen": "#08225e", "mid_sun": "#2f6cba", "mid": "#1450a8", "hor_sun": "#f2dfc0", "hor": "#9cc8e8", "mid_e": 22, "band": 6, "glow": "#fff0d0", "glow_w": 8, "glow_k": 0.35, "see": 1.85},
++  "clouds": [
++   {"kind": "heaps", "id": 1, "seed": 8, "base": 1500, "many": 0.06, "rmin": 130, "rmax": 900, "tall": 0.6, "patch": 0.6, "clear": 6000, "key": "#fff0d8*1.2", "fill": "#8fb2de*0.55", "under": "#7088b0*0.42", "haze": 40000},
++   {"kind": "cirrus", "seed": 5, "cover": 0.45, "thick": 0.7, "dir": 75, "size": 4200, "stretch": 11, "curl": 0.35, "key": "#fffcf6*1.35"},
++   {"kind": "cirrus", "seed": 11, "cover": 0.43, "thick": 0.4, "dir": 52, "size": 9000, "stretch": 11, "base": 11000, "key": "#fffcf6*1.35", "curl": 0.35}]},
++ "gold_evening": {"air": {"zen": "#173f86", "mid_sun": "#d6a860", "mid": "#4f7fb4", "hor_sun": "#ffae3c", "hor": "#e8a878", "mid_e": 20, "band": 8, "glow": "#ff9a28", "glow_w": 10, "glow_k": 0.8, "see": 1.7, "light_az": 35, "light_el": 9},
++  "clouds": [
++   {"kind": "heaps", "id": 1, "seed": 5, "base": 1500, "many": 0.11, "rmin": 160, "rmax": 1500, "tall": 0.8, "patch": 0.5, "clear": 5000, "key": "#ffb45c*1.25", "fill": "#6a78b0*0.42", "under": "#6a4c68*0.38", "haze": 38000, "rim": 0.6, "crease": 0.5, "back": "#ff9c62*1.15"},
++   {"kind": "hero", "of": 1, "az": 166, "km": 9, "r": 1700, "h": 2500, "seed": 14},
++   {"kind": "hero", "of": 1, "az": 190, "km": 16, "r": 2900, "h": 4600, "seed": 15},
++   {"kind": "hero", "of": 1, "az": 140, "km": 13, "r": 1900, "h": 2300, "seed": 19},
++   {"kind": "hero", "of": 1, "az": -48, "km": 12, "r": 2000, "h": 2300, "seed": 16},
++   {"kind": "hero", "of": 1, "az": -22, "km": 19, "r": 2600, "h": 2900, "seed": 20},
++   {"kind": "hero", "of": 1, "az": 72, "km": 14, "r": 2500, "h": 3500, "seed": 18},
++   {"kind": "hero", "of": 1, "az": 96, "km": 22, "r": 3400, "h": 5000, "seed": 23},
++   {"kind": "hero", "of": 1, "az": 24, "km": 24, "r": 2800, "h": 2800, "seed": 24},
++   {"kind": "cirrus", "seed": 9, "cover": 0.51, "thick": 0.6, "dir": 20, "size": 4500, "key": "#ffd08a*1.0", "curl": 0.35, "stretch": 11}]},
++ "ember_dusk": {"air": {"zen": "#141a40", "mid_sun": "#b04a35", "mid": "#3c3560", "hor_sun": "#ff8a26", "hor": "#8a5560", "mid_e": 22, "band": 8, "glow": "#ff6a18", "glow_w": 12, "glow_k": 0.9, "light_el": -1.5, "see": 1.45},
++  "clouds": [
++   {"kind": "heaps", "id": 1, "seed": 6, "base": 900, "many": 0.03, "rmin": 300, "rmax": 1700, "tall": 0.7, "patch": 0.6, "clear": 9000, "key": "#ff6a2a*0.9", "fill": "#3a3052*0.5", "under": "#2a1c30*0.5", "haze": 45000, "rim": 1.4, "reach": 48000, "back": "#a03c58*0.5"},
++   {"kind": "hero", "of": 1, "az": 150, "km": 26, "r": 4200, "h": 6500, "seed": 5},
++   {"kind": "hero", "of": 1, "az": -120, "km": 34, "r": 4600, "h": 7200, "seed": 8},
++   {"kind": "hero", "of": 1, "az": 28, "km": 24, "r": 2600, "h": 2600, "seed": 9},
++   {"kind": "sheet", "seed": 8, "base": 3000, "thick": 520, "cover": 0.27, "size": 3400, "stretch": 4.0, "cells": 1.0, "big": 2.6, "bigk": 2.0, "dir": 70, "lam": 1300, "amp": 0.34, "sigma": 0.03, "key": "#ff6c28*1.4", "fill": "#463a62*0.45", "under": "#3a2438*0.45", "rim": 1.2, "haze": 50000, "fuzz": 0.45, "back": "#b8485a*0.62", "soft": 70},
++   {"kind": "cirrus", "seed": 3, "cover": 0.6000000000000001, "thick": 0.6, "dir": 30, "size": 6000, "curl": 0.35, "stretch": 11, "key": "#ff8a60*0.8"}]},
++ "frost_dawn": {"air": {"zen": "#1f4590", "mid_sun": "#d8a8b0", "mid": "#6d86c0", "hor_sun": "#ffd9b0", "hor": "#d2a6bc", "mid_e": 22, "band": 9, "glow": "#ffc890", "glow_w": 11, "glow_k": 0.45, "light_el": 1.0, "see": 1.35},
++  "clouds": [
++   {"kind": "sheet", "seed": 7, "base": 4300, "thick": 380, "cover": 0.2, "size": 2600, "stretch": 3.4, "cells": 1.1, "big": 3, "bigk": 2.0, "dir": 60, "lam": 900, "amp": 0.36, "sigma": 0.022, "soft": 60, "key": "#ffa878*1.35", "fill": "#7a86c4*0.45", "under": "#5c64a0*0.42", "rim": 0.8, "haze": 60000, "reach": 110000, "fuzz": 0.4, "back": "#f28a9a*1.0"},
++   {"kind": "cirrus", "seed": 6, "cover": 0.65, "thick": 0.7, "dir": 35, "key": "#ffd3c4*1.1", "curl": 0.35, "stretch": 11}]},
++ "mist_morning": {"air": {"fine": 0.5, "zen": "#4a78ae", "mid_sun": "#e0d2b4", "mid": "#93adc4", "hor_sun": "#ffe6b8", "hor": "#cfd4d4", "mid_e": 26, "band": 12, "glow": "#ffd890", "glow_w": 13, "glow_k": 0.7, "see": 1.6},
++  "clouds": [
++   {"kind": "sheet", "seed": 12, "base": 900, "thick": 260, "cover": 0.36, "size": 900, "stretch": 2.6, "cells": 1.4, "big": 5, "bigk": 1.6, "dir": 80, "lam": 300, "amp": 0.6, "sigma": 0.016, "soft": 90, "fuzz": 0.5, "key": "#ffe9c8*1.15", "fill": "#a2b2c6*0.6", "under": "#8791a0*0.5", "rim": 0.8, "haze": 14000, "reach": 60000},
++   {"kind": "cirrus", "seed": 8, "cover": 0.6000000000000001, "thick": 0.5, "dir": 40, "key": "#fff2e0*1.0", "stretch": 11, "curl": 0.35}]},
++ "grey_day": {"air": {"fine": 0.5, "zen": "#a9b4be", "mid_sun": "#c4cbd0", "mid": "#b4bec6", "hor_sun": "#e6e6e0", "hor": "#d6dadb", "mid_e": 24, "band": 8, "glow": "#fff8e8", "glow_w": 16, "glow_k": 0.4, "light_el": 24, "see": 1.6},
++  "clouds": [
++   {"kind": "sheet", "seed": 3, "base": 1100, "thick": 560, "cover": 0.7, "size": 1900, "stretch": 1.9, "cells": 1.3, "big": 4, "bigk": 0.7, "dir": 65, "lam": 620, "amp": 0.55, "sigma": 0.026, "soft": 75, "key": "#fffaf0*1.45", "fill": "#b8c2cc*0.6", "under": "#6c7683*0.5", "rim": 0.5, "haze": 36000, "fuzz": 0.4, "light": 0}]},
++ "rain_day": {"air": {"fine": 0.5, "zen": "#7f8d9a", "mid_sun": "#98a5ae", "mid": "#8b99a5", "hor_sun": "#c3cbcc", "hor": "#aab6bc", "mid_e": 24, "band": 7, "glow": "#e8f0f0", "glow_w": 14, "glow_k": 0.15, "light_el": 20, "see": 1.35},
++  "clouds": [
++   {"kind": "sheet", "seed": 21, "base": 650, "thick": 420, "cover": 0.56, "size": 1500, "stretch": 2.3, "cells": 1.2, "big": 4, "bigk": 0.9, "dir": 75, "lam": 420, "amp": 0.6, "sigma": 0.03, "soft": 60, "fuzz": 0.6, "key": "#dfe8ee*0.85", "fill": "#76848f*0.5", "under": "#3c4650*0.45", "rim": 0.4, "haze": 14000},
++   {"kind": "sheet", "seed": 5, "base": 1900, "thick": 700, "cover": 0.9, "size": 3200, "stretch": 1.6, "cells": 1.1, "big": 4, "bigk": 0.6, "dir": 60, "lam": 900, "amp": 0.5, "sigma": 0.02, "soft": 100, "key": "#e6ecee*1.1", "fill": "#93a1ac*0.55", "under": "#626e7a*0.5", "rim": 0.4, "haze": 22000},
++   {"kind": "curtain", "az": 150, "wide": 20, "top": 9, "thick": 0.75, "key": "#76828c*0.75", "seed": 2},
++   {"kind": "curtain", "az": -70, "wide": 26, "top": 8, "thick": 0.7, "key": "#808c96*0.75", "seed": 4},
++   {"kind": "curtain", "az": 60, "wide": 12, "top": 7, "thick": 0.6, "key": "#8a969e*0.8", "seed": 5}]},
++ "snow_day": {"air": {"fine": 0.5, "zen": "#a7adb6", "mid_sun": "#c3c4c6", "mid": "#b3b8bf", "hor_sun": "#dcdad8", "hor": "#cdd2d8", "mid_e": 24, "band": 12, "glow": "#fff4e0", "glow_w": 16, "glow_k": 0.25, "light_el": 18, "see": 1.6},
++  "clouds": [
++   {"kind": "sheet", "seed": 9, "base": 800, "thick": 520, "cover": 0.85, "size": 2300, "stretch": 1.4, "cells": 1.1, "big": 4, "bigk": 0.6, "dir": 70, "lam": 700, "amp": 0.45, "sigma": 0.02, "soft": 100, "fuzz": 0.6, "key": "#fff8f0*1.25", "fill": "#a6b0c0*0.6", "under": "#737c8c*0.5", "rim": 0.4, "haze": 13000},
++   {"kind": "curtain", "az": 170, "wide": 30, "top": 9, "thick": 0.6, "key": "#c2c6cc*0.8", "seed": 3},
++   {"kind": "curtain", "az": -60, "wide": 24, "top": 8, "thick": 0.5, "key": "#c6c8cc*0.85", "seed": 6}]},
++ "storm_night": {"air": {"zen": "#0a121c", "mid_sun": "#1b2935", "mid": "#141f2c", "hor_sun": "#33434f", "hor": "#24303c", "mid_e": 22, "band": 7, "glow": "#7da2c4", "glow_w": 12, "glow_k": 0.12, "light_el": 14, "see": 1.35, "fine": 0.5},
++  "clouds": [
++   {"kind": "sheet", "seed": 31, "base": 800, "thick": 700, "cover": 0.68, "size": 2100, "stretch": 1.8, "cells": 1.6, "big": 4, "bigk": 0.9, "dir": 70, "lam": 760, "amp": 0.65, "sigma": 0.03, "soft": 90, "key": "#9db4cc*0.5", "fill": "#26333f*0.7", "under": "#0b121a*0.8", "rim": 0.6, "haze": 22000},
++   {"kind": "sheet", "seed": 17, "base": 3000, "thick": 700, "cover": 0.8, "size": 2800, "stretch": 1.5, "cells": 1.2, "big": 4, "bigk": 0.8, "dir": 55, "lam": 900, "amp": 0.5, "sigma": 0.02, "soft": 160, "key": "#9db4cc*0.32", "fill": "#2a3845*0.7", "under": "#151f2a*0.8", "rim": 0.4, "haze": 30000},
++   {"kind": "curtain", "az": 165, "wide": 22, "top": 9, "thick": 0.8, "key": "#1a2a3c*0.8", "seed": 2},
++   {"kind": "curtain", "az": -50, "wide": 18, "top": 8, "thick": 0.7, "key": "#223448*0.8", "seed": 4}]},
++ "moon_night": {"air": {"zen": "#030716", "mid_sun": "#0c1b36", "mid": "#071022", "hor_sun": "#1c3150", "hor": "#101f36", "mid_e": 24, "band": 8, "glow": "#a8c8f0", "glow_w": 6, "glow_k": 0.25, "stars": 1.0, "moon": 1.0, "see": 1.6, "light_az": 10},
++  "clouds": [
++   {"kind": "heaps", "id": 1, "seed": 14, "base": 1500, "many": 0.09, "rmin": 160, "rmax": 1300, "tall": 0.7, "patch": 0.5, "clear": 6500, "key": "#a8c4ea*0.5", "fill": "#1e3354*0.6", "under": "#0c1830*0.7", "haze": 40000, "rim": 1.6, "crease": 0.5},
++   {"kind": "hero", "of": 1, "az": 18, "km": 7, "r": 1500, "h": 2100, "seed": 3},
++   {"kind": "hero", "of": 1, "az": -14, "km": 13, "r": 2500, "h": 2700, "seed": 4},
++   {"kind": "hero", "of": 1, "az": 170, "km": 10, "r": 2000, "h": 2900, "seed": 5},
++   {"kind": "hero", "of": 1, "az": 195, "km": 18, "r": 3000, "h": 4300, "seed": 6},
++   {"kind": "hero", "of": 1, "az": 95, "km": 13, "r": 2300, "h": 2900, "seed": 8},
++   {"kind": "hero", "of": 1, "az": -60, "km": 12, "r": 2100, "h": 2500, "seed": 11},
++   {"kind": "cirrus", "seed": 13, "cover": 0.5, "thick": 0.4, "dir": 50, "key": "#7f9cc4*0.28", "stretch": 11, "curl": 0.35}]}
++}
+-- 
+2.43.0
+

@@ -57,7 +57,7 @@ func wear(cam: Camera3D) -> void: ## give a camera the film effects
 	if not blur: blur = load("res://scripts/motion_blur.gd").new()
 	var c := Compositor.new(); var fx: Array[CompositorEffect] = [blur]; c.compositor_effects = fx; cam.compositor = c
 
-func lens_set() -> void: var m: ShaderMaterial = lens.material; m.set_shader_parameter("sharp", 0.5 if q.aa == "taa" else 0.15); m.set_shader_parameter("grain", 0.020 * Settings.data.film); m.set_shader_parameter("dark", 0.30 * Settings.data.film); m.set_shader_parameter("fringe", 0.0)
+func lens_set() -> void: var m: ShaderMaterial = lens.material; m.set_shader_parameter("sharp", 0.5 if q.aa == "taa" else 0.15); m.set_shader_parameter("grain", 0.020 * Settings.data.film); m.set_shader_parameter("dark", 0.14 * Settings.data.film); m.set_shader_parameter("fringe", 0.0)
 
 func tick(delta: float, moods: Moods, vp: Viewport) -> void: ## automatic: three slow seconds in a row, one step down
 	if Settings.data.quality != "auto" or compat or OS.get_environment("DEV") != "": return
