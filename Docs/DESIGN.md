@@ -424,3 +424,14 @@ Section 9: "Muscles drive a physical skeleton that balances, stumbles, braces, a
 - "Outside the fort is a village of traders, brewers, smiths, and families." (13.10) "One seamless region ... with the fort, the village, and the nearest Briton home a few minutes apart." (14.2)
 - `native/sim/village.inl`, kind `village:<fort kind>`, from the fort's own seed: up to ten plots along the south road, a brewhouse, shops, a smith, families, a garden nobody works, and on some seeds houses already burnt. It is built with the fort's own house and the fort's own materials, so each kind of fort has its own village.
 - Stands on the region's own ground. There is no slab under it.
+
+## Out of the gate on your own feet (sections 4.1, 6.9, 7.3, 13.10, 14.2, 14.5)
+
+- "There are always reasons to leave the walls, and it's always a risk. It's real, not a mission board." (14.5) "Longer trips skip the empty road unless something happens on it. Everything can be reached and returned from within a day." (14.2) "You're trapped on the wrong side of the wall until morning." (6.9)
+- By day the south gate stands open. The road can be walked all the way (a minute and a half to the village), or F at the gate goes to wherever your work is. The skipped road takes week time at 3 m/s, and everything that happens in those hours happens.
+- **The week knows where you are** (`Week::feet`). Your own work is only done where you stand. Walking out while on watch leaves the post empty and is a crime somebody may report. A raid on the village, or a meeting on the road, finds you if you are there.
+- **The village's people are the week's own**, by name, at the work it gives them. They get bodies only when you are within about 130 m (21.1), standing where their hour has them. People who arrive later come from the road, and people who leave go over the hill.
+- **The bell.** A fight at the fort while you are out stops the week. Run for the gate (F, or walk in) and you are in it. Stay, and after 40 seconds it is over and you hear how it went.
+- **Their camp** cannot be walked up to unseen in the open: smoke at 190 m, whistles at 120 m, taken at 70 m. *Own idea*, standing in until the camp stands on its site and can be crept up on (12.2, 13.8).
+- Work out there (wood, timber, roots, hunting, scouting, fishing, talking, trading) starts with F at its own place. Hands move at it, but no tree falls yet (14.3).
+- Nobody can run for ever: when breath is gone a sprint becomes a walk until about a third is back (8.4 "Exhaustion slows swings, ruins balance"). Before this, breath went far below nothing and the runner fell over and over.

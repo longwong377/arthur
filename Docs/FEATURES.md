@@ -269,7 +269,7 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 | Protected hero and One Life options | Not started | |
 | Captives: rope, carry, march, question, trade, recruit, free; be taken and escape | Partial | Holding others is on the slate only: taken, questioned, put to work, exchanged, recruited, freed, killed, escape. Taken yourself, you walk their camp or fort on foot: watched, put to work, listening, stealing a knife, slipping away or being dragged back. No use as bait, no friend among the guards, and taking others is not by hand |
 | Executions from every side of them | Partial | On the slate, not yet acted out in the yard: ordered, refused or commuted, by a named hand. Kneeling yourself is missing |
-| Civilians: villages, the crowd at the gate, refugees, what they remember | Partial | The village itself stands, from the seed, but has no people in it yet and cannot be reached in a week. On the slate, not yet acted out in the yard: a village that remembers, refugees, raids |
+| Civilians: villages, the crowd at the gate, refugees, what they remember | Partial | The village stands, from the seed, with its own named people at their work. A Roman can walk there in a week and speak to them. On the slate, not yet acted out in the yard: a village that remembers, refugees, raids |
 
 ## The world [14]
 
@@ -279,7 +279,7 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 | Eight forts, eight Briton homes, eight lands | Partial | Three forts and one Briton home |
 | Places that look composed by hand | Partial | One hand-made yard |
 | Hundreds of seeds tested automatically | Partial | On the slate, not yet acted out in the yard: several hundred whole weeks: see `PROGRESS.md` |
-| Seamless region of 3 to 4 km | Partial | One country of 3.6 km from the seed: hills, river, woods, fields, roads, sites for the village, the home, the war camp and a dead fort. It can be walked on. No way out of the gate in a week yet; the home, camp and dead fort are not standing on their sites yet |
+| Seamless region of 3 to 4 km | Partial | One country of 3.6 km from the seed: hills, river, woods, fields, roads, sites for the village, the home, the war camp and a dead fort. It can be walked on. Romans can leave by the south gate in a week and work at the wood, moor, bog and river; Britons cannot leave home yet; the home, camp and dead fort are not standing on their sites yet |
 | Weather that matters: rain, mist, wind, frost, snow | Partial | Rain, mist, frost and wind are seen and heard. They do not change the rules yet, except that wet countries have standing water |
 | Any season; storms, aurora, eclipses | Partial | Four skies |
 | Animals living by their own needs | Not started | |

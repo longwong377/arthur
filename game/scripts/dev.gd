@@ -220,11 +220,42 @@ func run() -> void:
 			"walk": await main.walk_day() # down into the yard with the week's people
 			"taken": main.week.w.order("taken", [main.week.w.info().player, int(v)]) # taken:1  you are their prisoner, and speak their tongue
 			"held": var dy: DayWalk = main.day; print("   -- ms held ", dy.held, " eyes %.2f after %.1f grip %.2f set %s blade %s heard %s " % [dy.eyes, dy.hue, dy.grip, dy.set_, dy.blade, dy.heard], dy.words(), " at ", main.sim.man(main.hero.id).pos if main.hero.id >= 0 else null, " edge ", main.day._edge(main.sim.man(main.hero.id).pos) if main.hero.id >= 0 else 0.0, "; ", main.ui.hint.text)
+			"bell": # hours go by out here until the fort is attacked
+				var bs: Dictionary = main.week.w.read("status", 1); var bp: Variant = main.week.w.read("people", 1, 1); var go_: Array = []; if bp is Dictionary: go_ = bp.ours.filter(func(q: Dictionary) -> bool: return int(q.get("fit", 0)) == 1 and q.fighter and q.state == "awake").map(func(q: Dictionary) -> int: return int(q.id))
+				for op: String in ["burn_store", "climb", "knife", "steal_armour"]: if main.day: print("   -- ms they plan ", op, ": '", main.week.w.order("raid", [int(bs.leader), op, "", go_.slice(0, 4)]), "'")
+				for k in 100:
+					if not main.day or not main.day.bell.is_empty(): break
+					main.day.hour(); await main.get_tree().process_frame
+				print("   -- ms bell: day ", main.day != null, " ", main.day.bell.get("what", "") if main.day else "", " words '", main.day.words() if main.day else "", "' foot ", main.day.foot if main.day else "", " at ", main.week.w.info().day, " ", main.week.w.info().clock)
+			"mine": var l_: Variant = main.week.w.read("log", main.week.side, 0); if l_ is Array: for e_: Dictionary in l_: if str(main.week.w.read("person", main.week.side, int(main.week.w.info().player)).name) in str(e_.get("say", "")): print("   -- ms log ", e_)
+			"how": var h_: Variant = main.week.w.read("person", main.week.side, int(main.week.w.info().player)); print("   -- ms you: ", h_.name, " ", h_.state, " ", h_.place, " | night ", main.night, " day ", main.day != null, " slate ", main.slate != null, " hero ", main.sim.man(main.hero.id).get("name") if main.hero.id >= 0 else "-", " at ", main.sim.man(main.hero.id).get("pos") if main.hero.id >= 0 else "", " tell ", main.tell)
+			"go": # go:houses  walk there the short way, as the F key does
+				main.day._outside(1.0); main.day._travel(v); for k in 20: await main.get_tree().physics_frame
+				print("   -- ms gone to ", v, ": foot ", main.day.foot, " at ", Vector3(main.sim.man(main.hero.id).pos).snapped(Vector3.ONE * 0.1), " words '", main.day.words(), "' bodies ", main.day.man.size(), " of them villagers ", main.day.man.keys().filter(func(q: int) -> bool: return main.day.folk.has(q)).size())
 			"spy": # spy:village,x,y,z,tx,ty,tz  a free camera at a place in the country, measured from its middle
 				var sv := v.split(","); var sg: Dictionary = main.place.country.info.sites[sv[0]]; var so := Vector3(sg.x, main.place.hill(float(sg.x) + 9.0, float(sg.z) + 1.0), sg.z); main.tcam.global_position = so + Vector3(float(sv[1]), float(sv[2]), float(sv[3])); main.tcam.look_at(so + Vector3(float(sv[4]), float(sv[5]), float(sv[6]))); main.tcam.make_current(); main.set_process(false); main.moods.follow(main.tcam.global_position); main.place.country.look_from(main.tcam.global_position, true); main.view.sync(0); main.view.settle()
-			"hamlet": main.place.village(int(main.place.plan.meta.seed), str(main.place.plan.meta.kind)); await get_tree().process_frame
+			"hamlet": print("   -- ms village up: ", main.place.village_up(true)); await get_tree().process_frame
 			"site": # site:village  stand at a place in the country, or site:village,20,-5 beside it
 				var sa := v.split(","); var si: Dictionary = main.place.country.info.sites[sa[0]]; var sp := Vector3(float(si.x) + (float(sa[1]) if sa.size() > 1 else 0.0), 0, float(si.z) + (float(sa[2]) if sa.size() > 2 else 0.0)); sp.y = main.place.hill(sp.x, sp.z) + 0.1; main.sim.put_man(main.hero.id, sp); await get_tree().process_frame; print("   -- ms at ", v, " ", sp)
+			"near": # near:x,z,r  everything that stands or lies there
+				var nf := v.split_floats(","); for o_ in 900:
+					if not main.sim.alive(o_): continue
+					var x_: Vector3 = main.sim.object(o_).centre; if Vector2(x_.x - nf[0], x_.z - nf[1]).length() < nf[2]: print("   -- ms obj ", o_, " ", main.sim.object(o_).name, " ", x_.snapped(Vector3.ONE * 0.01))
+				for z_ in range(-4, 12):
+					var h_z: float = nf[1] + z_ * 0.5; print("   -- ms floor z %.1f: %.2f %.2f %.2f hill %.2f" % [h_z, main.sim.floor_at(Vector3(nf[0] - 0.4, 1.4, h_z)), main.sim.floor_at(Vector3(nf[0], 1.4, h_z)), main.sim.floor_at(Vector3(nf[0] + 0.4, 1.4, h_z)), main.place.hill(nf[0], h_z)])
+			"gates": for k_ in 3: var gg: Dictionary = main.sim.gate(k_); if not gg.is_empty(): print("   -- ms gate ", k_, " ", gg, " plan ", main.place.plan.meta.gates[k_] if k_ < main.place.plan.meta.gates.size() else "")
+			"march": # march or march:sprint  out of the south gate and down the road to the village, on your own feet, by the road's own points
+				var pts: Array = main.place.country.info.roads.south
+				var i_ := 0; var g0: Vector3 = main.day._v("south_out"); var at0 := g0; var in_: Vector3 = main.day._v("south_in"); main.sim.put_man(main.hero.id, in_ + Vector3(0, 0.05, 0)); main.sim.step(360); var goal: Vector3 = main.day.spots.road_in[0]; var way_: Array = [g0]; for q_: Array in pts: var w_ := Vector3(q_[0], 0, q_[-1]); if w_.z < g0.z - 4.0 and w_.z > goal.z + 6.0: way_.append(w_)
+				way_.append(goal); var steps := 0; var stuck := 0.0
+				while i_ < way_.size() and steps < 120 * 140 and main.day and main.day.on:
+					var p_: Vector3 = main.sim.man(main.hero.id).pos; var d_: Vector3 = (way_[i_] - p_) * Vector3(1, 0, 1)
+					if d_.length() < 1.2: i_ += 1; continue
+					var y_ := atan2(d_.x, d_.z); main.sim.intent(main.hero.id, {"move": Vector2(sin(y_), cos(y_)), "yaw": y_, "sprint": v == "sprint", "task": 1}); main.sim.step(1); steps += 1
+					if steps % 120 == 0: await main.get_tree().process_frame
+					if not main.day: break
+					if steps % 600 == 0: print("   -- ms march ", p_.snapped(Vector3.ONE * 0.1), " foot ", main.day.foot, " bodies ", main.day.man.size(), " ground %.2f" % main.place.hill(p_.x, p_.z), " to ", way_[i_], " floor ahead %.2f" % main.sim.floor_at(p_ + d_.normalized() * 0.6 + Vector3.UP), " down ", main.sim.man(main.hero.id).down, " breath %.2f bal %.2f pain %.2f" % [main.sim.man(main.hero.id).breath, main.sim.man(main.hero.id).balance, main.sim.man(main.hero.id).pain])
+				main.sim.intent(main.hero.id, {"move": Vector2.ZERO}); print("   -- ms marched to point ", i_, " of ", way_.size(), " in ", steps / 120.0, " s, foot ", main.day.foot if main.day else "-", " villagers ", main.day.man.keys().filter(func(q: int) -> bool: return main.day.folk.has(q)).size() if main.day else 0)
 			"stride": # stride:yaw,seconds  walk that way
 				var st_ := v.split_floats(","); var a0: Vector3 = main.sim.man(main.hero.id).pos; for q_ in int(st_[1] * 120.0): main.sim.intent(main.hero.id, {"move": Vector2(sin(deg_to_rad(st_[0])), cos(deg_to_rad(st_[0]))), "yaw": deg_to_rad(st_[0]), "sprint": true, "task": 1}); main.sim.step(1)
 				var a1: Vector3 = main.sim.man(main.hero.id).pos; print("   -- ms strode ", a0, " -> ", a1, " ground %.2f, down %s" % [main.place.hill(a1.x, a1.z), main.sim.man(main.hero.id).down])

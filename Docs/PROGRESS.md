@@ -17,8 +17,9 @@
 | **What waits on the wall:** stones to lift and let fall, pots of boiling water to tip, a log on a trip line, a platform archers climb | Each measured alone, in about thirty whole nights, and in pictures. Not felt by a player |
 | **Building by hand and with a crew:** chalk, then timber, joints and loads | 22 checks, and pictures from chalk to barricade |
 | **Rome raids the Britons' camp, by hand, from either side.** Burn, steal, free or kill, through the gate or over the bank | 32 raids without a picture: burn 8 of 8, free 7 of 8, steal 5 of 8, kill about 2 of 8. In the game from both sides, with pictures of the start and the fight. The leader is hard to get at, which may be too hard |
-| **The country can be walked on:** 3.6 km from the seed, with roads, a river that carries you, woods in four finenesses, fields and the great Wall to the horizon | 32 countries, no faults: level sites, fords shallow enough, no land under the river. Walked in the game on two seeds to the village, over the river and to the camp. Pictures by day and in frost. **Not joined to the week yet** |
-| **A village** outside the south gate, from the same seed | 32 villages, every door reachable, no two alike. Pictures of five. Nobody lives in it yet |
+| **The country can be walked on:** 3.6 km from the seed, with roads, a river that carries you, woods in four finenesses, fields and the great Wall to the horizon | 32 countries, no faults: level sites, fords shallow enough, no land under the river. Walked in the game on two seeds to the village, over the river and to the camp. Pictures by day and in frost |
+| **A village** outside the south gate, from the same seed | 32 villages, every door reachable, no two alike. Pictures of five |
+| **Out of the south gate, in a week.** Walk the road to the village and its own named people are at their work and answer you. Go to the woods, moor, bog or river to work. The week knows where you are, and the bell can ring without you | By script without a picture: walked from the gate to the village at four forts with no falls; work and arrivals at wood and river; the bell answered twice and left once; taken prisoner near their camp. Not felt by a player |
 | **The country round about:** grown trees, moor, bog, ridged fields, snow | Pictures of three lands in five kinds of light, simple renderer. The full renderer has not been looked at |
 | **The fort keeps its scars.** Blood, burns, doors, loose things, timber and the unburied dead are there the next morning and after loading | The same walls, dead and things came back in 2 forts, and in the game after a raid; pictures of the wall the morning after. Graves have not been looked at |
 | **Heavy eyes on watch.** Stand still without sleep and you nod off on your feet, and somebody may report it | Timed in a test, two pictures. Not felt by a player |
@@ -41,11 +42,13 @@
 
 - **How many stand in the yard at once depends on the machine:** 22 to 60, or set by hand up to 90. The rest come as those fall. The hundreds and thousands of a great battle are not built. Forty to sixty have not been looked at in a picture.
 - **One kind of Briton home, not eight.** Prisoners in its pit are not people you can lead out yet. The war table cannot be used.
-- **If your work takes you outside the walls, you still stand in the yard** while the week counts you as out.
+- **Raids on the village and meetings on the road are only reckoned,** even with you standing there. Trips with a party are still a dark screen. Briton players cannot walk out of their home yet.
+- **Work outside is not physical yet:** no tree falls. The village has no interior life: nobody trades with you by hand.
+- Two seconds after you answer the bell you stand at your post on the wall, not at the gate you ran in by.
 - **The week's own building does not show in the yard** (second wall, stakes, traps), and people killed in fights that were only reckoned leave no bodies there.
 - **Only fights at the fort and in the Briton camp can be fought by hand.** Meetings in the open and trips are reckoned. Raids on the Briton camp can now be fought.
 - **The quick reckoning was checked against 16 real fights** (before the ditch was real). Shares of dead are close. It expected about 3 forts to fall and 5 did, so it is a little kind to the garrison.
-- Five kinds of fort, seven kinds of Briton home, the village and the valley cannot be visited yet.
+- Five kinds of fort, seven kinds of Briton home, the camp, home and dead fort do not stand on their sites in the valley yet.
 - After the eighth day: no free building between two weeks. Your old self fights by your habits in tests, but has not been met in a played week. Co-op is not built.
 - **The time-lapse** shows still pictures, takes 11 to 25 seconds a morning to prepare here, and cannot show stones lost in a fight that was only reckoned. Keys and controller untested on it.
 - **As a prisoner** you cannot befriend a guard, are not questioned, and your people cannot carry you out by hand.
@@ -64,6 +67,9 @@
 
 ### Found and fixed on 2026-12-26
 
+- The south gate could not be walked through by day: its leaves open inwards and whoever pressed on them held them shut. They stand open by day now.
+- Holding sprint took breath far below zero, and the runner fell over and over.
+- The week put you back at your post before every fight, wherever you stood, and never stopped for a fort fight you were not in.
 - By day the bot went on steering the player's own body, so nobody could walk by hand. No test had done it by hand before.
 - The black outlines were read from the seam between two pixels, which drew false black lines across flat ground.
 

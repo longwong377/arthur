@@ -77,7 +77,7 @@ struct Bot {
   int style = 0, brain = 0, plan = 0, play = 0; float next = 0, go = 0, felt = -9, stepT = 0, thinkT = 0, rushT = 2, playT = 0, noiseT = 1, handT = 0, quiet = 0; bool read = false, back = false, masks = false; V2 slip, held; Stroke st; bool cuesHidden = false; int with = -1, was = -1, over = -1, height = 0; float overT = -9, shownT = -9, boundT = -9; float withT = -9; Vec3 boardWas{0, 0, 0}; // brain 1: the old one, in tests only
 };
 
-struct Fighter {
+struct Fighter { bool winded = false;
   std::vector<Way> ways, noted; /* what he does, and what has been seen of him */ std::vector<Habit> habits; int id = 0, side = 0; std::string name; Obj *body = nullptr, *weapon = nullptr, *shield = nullptr; Ref<JPH::Constraint> gripR, gripL, pullR, pullL; Body *ghostR = nullptr, *ghostL = nullptr; Intent in; Bot bot; Swing sw;
   float yaw = 0, stand = .93f, mass = 78; V2 p{.15f, .8f}, pv; V2 gp; float ext = .3f, bladeRoll = 0;
   float breath = 1, blood = 1, pain = 0, balance = 1, muscle = 1, support = 1, stunned = 0; float func[16], boneOk[16];

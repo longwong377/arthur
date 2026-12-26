@@ -54,6 +54,16 @@ var slain := {}
 var heard: Array = [] ## what you have overheard: worth something if you get home with it
 var heard_at := -1
 var after_t := 0.0
+var folk := {} ## the villagers: person -> what the week says of them (13.10)
+var foot := "" ## the place in the country you are standing at, by the week's own name
+var out_t := 0.0
+var seen_at := Vector3(1e9, 0, 0)
+var bell := {} ## a fight at the fort, and you are not in it (6.9)
+var bell_t := 0.0
+var wary := 0 ## how near their camp you have been
+const WILDS := ["wood", "moor", "bog", "river", "old_fort", "road"]
+const NEAR := 130.0 ## people further off than this are not walking about for nobody to see (21.1)
+const HANDS := {"wood": ["wood", "timber", "forage"], "moor": ["hunt", "scout"], "river": ["fish"], "bog": ["forage"], "houses": ["talk", "trade"], "brewhouse": ["talk", "trade"]} ## what there is to do out there (14.5)
 const MANY := 27 ## how many stand in the flesh at once in a camp of a hundred and sixty (21.1)
 
 func _init(m: Node, w: WeekRun) -> void:
@@ -74,12 +84,43 @@ func _ground() -> void: ## every place the week knows, on this ground. What this
 	var yard: Vector3 = _v("y0"); var hq: Vector3 = _v("hq_c"); var front: Vector3 = _v("c1"); var beds: Vector3 = _v("barrack_c"); var second: Variant = _v("empty_c") if _v("empty_c") else _v("store_c"); var other: Vector3 = second if second else beds; var g := func(n: String) -> Vector3: return _v(n)
 	spots = {"yard": [yard, 3.2, yard], "gate_n": [g.call("gate_in"), 2.6, _v("gate_out")], "gate_s": [g.call("south_in"), 1.8, _v("south_out")], "hq": [_v("hq_i0"), 1.6, hq], "barrack_a": [beds, 2.6, null], "barrack_b": [other, 2.6, null],
 		"cookhouse": [f.call(2), 1.7, f.call(2)], "workshop": [f.call(0), 1.9, f.call(0)], "well": [f.call(1), 1.9, null], "bath": [f.call(1), 1.8, f.call(1)], "granary": [_near(yard, front), 2.4, other], "stable": [_v("south_in"), 2.4, null], "hospital": [other, 2.4, null], "latrine": [_v("sr0"), 2.0, null], "shrine": [front, 1.8, hq], "lockup": [_v("sl0"), 1.8, _v("sl0")]}
+	_country(true)
 	for w: Array in [["wall_n", ["w3", "w1", "w5", "w2", "w4", "bw", "be"]], ["wall_e", ["er", "er0", "er1"]], ["wall_w", ["wr", "wr0", "wr1"]], ["wall_s", ["s1", "s2"]]]: spots[w[0]] = w[1].map(_v).filter(func(x: Variant) -> bool: return x != null)
+
+func _country(inside_ := false) -> void: ## the places outside, on the same ground (14.2)
+	if inside_ and not main.place.hamlet.is_empty():
+		var h: Dictionary = main.place.hamlet; for k: String in h.plan.meta.spots: var s: Array = h.plan.meta.spots[k]; if k != "well": spots[k] = [h.at + Vector3(s[0][0], 0, s[0][2]), float(s[1]), h.at + Vector3(s[2][0], 0, s[2][2]) if s[2] != null else null]
+		spots.houses = [h.at + Vector3(2.4, 0, 0), 2.6, null]
+	var S: Dictionary = main.place.country.info.sites
+	for k: String in ["wood", "moor", "bog", "river", "old_fort"]:
+		if not S.has(k): continue
+		var p := Vector3(S[k].x, 0, S[k].z); if k == "river": p.z -= main.sim.region_river(p.x, p.z).y + 3.0
+		p.y = main.place.hill(p.x, p.z); spots[k] = [p, 5.0, null]
+
+func _house(id: int) -> String:
+	var n: Dictionary = main.place.hamlet.plan.meta.nav.nodes; var c := 0
+	while n.has("v%d_f" % c): c += 1
+	return "v%d_" % (id % maxi(1, c))
+func _in_village(n: String) -> Vector3: var q: Array = main.place.hamlet.plan.meta.nav.nodes[n]; return main.place.hamlet.at + Vector3(q[0], q[1], q[2])
+func _villager(p: Dictionary) -> Dictionary: ## where somebody of the village is, this hour
+	var id := int(p.id); var h := _house(int(p.band) if int(p.get("band", -1)) >= 0 else id); var job: String = p.job
+	if p.state == "asleep" or job in ["sleep", "sick"]:
+		var b: Array = main.place.hamlet.plan.meta.beds; var c := _in_village(h + "b"); var n := 0; for o: int in was: if o != id and was[o].get("cot", -1) >= 0: n |= 1 << int(was[o].cot)
+		var best := -1; for i in b.size(): if not n & (1 << i) and (best < 0 or Vector2(b[i][0], b[i][1]).distance_to(Vector2(c.x - main.place.hamlet.at.x, c.z - main.place.hamlet.at.z)) < Vector2(b[best][0], b[best][1]).distance_to(Vector2(c.x - main.place.hamlet.at.x, c.z - main.place.hamlet.at.z))): best = i
+		if best >= 0: return {"at": main.place.hamlet.at + Vector3(b[best][0], b[best][2] + 0.05, b[best][1]), "lie": 1, "task": EASE, "cot": best}
+		return {"at": c, "room": 0.8, "lie": 1, "task": EASE}
+	var d: Array = DO.get(job, [TALK, 0.0, "", false]); var e := {"at": _in_village(h + "f"), "room": 1.0, "task": d[0], "low": d[1], "tool": d[2]}
+	if p.placeId == "brewhouse" and spots.has("brewhouse"): e.at = spots.brewhouse[0]; e.room = 1.6
+	elif job == "craft": e.at = _in_village(h + ("o0" if id % 3 else "o1")); e.room = 1.6; e.task = [MEND, HAMMER, DIG, MEND, CARRY][id % 5]; e.tool = ["", "hammer", "", "knife", ""][id % 5]; e.low = [0.9, 0.2, 0.2, 0.9, 0.0][id % 5]
+	elif job in ["rest", "idle"]: e.at = [spots.houses[0], _in_village(h + "o0"), spots.get("street", spots.houses)[0]][id % 3]; e.room = 2.4; e.task = [TALK, FOLD, WARM][id % 3]
+	elif job == "guard": e.at = spots.get("road_in", spots.houses)[0]; e.room = 2.0
+	return e
 
 func _near(a: Vector3, b: Vector3) -> Vector3: return a.lerp(b, 0.5)
 
 func _errand(p: Dictionary) -> Dictionary: ## what the week says this person is doing, as something a body can go and do
 	var st: String = p.state; var job: String = p.job; var pl: String = p.placeId
+	if folk.has(int(p.id)): return {"out": 1} if st in ["dead", "gone", "out", "hiding"] else _villager(p)
 	if st in ["dead", "gone", "out", "hiding"] or (st == "held" and not (held and spots.has(pl))) or not spots.has(pl): return {"out": 1}
 	if st == "held": var s_: Array = spots[pl]; return {"at": s_[0], "room": s_[1] + 0.6, "task": FOLD, "low": 0.0 if int(p.id) % 2 else 0.9}
 	var lie := st == "asleep" or job == "sleep" or job == "sick"
@@ -123,18 +164,26 @@ func start() -> bool: ## the place as it is this hour, with everyone at their wo
 		if held and k == week.side: m.bare = 1 # they have been through your clothes
 		their[int(m.id)] = k; roll[int(m.id)] = gl[k].size(); gl[k].append(m)
 	if gl[week.side].is_empty() or int(gl[week.side][0].id) != me: return false
+	if not held and not home and not main.place.hamlet.is_empty(): # and the people at the end of the road
+		var vb: Variant = week.w.read("village_bodies", 0); var vl: Array = vb.men if vb is Dictionary else []
+		for m: Dictionary in vl:
+			m = m.duplicate(); var n: String = m.name; while week.here.has(n): n += " the younger"
+			m.name = n; week.here[n] = int(m.id); if week.looks.has(str(int(m.id))): m.who = week.looks[str(int(m.id))]
+			their[int(m.id)] = week.side; roll[int(m.id)] = gl[0].size(); gl[0].append(m)
 	var people := {"roster": Assets.text("data/fighters.json"), "names": Assets.text("data/names.json"), "styles": Assets.text("data/styles.json"), "model": func(n: String) -> int: return Assets.model(sim, main.place.models, n), "guests": JSON.stringify({"roman": gl[0], "briton": gl[1]})}
 	var mood: Dictionary = main.moods.now
-	sim.night_start(main.place.text, Assets.text("data/siege.json"), main.place.ground, main.rng.randi() & 0x7fffffff, {"side": week.side, "day": 1, "romans": gl[0].size(), "britons": gl[1].size(), "moon": 0.9, "wet": mood.wet}, people, {"lantern": Assets.model(sim, main.place.models, "lantern"), "wall_stone": Assets.model(sim, main.place.models, "wall_stone")})
+	sim.night_start(main.place.text, Assets.text("data/siege.json"), main.place.ground, main.rng.randi() & 0x7fffffff, {"side": week.side, "day": 1, "exit": 1 if not home and main.place.plan.meta.get("gates", []).size() > 1 else 0, "romans": gl[0].size(), "britons": gl[1].size(), "moon": 0.9, "wet": mood.wet}, people, {"lantern": Assets.model(sim, main.place.models, "lantern"), "wall_stone": Assets.model(sim, main.place.models, "wall_stone")})
 	sim.works_start(Assets.text("data/works.json"), week.scars.is_empty()); week.lay(sim, main.place); week.who_now = who; main.place.potted(sim.night_state().pots)
-	on = true; lids = 0; nodding = 0; week.w.order("onFoot", [1]); left = HOUR; told = -1; quick = 0; asleep = false; _look_round(true); week.remember(sim); _news()
+	if not home and not main.place.hamlet.is_empty(): sim.night_wider(main.place.hamlet.text, main.place.hamlet.at)
+	foot = ""; seen_at = Vector3(1e9, 0, 0); wary = 0; on = true; lids = 0; nodding = 0; week.w.order("onFoot", [1]); left = HOUR; told = -1; quick = 0; asleep = false; _look_round(true); week.remember(sim); _news()
 	return man.has(me)
 
 func me() -> int: return int(week.w.info().player)
 
 func _read() -> bool:
 	var pe: Variant = week.w.read("people", week.side, 1); if not pe is Dictionary: return false
-	known.clear(); for p: Dictionary in pe.ours: known[int(p.id)] = p
+	known.clear(); folk.clear(); for p: Dictionary in pe.ours: known[int(p.id)] = p
+	if not held and not home: var vi: Variant = week.w.read("villagers", 0); if vi is Array: for p: Dictionary in vi: folk[int(p.id)] = 1; known[int(p.id)] = p
 	if held: # this is their ground. You are on it, and so are the others they have taken
 		var th: Variant = week.w.read("people", 1 - week.side, 1); if not th is Dictionary: return false
 		var mine: Dictionary = known.get(me(), {}); known.clear(); for p: Dictionary in th.ours + th.held: known[int(p.id)] = p
@@ -142,24 +191,36 @@ func _read() -> bool:
 	return true
 
 func _look_round(first := false) -> void: ## everyone goes where the week has them
-	if not _read(): return
+	if _read(): _placing(first)
+func _far(q: Vector3, r: float) -> bool: return Vector2(q.x - seen_at.x, q.z - seen_at.z).length() > r
+func _placing(first := false) -> void:
 	var mine := me(); var order_ := known.keys(); order_.sort_custom(func(a: int, b: int) -> bool: return a == mine or (b != mine and a < b))
 	if home: order_ = _present(order_)
 	for id: int in order_:
 		if not roll.has(id): continue
 		var p: Dictionary = known[id]; var e := _errand(p); var key := "%s %s %s" % [p.placeId, p.job, e.has("out")]
+		if man.has(id) and id != mine and not home and not held and seen_at.x < 1e8 and _far(sim.man(man[id]).pos, NEAR + 40.0): sim.day_drop(man[id]); who.erase(man[id]); man.erase(id); was.erase(id)
 		if man.has(id) and was.has(id) and was[id].key == key: continue
+		if not man.has(id) and id != mine and not home and not held and not e.has("out") and (_far(e.at, NEAR) if seen_at.x < 1e8 else e.at.length() > NEAR): was[id] = {"key": "far"}; continue # there, but nobody is near enough to see
+		var there_: bool = first or folk.has(id) and was.get(id, {}).get("key", "") == "far"
 		if e.has("out") and not man.has(id) and id != mine: was[id] = {"key": key}; continue
 		if id == mine:
 			_abroad(p.state in ["out", "hiding"], p)
 			if man.has(id): was[id] = {"key": key}; continue
-			if e.has("out"): e = {"at": spots.yard[0], "room": 2.0, "task": EASE}
+			if e.has("out") or not foot in ["", "yard"]: e = {"at": spots.yard[0], "room": 2.0, "task": EASE}
 			if e.erase("lie"): e.at = _beside(e.at); e.erase("bed") # you are up: on the floor beside it, not standing on the blankets
-		was[id] = {"key": key, "bed": e.get("bed", -1)}
+		var out_here := id != mine and man.has(id) and foot not in ["", "yard"] and not folk.has(id) and _far(Vector3.ZERO, 60.0) and Vector2(sim.man(man[id]).pos.x, sim.man(man[id]).pos.z).length() > 60.0
+		if out_here and not e.has("out") and _far(e.at, NEAR) or out_here and e.has("out"): var g_: Vector3 = sim.man(man[id]).pos; var to_: Vector3 = Vector3.ZERO if e.has("out") else e.at; e = {"at": g_ + (to_ - g_).slide(Vector3.UP).normalized() * 60.0, "wild": 1, "task": EASE, "leave": 1}; e.at.y = main.place.hill(e.at.x, e.at.z) # off over the hill
+		elif p.placeId in WILDS and not e.has("out"):
+			if man.has(id) and not out_here and id != mine: e = {"out": 1}
+			else: e.wild = 1
+		was[id] = {"key": key, "leave": e.get("leave", 0), "bed": e.get("bed", -1), "cot": e.get("cot", -1)}
 		if man.has(id): sim.day_send(man[id], e)
 		else:
-			var b := sim.day_fetch(their.get(id, week.side), roll[id], e, first); if b < 0: continue
+			var b := sim.day_fetch(their.get(id, week.side), roll[id], e, there_); if b < 0: continue
 			man[id] = b; who[b] = id
+			if not there_ and id != mine and e.get("lie", 0) == 0 and e.at.z < float(main.place.land.z0) - 20.0 or p.placeId in WILDS and not there_ and id != mine: # somebody coming out to join you comes from somewhere
+				var from: Vector3 = spots.road_in[0] if p.placeId in ["houses", "brewhouse"] and spots.has("road_in") else e.at + (-e.at).normalized() * 38.0; from.y = maxf(main.place.hill(from.x, from.z), sim.floor_at(Vector3(from.x, main.place.hill(from.x, from.z) + 1.5, from.z))) + 0.05; sim.put_man(b, from)
 		_hold(id, p, e)
 
 func _present(l: Array) -> Array: ## who is about, when there are more than can stand here in the flesh: you, your own, the leaders, then somebody at every kind of work
@@ -203,14 +264,16 @@ func _gate() -> Vector3: var g: Variant = _v("gate_in"); return g if g else spot
 func _abroad(out: bool, p: Dictionary) -> void:
 	if out:
 		var with := PackedStringArray(); if int(p.get("party", -1)) >= 0: for id: int in known: if id != int(p.id) and int(known[id].get("party", -1)) == int(p.party) and known[id].state == "out": with.append(known[id].name)
-		if not away: tale = ""; quick = 0; asleep = false; main.hero.active = false; main.hero.hush(); main.sim.day_send(man[me()], {"at": _gate(), "room": 0.6, "task": EASE}) if man.has(me()) else null
+		if not away:
+			tale = ""; quick = 0; asleep = false; main.hero.active = false; main.hero.hush(); foot = ""; bell = {}
+			if man.has(me()): sim.day_send(man[me()], {"at": _gate(), "room": 0.6, "task": EASE})
 		away = true; var many := with.size(); var w := "" if many == 0 else " with " + with[0] if many == 1 else " with " + ", ".join(with.slice(0, mini(many, 5) - 1)) + " and " + (with[many - 1] if many <= 5 else "%d others" % (many - 4))
 		main.ui.gone("%s\n\n%s\n%02d:00, day %d" % ["Hiding in the woods, and the fort is theirs" if p.state == "hiding" else "Beyond the walls, " + str(p.jobSay) + w + ". " + str(p.place).left(1).to_upper() + str(p.place).substr(1) + ".", tale, int(week.w.info().clock), int(week.w.info().day)])
 	elif away:
 		away = false; main.ui.gone(""); if man.has(me()): var g := _gate(); sim.put_man(man[me()], Vector3(g.x, sim.floor_at(g + Vector3.UP * 0.5), g.z)); main.hero.active = on
 		main.ui.say("Back through the gate, on your own feet." if p.state in ["awake", "asleep"] else "", 4.0)
 
-func stop() -> void: on = false; away = false; main.ui.gone(""); quick = 0; asleep = false; lids = 0; nodding = 0; main.ui.dark.modulate.a = 0.0; main.ui.eyes(0.0); week.w.order("onFoot", [0])
+func stop() -> void: week.w.order("feet", [me()]); on = false; away = false; main.ui.gone(""); quick = 0; asleep = false; lids = 0; nodding = 0; main.ui.dark.modulate.a = 0.0; main.ui.eyes(0.0); week.w.order("onFoot", [0])
 
 func _heavy(d: float) -> void: ## standing guard in the dark without sleep. Walking, turning and talk hold it off; standing still lets it in
 	var p: Dictionary = known.get(me(), {}); var n := clampf((0.45 - float(p.get("rest", 1.0))) / 0.35, 0, 1) if p.get("job", "") == "guard" and week.w.info().dark else 0.0
@@ -234,8 +297,15 @@ func tick(d: float) -> void:
 	if away: main.hero.active = false; main.ui.dark.modulate.a = minf(1.0, main.ui.dark.modulate.a + d * 1.4); left -= d * 13.0
 	else: _heavy(d)
 	if nodding > 0 and Vector2(main.hero.last.get("move", Vector2.ZERO)).length() > 0.2: _start_up("You jerk awake on your feet. How long was that?")
-	for id: int in man.keys(): if sim.day_of(man[id]).get("gone", false): who.erase(man[id]); man.erase(id)
+	for id: int in man.keys():
+		var o: Dictionary = sim.day_of(man[id]); if o.get("there", false) and was.get(id, {}).get("leave", 0): sim.day_drop(man[id]); o.gone = true
+		if o.get("gone", false): who.erase(man[id]); man.erase(id)
 	if held and not away: _watched(d); if not on: return
+	if not held and not away and not home: _outside(d); if not on: return
+	if not bell.is_empty(): # the week stands still until it is known whether you come
+		bell_t -= d; if foot == "yard": _run_back()
+		elif bell_t <= 0: _missed()
+		return
 	left -= d * (18.0 if asleep else 14.0 if quick > 0 else 1.0)
 	if quick > 0 and Vector2(main.hero.last.get("move", Vector2.ZERO)).length() > 0.2: quick = 0; main.ui.say("You shake yourself awake.", 2.0)
 	if asleep and nodding <= 0: main.ui.dark.modulate.a = minf(1.0, main.ui.dark.modulate.a + d * 1.6)
@@ -254,8 +324,18 @@ func hour() -> void: ## one hour of the week
 	main.set_day()
 
 func _alarm() -> void: ## a fight. Here, it is yours; far off, you hear how it went
-	var f: Dictionary = week.w.due(); if week.in_flesh(f) and (not held or week.at_home(f) == home): stop(); fight.emit(f); return
+	if OS.has_environment("DBG"): var q: Dictionary = week.w.due(); print("   -- ms ALARM ", q.what, " met ", q.get("met"), " att ", q.attacker, " flesh ", week.in_flesh(q), " me in it ", q.men.filter(func(m: Dictionary) -> bool: return int(m.id) == me()).size(), " foot ", foot, " zones ", q.zones.map(func(z: Dictionary) -> String: return z.say).slice(0, 3), " hour ", week.w.info().hour)
+	var f: Dictionary = week.w.due(); if week.in_flesh(f) and (not held or week.at_home(f) == home): _called(f); return
 	week.w.settle_fast(); _look_round(); _news(); main.set_day(); if _done_for(): stop(); slate.emit()
+
+func _called(f: Dictionary) -> void: ## it is at the fort. Are you?
+	if home or held or away or foot in ["", "yard"] or f.men.any(func(m: Dictionary) -> bool: return int(m.id) == me()): bell = {}; stop(); fight.emit(f); return
+	bell = f; bell_t = 40.0; quick = 0; if asleep: wake("The bell.")
+	main.sfx.ui("horn_roman", -20); main.ui.say("The bell. Thin with distance, and not stopping. They are at the walls, and you are out here.", 7.0)
+func _run_back() -> void: ## and in at the gate behind the last of them
+	bell = {}; week.w.order("join", [me()]); var f: Dictionary = week.w.due(); stop(); fight.emit(f)
+func _missed() -> void: ## you stayed where you were. It went as it went
+	bell = {}; week.w.settle_fast(); _look_round(); _news(); main.ui.say("The bell has stopped.", 5.0); main.set_day(); if _done_for(): stop(); slate.emit()
 
 func _done_for() -> bool: var p: Dictionary = known.get(me(), {}); return p.is_empty() or p.get("state", "") in ["dead", "gone"] or (p.get("state", "") == "held") != held
 
@@ -289,8 +369,11 @@ func _nearest(r: float, ahead := false) -> int:
 func words() -> String: ## what F would do now
 	if not on or asleep or away: return ""
 	if held: return _held_words()
+	if not bell.is_empty(): return "F   run for the gate"
 	var b := _nearest(2.3, true); if b >= 0: return "F   speak to %s, %s" % [sim.man(b).name, _doing(known.get(who[b], {}))]
 	var w := _work(); if w != "": return "F   lend a hand: " + w
+	var o := _chance(); if o != "": return "F   " + str(CHANCE.get(o, o))
+	var j := _journey(); if not j.is_empty(): return "F   " + str(j[1])
 	if _by_bed(): return "F   sleep"
 	var u: String = sim.night_state().get("use", ""); return "" if u == "" else "F   " + u
 
@@ -314,12 +397,61 @@ func asked(what: String) -> void:
 		if what == "use": _held_use()
 		return
 	if what != "use": sim.night_order(main.hero.id, int(what)); return
+	if not bell.is_empty(): main.ui.dark.modulate.a = 1.0; _run_back(); return
 	var b := _nearest(2.3, true); if b >= 0: speak(b); return
 	var w := _work()
 	if w != "":
 		for id: int in known: if known[id].jobSay == w: var bad: String = week.w.order("chooseJob", [me(), known[id].job]); main.ui.say(bad if bad != "" else "You will be %s." % w, 3.5); known[me()].job = known[id].job; return
+	var o := _chance(); if o != "": var no: String = week.w.order("chooseJob", [me(), o]); main.ui.say(no if no != "" else "You set to work.", 3.5); known[me()].job = o if no == "" else known[me()].job; return
+	var j := _journey(); if not j.is_empty(): _travel(j[0]); return
 	if _by_bed(): asleep = true; main.ui.say("You sleep.", 2.0); return
 	sim.night_use(main.hero.id)
+
+# ---------------------------------------------------------------- outside (14.2, 14.5)
+const CHANCE := {"wood": "cut firewood here", "timber": "fell timber here", "forage": "look for roots and herbs", "hunt": "hunt here", "scout": "lie up here and watch their side", "fish": "fish here", "talk": "talk to the village for the fort", "trade": "trade for the fort"}
+const WHERE := {"wood": "the woods", "moor": "the open ground", "bog": "the bog", "river": "the river", "houses": "the village", "old_fort": "the dead fort"}
+func _where() -> String: ## what the week calls the ground under your feet
+	var p: Vector3 = sim.man(main.hero.id).pos; var L: Dictionary = main.place.land; if maxf(absf(p.x) - L.x, maxf(p.z - L.z1, L.z0 - p.z)) < 6.0: return "yard"
+	var S: Dictionary = main.place.country.info.sites; if S.has("village") and maxf(absf(p.x - S.village.x) - S.village.rx, absf(p.z - S.village.z) - S.village.rz) < 4.0: return "brewhouse" if spots.has("brewhouse") and p.distance_to(spots.brewhouse[0]) < 5.0 else "houses"
+	if S.has("old_fort") and Vector2(p.x - S.old_fort.x, p.z - S.old_fort.z).length() < 34.0: return "old_fort"
+	var r: Vector2 = sim.region_river(p.x, p.z); if r.x < r.y + 9.0: return "river"
+	for k: String in ["wood", "bog", "moor"]: if S.has(k) and Vector2(p.x - S[k].x, p.z - S[k].z).length() < float(S[k].rx): return k
+	return "road"
+func _chance() -> String: ## work there is out here that you are not doing already. What you have been told to do comes first
+	var l: Array = HANDS.get(foot, []); if l.is_empty() or known.get(me(), {}).get("job", "") in l: return ""
+	return l[int(week.w.info().day) % l.size()]
+func _journey() -> Array: ## the long empty road, walked in a moment (14.2): out to the work you have been given, or home again
+	if held or home: return []
+	var p: Vector3 = sim.man(main.hero.id).pos; if foot == "yard":
+		var g: Variant = _v("south_out"); if g == null or p.distance_to(g) > 5.0: return []
+		var job: String = known.get(me(), {}).get("job", ""); for k: String in HANDS: if job in HANDS[k] and spots.has(k): return [k, "walk out to " + str(WHERE.get(k, k))]
+		return ["houses", "walk down to the village"] if spots.has("houses") else []
+	if foot in ["houses", "brewhouse"] and spots.has("road_in") and p.distance_to(spots.road_in[0]) < 5.0 or foot in ["wood", "moor", "bog", "river", "old_fort"] and known.get(me(), {}).get("job", "") in HANDS.get(foot, []): return ["yard", "walk back to the fort"]
+	return []
+func _travel(to: String) -> void: ## the way is as long as it is, and the clock knows it
+	var p: Vector3 = sim.man(main.hero.id).pos; var g: Vector3 = _v("south_out"); var q: Vector3 = g if to == "yard" else spots.get("road_in" if to == "houses" else to, spots[to])[0]; if to in WILDS: q += (-q * Vector3(1, 0, 1)).normalized() * 6.5
+	q.y = maxf(main.place.hill(q.x, q.z), sim.floor_at(Vector3(q.x, main.place.hill(q.x, q.z) + 1.5, q.z)))
+	main.ui.dark.modulate.a = 1.0; week.w.order("feet", [me(), "road"]); left -= Vector2(p.x - q.x, p.z - q.z).length() / 3.0 # at the pace of somebody with a reason to hurry
+	while left <= 0: # and the hours go by on the road, with all that happens in them
+		left += HOUR; hour(); if not on or away: return
+		if not bell.is_empty(): break
+	if not bell.is_empty() and to == "yard": _run_back(); return
+	if to == "houses": main.place.village_up(true)
+	main.place.country.look_from(q, true); sim.put_man(main.hero.id, q + Vector3(0, 0.05, 0)); seen_at = q; foot = ""; out_t = 0; _outside(1.0); _placing(true); main.view.sync(0); main.view.settle()
+	if main.log_: main.log_.append("%6.2f  you walk to %s" % [main.clock, to])
+func _outside(d: float) -> void: ## several times a second: where are you, who is near, and who has seen you
+	out_t -= d; if out_t > 0: return
+	out_t = 0.4; var p: Vector3 = sim.man(main.hero.id).pos; if p.distance_to(seen_at) > 12.0: var was_far := seen_at.x < 1e8; seen_at = p; if was_far: _placing(true)
+	var f := _where(); if f != foot:
+		if foot == "yard": main.ui.say("Outside the walls." if not _dark() else "Outside the walls, in the dark.", 3.0)
+		elif foot != "" and f == "yard": main.ui.say("Under the walls again.", 3.0)
+		foot = f; week.w.order("feet", [me(), f])
+	var S: Dictionary = main.place.country.info.sites; if not S.has("camp") or week.side == 1: return
+	var c := Vector2(p.x - S.camp.x, p.z - S.camp.z).length(); if S.has("home"): c = minf(c, Vector2(p.x - S.home.x, p.z - S.home.z).length() - 10.0)
+	if c > 190.0: wary = 0; return
+	if wary == 0: wary = 1; main.ui.say("Smoke ahead, and a great deal of it. Theirs.", 4.5)
+	if c < 120.0 and wary == 1: wary = 2; main.ui.say("Somebody whistles, off to your left. It is answered from your right.", 4.5)
+	if c < 70.0: main.ui.dark.modulate.a = 1.0; week.w.order("taken", [me()]); main.tell = "They were lying in the heather, and you had walked past the first of them."; _leave_pit()
 
 func settle() -> void: quick = 0.0 if quick > 0 else 1.0; main.ui.say("You settle in and let the time go by." if quick > 0 else "You look up.", 3.0)
 

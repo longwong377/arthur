@@ -32,25 +32,28 @@ func build(w: LampWorld, seed_: int, kind: String, low_: bool, round_ := {}) -> 
 	if plan.meta.has("lamp"):
 		var l: Array = plan.meta.lamp; lamp = _fire(Vector3(l[0], l[1] + 0.86, l[2]), 0.34); lamp.light.omni_range = 18.0
 		for i in 26: var f := _fire(Vector3(0, -50, 0), 1.9, i < 5); _show(f, false); spare.append(f)
-	mats.grass = _mat("grass"); mats.tree = _mat("tree"); _land(); country = Country.new(); add_child(country); country.start(self, mats.land, _blade()); _scrub(); _grass()
+	mats.grass = _mat("grass"); mats.tree = _mat("tree"); _land(); country = Country.new(); add_child(country); country.start(self, mats.land, _blade()); if not home: _village(fs, fk)
+	_scrub(); _grass()
 	if land.has("curtain"): _curtain()
 	_river()
 	probe.position = Vector3(0, 2.4, -0.5); probe.size = Vector3(25.0, 11.0, 24.0); probe.origin_offset = Vector3(0, -0.4, 0); probe.box_projection = true; probe.ambient_mode = ReflectionProbe.AMBIENT_ENVIRONMENT; probe.max_distance = 220.0; probe.blend_distance = 1.5; probe.update_mode = ReflectionProbe.UPDATE_ONCE; probe.cull_mask = 1; add_child(probe)
 
-func village(fs: int, fk: String) -> void: ## 13.10, 14.2: the houses at the end of the south road, from the same seed as the fort
-	if not country.info.sites.has("village") or not hamlet.is_empty(): return
-	var s: Dictionary = country.info.sites.village
-	var t0 := Time.get_ticks_msec(); var words := sim.make_site(fs, "village:" + fk); var at := Vector3(s.x, 0, s.z); at.y = hill(at.x + 9.0, at.z + 1.0) - 0.02
-	hamlet = {"plan": JSON.parse_string(words), "at": at, "id": sim.build_place(words, at)}
-	for p: Array in hamlet.plan.meta.props: sim.spawn_prop(Assets.model(sim, models, p[0]), at + Vector3(p[1], 0.05, p[2]), p[3], false)
+func _village(fs: int, fk: String) -> void: ## 13.10, 14.2: the houses at the end of the south road, from the same seed as the fort. They are put together beside everything else, so nobody waits for them
+	if not country.info.sites.has("village"): return
+	var s: Dictionary = country.info.sites.village; var words := sim.make_site(fs, "village:" + fk); var at := Vector3(s.x, 0, s.z); at.y = hill(at.x + 9.0, at.z + 1.0) - 0.02
+	hamlet = {"plan": JSON.parse_string(words), "text": words, "at": at, "id": -1}; sim.place_start(words)
 	for p: Array in hamlet.plan.meta.fires: _fire(at + Vector3(p[1], p[3], p[2]), 0.6)
-	if OS.get_environment("DEV") != "": print("   -- ms village raised in %d ms at %s" % [Time.get_ticks_msec() - t0, at])
+func village_up(wait := false) -> bool: ## is it standing? wait: it has to be, now
+	if hamlet.is_empty(): return false
+	if hamlet.id < 0 and (wait or sim.place_ready()): hamlet.id = sim.place_put(hamlet.at); _goods()
+	return hamlet.id >= 0
+func _goods() -> void: for p: Array in hamlet.plan.meta.props: sim.spawn_prop(Assets.model(sim, models, p[0]), hamlet.at + Vector3(p[1], 0.05, p[2]), p[3], false)
 
 func anew() -> void: ## the made ground once more, as it came from the seed. The country round it stays where it is
-	sim.reset(); models.clear(); potted([]); ground = sim.build_place(text, Vector3.ZERO); sim.ground(60)
+	sim.reset(); models.clear(); potted([]); ground = sim.build_place(text, Vector3.ZERO); sim.ground(60); if not hamlet.is_empty(): hamlet.id = -1; sim.place_start(hamlet.text)
 
 func dress(bare := false) -> void: ## clear the yard and set everything loose back in its place. bare: what is loose here is somewhere else by now
-	sim.clear_all()
+	sim.clear_all(); if not hamlet.is_empty() and hamlet.id >= 0: _goods()
 	if bare: return
 	for p: Array in plan.meta.props: sim.spawn_prop(Assets.model(sim, models, p[0]), Vector3(p[1], 0.05, p[2]), p[3] if p.size() > 3 else 0.0, false)
 	for p: Array in plan.meta.rooted: sim.spawn_prop(Assets.model(sim, models, p[0]), Vector3(p[1], 0, p[2]), p[3], true)
@@ -232,6 +235,7 @@ func _grass() -> void: ## on the made ground. Beyond it the country grows its ow
 		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.layers = 2; mi.material_override = mats.grass; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(mi); grass_mm.append(mm)
 
 func tick(delta: float, bright: float) -> void:
+	village_up()
 	var cam := get_viewport().get_camera_3d(); if cam: country.look_from(cam.global_position)
 	var t := Time.get_ticks_msec() * 0.001
 	jump_t -= delta; var jump := jump_t < 0; if jump: jump_t = 0.083
