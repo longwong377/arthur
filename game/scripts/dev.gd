@@ -95,6 +95,7 @@ func run() -> void:
 			"now": main._after(v)
 			"book": # book:0  opens that one of the finished weeks
 				await main.live_week(0, {}, true, WeekRun.closed_books()[int(v)])
+			"ways": print("   -- ms ways ", main.week.ways)
 			"gone_on": print("   -- ms ground: ", main.sim.scars_keep(main.place.ground, 0, {}).size(), " bytes of scars, graves ", main.week.graves.size(), " mend ", main.week.mend)
 			"after": # after:new,years,roofs  goes on in the same place (3.5)
 				var c2 := v.split(","); Settings.data.after = {"who": c2[0] if c2[0] != "" else "stay", "wait": c2[1] if c2.size() > 1 else "season", "care1": c2[2] if c2.size() > 2 else "walls"}; await main._onward(); var hi: Dictionary = main.week.w.info(); print("   -- ms after: run ", hi.runs, " year ", hi.year, " ", hi.seasonId, " side ", main.week.side, " you ", main.week.w.read("person", main.week.side, int(hi.player)).get("name"), " alive ", hi.alive, " site ", main.week.site, " graves ", main.week.graves.size(), " ", main.week.path, " | ", hi.story)

@@ -21,7 +21,7 @@ public:
   void bot(int man, float skill, float aggression, int target); void bot_passive(int man, bool p); void bot_off(int man);
   void intent(int man, const godot::Dictionary &d);
   int night_start(const godot::String &place, const godot::String &things, int placeObj, int seed, const godot::Dictionary &opts, const godot::Dictionary &people, const godot::Dictionary &props); godot::Dictionary night_state(); godot::String night_use(int man); void night_order(int man, int kind); int night_next(int man); void arm(int man, int weapon, int shield); void equip(int man, const godot::PackedInt32Array &things, int shot, int n); float body_ray(const godot::Vector3 &a, const godot::Vector3 &b, int me); godot::PackedVector3Array strings(); int day_fetch(int side, int i, const godot::Dictionary &chore, bool here); void day_send(int man, const godot::Dictionary &chore); godot::Dictionary day_of(int man); godot::Dictionary night_who(int man); bool night_take(int man); void night_stop(); void night_auto(); lamp::Vec3 G2(int man);
-  int advance(float dt, float speed); void step(int n);
+  int advance(float dt, float speed); void step(int n); void helpers(int n) { hands_ = n; w->helpers(n); } int hands_ = 0; godot::String way_out(int man) const; void way_in(int man, const godot::String &s); void watch(int man) { w->watched = man; }
   godot::Dictionary man(int id); int men(); godot::Array new_objects(); godot::Dictionary object(int id); bool alive(int id);
   godot::Ref<godot::ArrayMesh> base_mesh(int obj, int lod); godot::Array dirty(int obj, int max); int dirty_count(int obj);
   godot::Transform3D xform(int obj); godot::PackedVector4Array bones(int obj, const godot::Vector3 &origin); godot::Transform3D bone(int obj, int b);

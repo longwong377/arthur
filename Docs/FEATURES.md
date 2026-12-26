@@ -121,7 +121,7 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 | They read tells, fall for feints, make mistakes, have styles | Partial | They see late and only what is visible, and differ by skill. Styles are thin |
 | Groups flank, bait, protect, argue, lose nerve | Not started | Up to three can come at once |
 | They know only what they saw or were told, and learn | Partial | In a fight only |
-| Your old self fights with your habits | Not started | |
+| Your old self fights with your habits | Partial | Distance, thrust or cut, high or low, feints and what follows, kicks, the way round after a bind, a friend down. Kept by weapon, wounds and company. Not yet met in a played continuation |
 | 8 kinds of Britons: spearmen, stalkers, shield-breakers, howlers, climbers, dog-handlers, giants, oath-men | Partial | All eight turn up at night with their own body, weapon and way of fighting. The dog-handler has no dogs yet |
 | 8 kinds of Romans: shield men, archers, veterans, banded legionaries, cavalry, hunters, engineers, centurions | Partial | At night: legionary, auxiliary, archer (shoots, and draws a sword when somebody is close), veteran, watchman, trooper on foot, Dacian, officer. No hunter or engineer |
 | Named champions with reasons, no hidden strength | Not started | |
@@ -161,8 +161,8 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 | Epilogue: what became of everyone | Partial | On the slate: how each one ended and one thing they did. The time-lapse and walking the ground afterwards are missing |
 | After day eight: leave, stay, or start again as a new arrival | Partial | All three work, with what is mended, who trains, and how long goes by. No free building in between, and no say in who is buried where |
 | The place goes on: four outcome paths | Partial | All four, tested over four eight days in a row. The burned fort cannot be visited yet |
-| Fight your own legacy from the other side, as a separate save | Partial | Works from any finished week in the Chronicle, new or as somebody who was there. The old self does not yet fight by your habits (11.1) |
-| Meet your old self, never staged | Partial | They are there, with their body, gear, scars and memories. They do not fight by your habits yet |
+| Fight your own legacy from the other side, as a separate save | Partial | Works from any finished week in the Chronicle, new or as somebody who was there. The old self fights by your habits (11.1) |
+| Meet your old self, never staged | Partial | They are there, with their body, gear, scars and memories. They fight by your habits |
 | Difficulty: Recruit, Soldier, Veteran, Last Man; separate combat, survival, horror; harder rules | Partial | On the slate, not yet acted out in the yard: the four levels change people, stores, walls and luck in the week as well as duels. No separate combat, survival and horror |
 | Something new every hour | Not started | |
 | The first hour | Not started | |
@@ -204,7 +204,7 @@ Numbers in brackets are master prompt sections. Last checked: session one, excep
 | Land as a weapon: eight kinds of ground | Not started | |
 | Commanders who know, plan, learn, and can be fooled, taken, killed | Partial | On the slate, not yet acted out in the yard: one system for both sides. They are blind to what nobody told them, and answer a repeated trick |
 | The eleven nights people talk about, only when true | Not started | |
-| Ambush to major assault sizes | Not started | Four fighters at once is the most tried in the game |
+| Ambush to major assault sizes | Partial | 22 to 60 on their feet by the machine, 90 if asked for; the rest come as those fall. 120 runs here at 8.8 ms a step |
 | Great battles: hundreds, growing to thousands | Not started | |
 | Chariots, physical and in every world | Not started | |
 | Mounted combat | Not started | |

@@ -343,3 +343,19 @@ Section 9: "Muscles drive a physical skeleton that balances, stumbles, braces, a
 - The long axe was held halfway up, and reached less far than a sword. It is held nearer the end now: 0.81 m from the hand, against 0.77 m for the cavalry sword. These sizes are **invented**: no such axe is known from here.
 - Whoever has the longer weapon uses it: he keeps the other at the end of it, strikes as he steps in, and gives ground when he is too near.
 - Measured, equal skill, against mail and a shield, 12 fights each: long axe 0 or 1 won before, 3 now. A climber with a short axe and nothing else still wins none, which is right: he is not there to fight soldiers face to face.
+
+## More people on their feet (sections 6.10, 21.1, 21.2, 21.5)
+
+- "Major assault: 40 to 120" (6.10). The yard held 22 at once, and the rest came as those fell. It now holds as many as the machine can carry: 22 to 60 by the number of processor cores, or up to 90 if the player asks for it in Settings.
+- "Move slow systems to C++ before simplifying them" (21.2), and look for waste before that: a blade used to be tried against everything in the fort. It now looks only at what is near it, from a map in squares of two metres.
+- The physics may use up to four more cores. The same night comes out the same to the last decimal with none, one or three of them.
+- Cost of one step of 1/120 s here, first 15 seconds of a night: 120 people 22.7 ms before, 16.3 ms after the map, 8.8 ms with three helpers. 60 people 3.4 ms. Real time allows 8.3 ms.
+- **Not done:** the third and fourth levels of 21.1 (500 in a simpler body, 5,000 as a crowd). Beyond about 100 they are needed.
+
+## Your old self fights as you fought (sections 11.1, 3.5, 21.2, 23.1)
+
+- "Remember habits that distinguish one player from another ... Keep separate observations for different weapons, injuries, and company. When the game takes that person over, let those habits guide the same decisions any fighter makes."
+- Whoever you are is watched while you fight (`native/sim/self.inl`). What is kept, for each kind of weapon, whole or hurt, alone or in company: how far off you begin a blow; thrust or cut; high or low; how often you show a blow and take it back, and whether a high one shown means a low one after; kicks and shoves; which way you go round after boards or blades have met; whether you go in when a friend goes down. Newer fights count for more.
+- It is kept in the week's save by person, goes with the place into later runs, and is given back to that person in any fight in the yard. It changes choices only. No strength, no speed, no skill.
+- They are not told who you are: "They have to read you from scratch."
+- Test `self`: a fighter with ways of his own is watched, a stranger as good as he is gets what was seen, and is watched too. The first's stranger cuts, shows high and goes low in half his feints (5% for anybody else) and goes round to one side; the second's thrusts every time and goes round to the other.

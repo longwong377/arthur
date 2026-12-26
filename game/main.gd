@@ -48,7 +48,7 @@ const SKILL := [["new to it", 0.12], ["steady", 0.5], ["hardened", 0.92]]
 
 func _ready() -> void:
 	low = RenderingServer.get_current_rendering_method() == "gl_compatibility" or OS.get_environment("LOW") != ""
-	Settings.load_all(); rng.randomize()
+	Settings.load_all(); rng.randomize(); sim.helpers(clampi(OS.get_processor_count() - 2, 0, 4)) # the physics may use more than one core; the outcome is the same with any number
 	if OS.get_environment("SEED") != "": rng.seed = int(OS.get_environment("SEED"))
 	if OS.get_environment("MOOD") != "": mood = OS.get_environment("MOOD")
 	look = Look.new(); add_child(look); cast = Assets.json("data/fighters.json"); sim.load_materials(Assets.text("data/materials.json"))
@@ -358,6 +358,7 @@ func _picked(w: String) -> void:
 		"resume": pause(false)
 		"quit": Settings.save_all(); get_tree().quit()
 		"s_gore": d.gore = (d.gore + 1) % 3; sim.set_gore([0.0, 0.45, 1.0][d.gore]); ui.settings_page("Blood")
+		"s_field": var rs: Array = [0] + WeekRun.ROOMS; d.field = rs[(rs.find(int(d.field)) + 1) % rs.size()]; ui.settings_page("On their feet")
 		"s_quality": var ks: Array = ["auto", "low", "medium", "high", "ultra"]; d.quality = ks[(ks.find(d.quality) + 1) % 5]; picture(); ui.settings_page("Picture")
 		"s_blur": d.motion_blur = 0.0 if d.motion_blur > 0.9 else d.motion_blur + 0.5; picture(); ui.settings_page("Motion")
 		"s_film": d.film = 0.0 if d.film > 0.5 else 1.0; picture(); ui.settings_page("Film")

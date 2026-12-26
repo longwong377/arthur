@@ -5,15 +5,19 @@ extends RefCounted
 
 const FILES := ["names", "traits", "places", "goods", "clans", "jobs", "builds", "plans", "week", "events"]
 const PATH := "user://eight_days.json"
-const YARD := 22 ## how many stand in the yard at once. Everyone else comes as others fall (21.1)
+const ROOMS := [22, 30, 40, 60, 90] ## how many can stand in the yard at once. Everyone else comes as others fall (6.10, 21.1)
+static func room() -> int: ## as many as this machine has the hands for, unless the player says otherwise
+	var n := int(Settings.data.field); if n > 0: return n
+	var c := OS.get_processor_count(); return 22 if c < 4 else 30 if c < 6 else 40 if c < 8 else 60
 static func field(romans: int, britons: int) -> Array: ## shared out as the numbers are: three times as many must count for something (the same sum as native/tests/match.inl)
-	var b := clampi(roundi(YARD * britons / maxf(1.0, britons + romans)), 11, 15); return [YARD - b, b]
+	var n := room(); var b := clampi(roundi(n * britons / maxf(1.0, britons + romans)), n / 2, int(n * 0.7)); return [n - b, b]
 
 var w := LampWeek.new()
 var side := 0
 var rank := 2
 var fight := {}
 var here := {} ## name in the yard -> person in the week
+var ways := {} ## person -> how you fought while they were you (11.1). Whoever takes them over, you or the game, has it from here
 var looks := {} ## person -> which of the cast they are, so that nobody changes face overnight
 var scars := PackedByteArray() ## what the ground has been through (7.6), as the simulation wrote it down
 var graves: Array = [] ## whose graves have been dug, in the order they were
@@ -39,7 +43,7 @@ func when() -> int: var i: Dictionary = w.info(); return int(i.ago) + int(i.hour
 func save() -> bool:
 	if sealed: return true
 	var was := on_home; turn_to(false); var o := _written(); var h := other.duplicate(); turn_to(was)
-	o.merge({"side": side, "rank": rank, "week": w.save(), "looks": looks, "site": site, "stood": stood, "home": _pack(h), "mend": mend, "before": before}); if not _put(path, o): return false
+	o.merge({"side": side, "rank": rank, "week": w.save(), "looks": looks, "ways": ways, "site": site, "stood": stood, "home": _pack(h), "mend": mend, "before": before}); if not _put(path, o): return false
 	_note(path, w.over()); return true
 static func _put(at: String, d: Dictionary) -> bool: ## written beside the old one first, so that a crash or a power cut halfway never costs anybody their week
 	var f := FileAccess.open(at + ".new", FileAccess.WRITE); if not f: return false
@@ -90,11 +94,13 @@ func onward(setup: Dictionary, how: Dictionary) -> String: ## eight more days in
 func saved() -> bool: return FileAccess.file_exists(PATH)
 func restore() -> bool:
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)); if not d is Dictionary or not w.restore(d.get("week", "")): return false
-	side = int(d.side); rank = int(d.rank); looks = d.get("looks", {}); site = d.get("site", {}); if site.is_empty(): site = {"seed": w.info().seed, "kind": w.info().kind}
+	side = int(d.side); rank = int(d.rank); looks = d.get("looks", {}); ways = d.get("ways", {}); site = d.get("site", {}); if site.is_empty(): site = {"seed": w.info().seed, "kind": w.info().kind}
 	site.seed = int(site.seed); var u := _unpack(d); scars = u.scars; graves = u.graves; other = _unpack(d.get("home", {})); on_home = false; stood = d.get("stood", {}); mend = float(d.get("mend", 0.0)); before = d.get("before", []); sealed = path.begins_with(ENDED); w.by_hand(1); return true
 
 func remember(sim: LampWorld) -> void: ## a person looks the same tomorrow
-	for i: int in sim.men(): var q := sim.night_who(i); if q.has("who") and here.has(q.name): looks[str(here[q.name])] = q.who
+	for i: int in sim.men(): var q := sim.night_who(i); if q.has("who") and here.has(q.name): looks[str(here[q.name])] = q.who; sim.way_in(i, str(ways.get(str(here[q.name]), "")))
+func noted(sim: LampWorld) -> void: ## and what was seen of you is kept
+	for i: int in sim.men(): var t: String = sim.way_out(i); var n: String = sim.man(i).name; if t != "" and here.has(n): ways[str(here[n])] = t
 
 func at_home(f: Dictionary) -> bool: ## Rome in the Britons' own camp (4.1)
 	return int(f.attacker) == 0 and not f.get("met", false) and f.zones.any(func(z: Dictionary) -> bool: return String(place_id(int(z.place))).begins_with("camp_"))
@@ -127,6 +133,7 @@ func to_night(f: Dictionary) -> Dictionary: ## who stands in the yard: you, then
 			m = m.duplicate(); var n: String = m.name
 			while here.has(n): n += " the younger"
 			m.name = n; if looks.has(str(int(m.id))): m.who = looks[str(int(m.id))]
+			if ways.has(str(int(m.id))): m.ways = ways[str(int(m.id))]
 			here[n] = int(m.id); r.names[s].append(n); r.people[s].append(m); r.skill[s] += float(m.skill)
 		r.skill[s] = r.skill[s] / maxf(1.0, r.names[s].size())
 	return r
@@ -172,7 +179,7 @@ func _came_for(o: Dictionary, r: Dictionary) -> void: ## what they did to the ca
 
 func finish(sim: LampWorld, ns: Dictionary, place: Place) -> String:
 	var who := {}; for i: int in sim.men(): who[i] = here.get(sim.man(i).name, -1)
-	var told := JSON.stringify(from_night(sim, ns, place)); keep(sim, place, who); var r := w.settle(told); fight = {}; return r
+	noted(sim); var told := JSON.stringify(from_night(sim, ns, place)); keep(sim, place, who); var r := w.settle(told); fight = {}; return r
 
 func mood() -> String: ## the hour, the season and the weather, as one of the skies we have
 	var i: Dictionary = w.info(); var h: int = i.clock; var wet: float = i.rain; var cold: bool = float(i.temp) < 2.0

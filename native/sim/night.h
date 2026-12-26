@@ -19,7 +19,7 @@ struct Mind {
   Chore ch; float dodge = 1, dodgeT = 0, cornered = 0, heard = 0, orderT = 0; int order = -1, need = -1, obj = -1;
 };
 struct Fire { Vec3 p; float heat = 1; bool roof = false; };
-struct Someone { std::string who, title, name, model, weapon, shield, way, shot; std::vector<std::string> wears; int shots = 0; /* what else hangs on them, and what they have to shoot */ int group = 0; float skill = 0, brave = 0, fame = 0, dogged = 0; bool chief = false, second = false, helper = false, guest = false, wake = false; }; // one person of tonight: what they are, what they carry and how they fight. group: 0 and 1 a ladder, 2 the ram, 3 bare hands
+struct Someone { std::string who, title, name, model, weapon, shield, way, shot, ways; /* ways: how somebody who once was you was seen to fight (11.1) */ std::vector<std::string> wears; int shots = 0; /* what else hangs on them, and what they have to shoot */ int group = 0; float skill = 0, brave = 0, fame = 0, dogged = 0; bool chief = false, second = false, helper = false, guest = false, wake = false; }; // one person of tonight: what they are, what they carry and how they fight. group: 0 and 1 a ladder, 2 the ram, 3 bare hands
 std::vector<Someone> musterRoll(const Json &people, const Json &names, int side, int n, uint32_t seed); // who is here tonight, from the seed (game/data/fighters.json, names.json). The first of them leads
 std::vector<Someone> guestRoll(const Json &people, const Json &guests, int side); // people who already have a name and a life: each always looks the same, from what they are
 struct RaidPlan { std::string aim, target, say; std::vector<std::string> places; bool rush = false; }; // what the Romans came to the Britons' home for. aim: burn, steal, kill, free

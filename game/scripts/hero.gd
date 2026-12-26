@@ -59,7 +59,7 @@ func down(k: String) -> bool:
 func hush() -> void: deaf = Time.get_ticks_msec() + 250; wild = 2
 
 func take(man: int, against: int) -> void:
-	hush(); id = man; foe = against; info = sim.man(id); yaw = info.yaw; pitch = -0.10; queue = {}; holding = false; climbing = false; aiming = false; drawing = false; eye = 0.0; cast_t = -1.0; look = info.chest; orbit = 0; guard_at = Vector2(-0.35, 0)
+	hush(); id = man; sim.watch(man); foe = against; info = sim.man(id); yaw = info.yaw; pitch = -0.10; queue = {}; holding = false; climbing = false; aiming = false; drawing = false; eye = 0.0; cast_t = -1.0; look = info.chest; orbit = 0; guard_at = Vector2(-0.35, 0)
 
 func _unhandled_input(e: InputEvent) -> void:
 	if not active or id < 0: return
