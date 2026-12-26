@@ -29,6 +29,7 @@ var path := PATH ## where this game is written down
 var sealed := false ## it is over, and written down as it ended. Nothing changes it any more: whoever goes on from here goes on in a book of their own (3.5, 21.2)
 var mend := 0.0 ## months have gone by since anybody stood here: how much of what was broken is built up again when the ground is laid
 var before: Array = [] ## the ground of forts that burned down before this one was built, with everything on them
+var plots: Array = [] ## where each of them lies: two numbers a grave. Nobody is dug up to make room
 var dug: Array = [] ## those dug on the ground as it stands now
 
 func open() -> String:
@@ -48,12 +49,12 @@ func save() -> bool:
 static func _put(at: String, d: Dictionary) -> bool: ## written beside the old one first, so that a crash or a power cut halfway never costs anybody their week
 	var f := FileAccess.open(at + ".new", FileAccess.WRITE); if not f: return false
 	f.store_string(JSON.stringify(d)); var ok := f.get_error() == OK; f.close(); return ok and DirAccess.rename_absolute(ProjectSettings.globalize_path(at + ".new"), ProjectSettings.globalize_path(at)) == OK
-func _written() -> Dictionary: return _pack({"scars": scars, "graves": graves})
-static func _pack(d: Dictionary) -> Dictionary: var b: PackedByteArray = d.get("scars", PackedByteArray()); return {"graves": d.get("graves", []), "scars": Marshalls.raw_to_base64(b.compress(FileAccess.COMPRESSION_ZSTD)) if b.size() else "", "scars_size": b.size()}
-static func _unpack(d: Dictionary) -> Dictionary: return {"graves": d.get("graves", []).map(func(x: Variant) -> int: return int(x)), "scars": Marshalls.base64_to_raw(d.scars).decompress(int(d.scars_size), FileAccess.COMPRESSION_ZSTD) if String(d.get("scars", "")) != "" else PackedByteArray()}
+func _written() -> Dictionary: return _pack({"scars": scars, "graves": graves, "plots": plots})
+static func _pack(d: Dictionary) -> Dictionary: var b: PackedByteArray = d.get("scars", PackedByteArray()); return {"graves": d.get("graves", []), "plots": d.get("plots", []), "scars": Marshalls.raw_to_base64(b.compress(FileAccess.COMPRESSION_ZSTD)) if b.size() else "", "scars_size": b.size()}
+static func _unpack(d: Dictionary) -> Dictionary: return {"plots": d.get("plots", []), "graves": d.get("graves", []).map(func(x: Variant) -> int: return int(x)), "scars": Marshalls.base64_to_raw(d.scars).decompress(int(d.scars_size), FileAccess.COMPRESSION_ZSTD) if String(d.get("scars", "")) != "" else PackedByteArray()}
 func turn_to(home: bool) -> void: ## the other ground's scars and graves come to hand
 	if home == on_home: return
-	on_home = home; var o := {"scars": scars, "graves": graves}; scars = other.get("scars", PackedByteArray()); graves = other.get("graves", []); other = o
+	on_home = home; var o := {"scars": scars, "graves": graves, "plots": plots}; scars = other.get("scars", PackedByteArray()); graves = other.get("graves", []); plots = other.get("plots", []); other = o
 func home_kind() -> String: return "home:" + str(site.get("home_kind", w.info().kind))
 func home_seed() -> int: return int(site.get("home_seed", site.seed)) ## their home stays where it is when Rome builds another fort
 
@@ -87,7 +88,7 @@ func onward(setup: Dictionary, how: Dictionary) -> String: ## eight more days in
 	var burned: bool = int(w.info().briton) > 0; how.gone = has_left(); var was := side; var hk := home_kind().trim_prefix("home:"); var bad := w.onward(JSON.stringify(setup), how); if bad != "": return bad
 	turn_to(false); side = int(setup.get("side", was)); rank = int(setup.get("rank", rank)); var i: Dictionary = w.info(); path = new_book(); sealed = false; fight = {}; here = {}; laid = false; mend = {"weeks": 0.55, "season": 0.85}.get(how.get("wait", "season"), 1.0)
 	if burned: # another fort. The burned one stays a ruin, with everything that is on it
-		before.append(_written().merged({"site": site.duplicate(), "stood": stood})); scars = PackedByteArray(); graves = []; stood = {}; mend = 0.0
+		before.append(_written().merged({"site": site.duplicate(), "stood": stood})); scars = PackedByteArray(); graves = []; plots = []; stood = {}; mend = 0.0
 		site = {"seed": int(i.ground), "kind": str(i.kind), "home_seed": home_seed(), "home_kind": hk}
 	w.by_hand(1); return ""
 
@@ -95,7 +96,7 @@ func saved() -> bool: return FileAccess.file_exists(PATH)
 func restore() -> bool:
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)); if not d is Dictionary or not w.restore(d.get("week", "")): return false
 	side = int(d.side); rank = int(d.rank); looks = d.get("looks", {}); ways = d.get("ways", {}); site = d.get("site", {}); if site.is_empty(): site = {"seed": w.info().seed, "kind": w.info().kind}
-	site.seed = int(site.seed); var u := _unpack(d); scars = u.scars; graves = u.graves; other = _unpack(d.get("home", {})); on_home = false; stood = d.get("stood", {}); mend = float(d.get("mend", 0.0)); before = d.get("before", []); sealed = path.begins_with(ENDED); w.by_hand(1); return true
+	site.seed = int(site.seed); var u := _unpack(d); scars = u.scars; graves = u.graves; plots = u.plots; other = _unpack(d.get("home", {})); on_home = false; stood = d.get("stood", {}); mend = float(d.get("mend", 0.0)); before = d.get("before", []); sealed = path.begins_with(ENDED); w.by_hand(1); return true
 
 func remember(sim: LampWorld) -> void: ## a person looks the same tomorrow
 	for i: int in sim.men(): var q := sim.night_who(i); if q.has("who") and here.has(q.name): looks[str(here[q.name])] = q.who; sim.way_in(i, str(ways.get(str(here[q.name]), "")))
@@ -261,6 +262,7 @@ func _bury(sim: LampWorld, place: Place, fallen: Array) -> void: ## a mound and 
 	dug = graves.duplicate(); var M: Dictionary = place.plan.meta; var gx: float = M.gates[1].x; var gz: float = M.gates[1].z; var free: Array = []
 	for row in 3: for i in 12: var x := gx + (2.9 + 2.4 * (i / 2)) * (1 if i % 2 else -1); free.append(Vector3(x, 0, gz - 2.6 - 1.25 * row))
 	free = free.filter(func(p: Vector3) -> bool:
+		for q: Array in plots: if Vector2(p.x - float(q[0]), p.z - float(q[1])).length() < 1.2: return false
 		for c: Vector2 in [Vector2(-1, -0.4), Vector2(1, -0.4), Vector2(-1, 0.4), Vector2(1, 0.4), Vector2.ZERO]: if absf(sim.floor_at(p + Vector3(c.x, 0.4, c.y))) > 0.12: return false
 		return true)
 	var n := 0 # the older mounds are standing already, so their places are not among the free ones
@@ -269,5 +271,5 @@ func _bury(sim: LampWorld, place: Place, fallen: Array) -> void: ## a mound and 
 		if not p.buried or dug.has(int(p.id)): continue
 		if int(p.side) == 1: foes = true; continue
 		if n >= free.size() - 1: break
-		sim.spawn_prop(sim.thing("grave"), free[n], (n * 37 % 11 - 5) * 0.012, true); dug.append(int(p.id)); n += 1; if OS.has_environment("DEV"): print("   -- ms grave ", dug.size(), " at ", free[n - 1])
-	if foes and not dug.has(-1) and free.size() > 2: sim.spawn_prop(sim.thing("pit"), Vector3(free[-1].x, 0, free[-1].z), 0.0, true); dug.append(-1)
+		sim.spawn_prop(sim.thing("grave"), free[n], (n * 37 % 11 - 5) * 0.012, true); dug.append(int(p.id)); plots.append([free[n].x, free[n].z]); n += 1; if OS.has_environment("DEV"): print("   -- ms grave ", dug.size(), " at ", free[n - 1])
+	if foes and not dug.has(-1) and free.size() > 2: sim.spawn_prop(sim.thing("pit"), Vector3(free[-1].x, 0, free[-1].z), 0.0, true); dug.append(-1); plots.append([free[-1].x, free[-1].z])
